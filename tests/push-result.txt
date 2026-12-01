@@ -1,0 +1,16 @@
+﻿tag: push1
+at: 2026-12-01 12:24:40
+exit: 0
+git : To https://github.com/tivastreasures-ops/spirit-town-board.git
+At C:\Users\swing\Documents\Codex\2026-11-26\new-chat-2\work\spirit-town\tools\
+push.ps1:6 char:6
++ $r = git -c $sd push -u origin main 2>&1 | Out-String
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (To https://gith...-town-board.git 
+   :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   ef0eee0..8b5b8d9  main -> main
+branch 'main' set up to track 'origin/main'.
+ahead/behind after: 0	0
+END

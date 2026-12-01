@@ -236,4 +236,32 @@ The Director approved the requirements on Nov 28 ("use the art in the temp folde
   - How do players grab with the board when seated? Should a Wii Remote and Nunchuk be added?
 
   **Conflicts to keep in view:** the master decisions call the old "ghost riding through a mansion" premise obsolete, *for the main game*. The rhythm setting was only ever a proposal, so a cozy (never scary) haunted house is open. The master decisions also say Wii Remote support is "desired, not required"; defer it unless it fits.
-- **Gap found:** the main theme has **no beat map and no MIDI file**. Only the 18 rag tracks have them. A rhythm game needs timed notes, and the music steering note says beat maps must be generated, never made by hand. **Needed from Claude:** `spirit-town-rag-main-theme_beatmap.json` (and the `.mid`), in the same format as the others, before Quick Play can be built.
+- **Gap found:** the main theme has **no beat map and no MIDI file**. Only the 18 rag tracks have them. A rhythm game needs timed notes, and the music steering note says beat maps must be generated, never made by hand. **Needed from Claude:** `spirit-town-rag-main-theme_beatmap.json` (and the `.mid`), in the same format as the others, before Quick Play can be built. The Director will ask Claude.
+
+## Dec 1, 2026 (midday): pushed to GitHub
+
+- **Music, "could not load":** the Director's browser console showed "music file could not load", then "waiting for a click or key press".
+  - Kiro checked the file: a real MP3 (1,457,642 bytes, starting with an `ID3` header).
+  - Every one of the 67 paths the game loads matches its real file name **letter for letter** (GitHub Pages treats capital letters as different).
+  - The cause on the Director's laptop is unknown. The console message now also prints the browser's error code and the page address type, to help narrow it down.
+- **Added:**
+  - `docs/TUTORIAL_SCRIPT.md` (Ghost Girl's cart-ride tutorial, in 60-second and 20-second versions, for the ElevenLabs avatar);
+  - `docs/ART_REQUEST_CHATGPT.md` (a prompt for the background layers and the rear-view cart, plus optional haunted-house rhythm pieces).
+- **Credit fix:** the main theme was made with ElevenLabs. The Director owns it, on a paid account.
+- **Verified:** tests, tag `d1c`, 2026-12-01 12:16:41: **100 passed, 0 failed**.
+- **Pushed (Director asked: "push to git"):** `tools/push.ps1`, tag `push1`, 12:24:40, exit 0: `ef0eee0..8b5b8d9 main -> main`, and afterwards GitHub and local are **0 ahead / 0 behind**.
+- **GitHub Pages:** not on yet. The link returned **HTTP 404** at 12:25. The Director needs to switch it on (Settings → Pages). Kiro can't do that, because it has no GitHub login.
+
+## Dec 1, 2026: main-theme beat map from Claude (`d230212`, 12:27)
+
+- **Merged** with a fast-forward: local and GitHub are 0 ahead / 0 behind (tag `g14`). Claude's steering note `assets-2026-12-01.md` gained a "Main theme rhythm map" section.
+- **Kiro's read of** `assets/music/main-theme/spirit-town-rag-main-theme_beatmap.json`:
+  - 104 BPM, 2/4, no swing, 60.03 s, 103 beats, 52 downbeats;
+  - **193 notes: 97 easy, 96 medium, no hard tier** (the tune has no 16th notes, so hard would be the same as medium);
+  - first beat at 0.629 s; last note (the closing chord) at 56.01 s, followed by silence;
+  - same note fields as the rag beat maps.
+  - **Source:** measured from the MP3 by software (no MIDI exists). Claude says the times are within about 16 ms of the real notes. **The pitch values are estimates: do not use them to choose lanes.**
+- **For the Rhythm Ride design (not decided):** easy on the main theme is **much busier** than easy on the rags. That's about 1.7 notes per second, as little as 0.58 s apart, against 0.7–0.8 per second and at least 0.8 s apart on the rags.
+  - For seated Balance Board play, Quick Play may need a gentler option, for example only the first beat of each bar (52 notes, about 1.15 s apart).
+  - That would be the game **choosing which notes to use**, not editing the beat map (the music steering note forbids hand edits).
+  - Director to decide when the Rhythm Ride is designed.

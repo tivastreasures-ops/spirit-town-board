@@ -16,7 +16,7 @@ All code in `index.html`, `styles.css`, `src/`, `tests/` and `tools/` was writte
 ## Sound and music
 
 - **Sound effects** are generated in code (`src/game/audio.js`); there are no sound-effect files.
-- **Main theme** (`assets/music/main-theme/spirit-town-rag-main-theme.mp3`, 60 s): **generated with ElevenLabs** (AI music) by the Director. *(Director's statement, Dec 1, 2026; corrects an earlier note that said Claude made it.)* **To check:** that the Director's ElevenLabs plan allows use in a public, judged project, and whether it requires a credit line.
+- **Main theme** (`assets/music/main-theme/spirit-town-rag-main-theme.mp3`, 60 s): **generated with ElevenLabs** (AI music) by the Director. *(Director's statement, Dec 1, 2026; corrects an earlier note that said Claude made it.)* The Director owns the music, on a paid ElevenLabs account. *(Director, Dec 1, 2026.)*
 - **Rhythm tracks** (`assets/music/<song>/`): 18 ragtime recordings (The Entertainer, Maple Leaf Rag, Frog Legs Rag, each in 6 styles), with MIDI files and beat maps.
   - **Made by Claude** (AI) from MIDI files. For Frog Legs Rag, a simple piano version was made from the original sheet music, and the variations were based on it. *(Director's statement, Dec 1, 2026.)*
   - **Compositions:** all three are public domain (early-1900s ragtime), which is why they were chosen. *(Director, Dec 1, 2026.)* No third-party recordings are used.
