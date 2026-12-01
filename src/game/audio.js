@@ -56,7 +56,12 @@
           music.volume = 0.35;
           // Short notes in the browser console (F12), so it's easy to see why there is or isn't music.
           music.addEventListener('playing', () => console.info('[Spirit Town] music playing: ' + src));
-          music.addEventListener('error', () => { console.warn('[Spirit Town] music file could not load: ' + src); music = null; });
+          music.addEventListener('error', () => {
+            // Error codes: 1 = stopped, 2 = network/file access, 3 = could not decode, 4 = file type or address not allowed
+            const e = music && music.error;
+            console.warn('[Spirit Town] music file could not load: ' + src + ' (error ' + (e ? e.code : '?') + (e && e.message ? ': ' + e.message : '') + '; page address: ' + location.protocol + ')');
+            music = null;
+          });
         }
         const p = music.play();
         if (p && p.catch) p.catch(() => console.info('[Spirit Town] music waiting for a click or key press (browser rule)'));

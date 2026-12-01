@@ -230,4 +230,10 @@ The Director approved the requirements on Nov 28 ("use the art in the temp folde
 
 - **Playtest:** the keys show correctly (the gold heart key). **No sound yet.** Kiro's headless check says the file plays, so the cause on the Director's machine is still unknown. Diagnosis pending (see the questions below).
 - **Decision (Director):** the main theme plays on the **title screen**, in the Rhythm Ride **Tutorial**, and in **Quick Play**, a one-minute rhythm game. This matches Claude's steering note `ef0eee0`. Both Tutorial and Quick Play are part of the Rhythm Ride (Build 04) and are not built yet.
+- **Correction (Director, Dec 1):** the main theme was made with **ElevenLabs**, not Claude. The disclosure and README are updated. Check the ElevenLabs plan's terms for public use and credit.
+- **Director's ideas, thinking out loud (recorded as ideas, NOT decisions):**
+  - The Rhythm Ride could be a walk through a haunted house, with the board's four corners as four coloured floorboards.
+  - How do players grab with the board when seated? Should a Wii Remote and Nunchuk be added?
+
+  **Conflicts to keep in view:** the master decisions call the old "ghost riding through a mansion" premise obsolete, *for the main game*. The rhythm setting was only ever a proposal, so a cozy (never scary) haunted house is open. The master decisions also say Wii Remote support is "desired, not required"; defer it unless it fits.
 - **Gap found:** the main theme has **no beat map and no MIDI file**. Only the 18 rag tracks have them. A rhythm game needs timed notes, and the music steering note says beat maps must be generated, never made by hand. **Needed from Claude:** `spirit-town-rag-main-theme_beatmap.json` (and the `.mid`), in the same format as the others, before Quick Play can be built.

@@ -16,10 +16,11 @@ All code in `index.html`, `styles.css`, `src/`, `tests/` and `tools/` was writte
 ## Sound and music
 
 - **Sound effects** are generated in code (`src/game/audio.js`); there are no sound-effect files.
-- **Music** (`assets/music/`): the main theme and 18 ragtime recordings (The Entertainer, Maple Leaf Rag, Frog Legs Rag, each in 6 styles), with MIDI files and beat maps.
+- **Main theme** (`assets/music/main-theme/spirit-town-rag-main-theme.mp3`, 60 s): **generated with ElevenLabs** (AI music) by the Director. *(Director's statement, Dec 1, 2026; corrects an earlier note that said Claude made it.)* **To check:** that the Director's ElevenLabs plan allows use in a public, judged project, and whether it requires a credit line.
+- **Rhythm tracks** (`assets/music/<song>/`): 18 ragtime recordings (The Entertainer, Maple Leaf Rag, Frog Legs Rag, each in 6 styles), with MIDI files and beat maps.
   - **Made by Claude** (AI) from MIDI files. For Frog Legs Rag, a simple piano version was made from the original sheet music, and the variations were based on it. *(Director's statement, Dec 1, 2026.)*
   - **Compositions:** all three are public domain (early-1900s ragtime), which is why they were chosen. *(Director, Dec 1, 2026.)* No third-party recordings are used.
-  - **In the game today:** only the main theme, on the title screen. The 18 rhythm tracks are planned for the Rhythm Ride (Build 04).
+- **In the game today:** only the main theme, on the title screen. Planned: the main theme in the Rhythm Ride Tutorial and Quick Play; the 18 rag tracks in the Rhythm Ride (Build 04).
 
 ## 12/1 gems and lanterns
 
@@ -27,4 +28,4 @@ All code in `index.html`, `styles.css`, `src/`, `tests/` and `tools/` was writte
 
 ## Text for the Devpost submission (draft)
 
-> Spirit Town's code was built with Kiro during the Kiroween 2026 submission period. The illustrated art (scenery, tunnel and cave pieces, characters, lanterns and gems) was generated with AI image tools (OpenAI ChatGPT) under the creator's direction. Part of it was made before this build began, and it is disclosed here as pre-existing work. The music was produced with Claude (AI) from public-domain ragtime compositions (Scott Joplin and James Scott), using MIDI and the original sheet music. No third-party recordings are used. Sound effects are generated in code.
+> Spirit Town's code was built with Kiro during the Kiroween 2026 submission period. The illustrated art (scenery, tunnel and cave pieces, characters, lanterns and gems) was generated with AI image tools (OpenAI ChatGPT) under the creator's direction. Part of it was made before this build began, and it is disclosed here as pre-existing work. The main theme was generated with ElevenLabs (AI music). The rhythm tracks were produced with Claude (AI) from public-domain ragtime compositions (Scott Joplin and James Scott), using MIDI and the original sheet music. No third-party recordings are used. Sound effects are generated in code.

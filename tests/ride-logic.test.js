@@ -451,6 +451,38 @@ console.log('--- P5: saved inventory ---');
   ok(none.totals().lantern === 1 && none.savedOk === false, 'no storage at all: counts kept for this visit');
 }
 
+// ---------------------------------------------------------------------------
+// GitHub Pages is case-sensitive; Windows is not. Check every path the game loads matches the real file name exactly.
+console.log('--- Paths match real file names exactly (for GitHub Pages) ---');
+{
+  function existsExact(rel) {
+    let dir = ROOT;
+    for (const part of rel.split('/')) {
+      let names;
+      try { names = fs.readdirSync(dir); } catch (_) { return false; }
+      if (!names.includes(part)) return false;
+      dir = path.join(dir, part);
+    }
+    return true;
+  }
+  const M = sandbox(['src/game/assets.js']).ST.MANIFEST;
+  const paths = [];
+  for (const [group, v] of Object.entries(M)) {
+    if (group === 'cart') { if (v.body) paths.push(v.body); (v.passengers || []).forEach((p) => p && paths.push(p)); continue; }
+    for (const p of Object.values(v)) if (typeof p === 'string') paths.push(p);
+  }
+  for (const page of ['index.html', 'input-lab.html']) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    for (const m of html.matchAll(/(?:src|href)="([^"#?:]+\.(?:js|css|png|mp3))"/g)) paths.push(m[1]);
+  }
+  const bad = [...new Set(paths)].filter((p) => !existsExact(p));
+  ok(bad.length === 0, `all ${new Set(paths).size} loaded paths match a real file, letter for letter` + (bad.length ? ' -> ' + bad.join(', ') : ''));
+  const theme = path.join(ROOT, M.music.title);
+  const head = fs.readFileSync(theme).subarray(0, 3);
+  const isMp3 = head.toString('latin1') === 'ID3' || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+  ok(isMp3 && fs.statSync(theme).size > 100000, `main theme is a real MP3 file (${fs.statSync(theme).size} bytes, starts with ${head.toString('hex')})`);
+}
+
 console.log(`\n${passes} passed, ${fails} failed`);
 console.log(fails ? 'SOME FAILED' : 'ALL PASSED');
 process.exit(fails ? 1 : 0);
