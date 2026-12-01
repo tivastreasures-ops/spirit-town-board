@@ -18,11 +18,19 @@ To include any of them, delete its line from `.gitignore`, then run `git add -A`
 
 ## 1. Push the code (2 min)
 
-Kiro has made a local commit and pointed it at your repo. In PowerShell, in the project folder:
+Kiro has made a local commit (288 files, including all of `.kiro`) and pointed it at your repo. Nothing has been pushed.
 
-```
-git push -u origin main
-```
+**One quirk first.** Windows says this folder is owned by another account on your PC, "CodexSandboxOffline", probably left by the earlier agent that created it. Git refuses to work in a folder owned by someone else unless you say it's safe. Pick one:
+
+- **Just for this push** (changes no settings). In PowerShell, in the project folder:
+  ```
+  git -c safe.directory=C:/Users/swing/Documents/Codex/2026-11-26/new-chat-2/work/spirit-town push -u origin main
+  ```
+- **Trust this folder from now on** (adds this one folder to your Git settings; then plain `git push` works):
+  ```
+  git config --global --add safe.directory C:/Users/swing/Documents/Codex/2026-11-26/new-chat-2/work/spirit-town
+  git push -u origin main
+  ```
 
 A browser window may ask you to sign in to GitHub. Afterwards, check that `https://github.com/tivastreasures-ops/spirit-town-board` shows the files **and the `.kiro` folder**.
 

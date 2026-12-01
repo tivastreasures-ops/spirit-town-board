@@ -172,3 +172,8 @@ The Director approved the requirements on Nov 28 ("use the art in the temp folde
   - **Syntax:** all 14 scripts passed (tag `syn3`); `scenery.js` passed again after its fix (tag `syn4`).
   - **Tests:** tag `n30b` at 2026-12-01 00:04:24: **90 passed, 0 failed**. The run before it (`n30a`) found one failure: random picking could leave a required scenery kind out. The fix cycles through the kinds in order.
 - **Not verified:** the music slot (no track exists yet); Input Lab with a real gamepad; the new scenery mix in motion.
+- **Screenshots (Dec 1, ~00:05):** open, title, input-lab and pickups were retaken. Kiro looked at input-lab (it renders, showing "no controller", as expected in headless Edge) and open (a mix of tree kinds).
+- **Local git (Dec 1):**
+  - The repo was created (`git init -b main`) and committed as `be5d93c`. Read back from git: 288 tracked files, 12 of them in `.kiro`, the transcript not tracked, 0 uncommitted.
+  - The remote `origin` is `https://github.com/tivastreasures-ops/spirit-town-board.git`. **Not pushed.**
+  - Git first refused with "dubious ownership": the folder is owned by the Windows account `CodexSandboxOffline`, not `swing`. Kiro did **not** change the global Git settings. It used a one-off `-c safe.directory=…` flag on each command. Both push options are in the checklist.
