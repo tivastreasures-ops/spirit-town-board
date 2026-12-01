@@ -20,3 +20,4 @@ docs/EMERGENCY_KIRO_HANDOFF_2026-11-26.txt
 docs/recovered-records/
 
 # NOTE: never add .kiro/ here. The contest requires /.kiro in the public repo.
+tests/commit-result.txt

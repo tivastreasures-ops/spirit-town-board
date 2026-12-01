@@ -10,9 +10,9 @@
   'use strict';
 
   const KEY = 'spiritTown.inventory.v1';
-  const COLORS = ['blue', 'gold', 'pink', 'purple'];
+  const COLORS = ['blue', 'gold', 'pink', 'purple', 'star']; // 'star' added Dec 1 (rare iridescent star)
 
-  function zero() { return { lantern: 0, key: 0, gem: { blue: 0, gold: 0, pink: 0, purple: 0 } }; }
+  function zero() { return { lantern: 0, key: 0, gem: { blue: 0, gold: 0, pink: 0, purple: 0, star: 0 } }; }
   const n = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
 
   // Accept only the expected shape; anything else becomes zeros.

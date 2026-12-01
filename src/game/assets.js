@@ -59,21 +59,33 @@
       rocksMossyFlowers: TW + 'rocks-mossy-flowers.png',
       crystal: TW + 'crystal-cluster.png',
     },
-    // Music: null until the Director supplies original or licensed tracks.
-    // To use one, put its path here, e.g. 'assets/music/moonlight-railway.mp3'. No code change needed.
+    // Music. Director, Dec 1: the main theme plays on the title screen (and, later, the Rhythm Ride tutorial).
+    // It does not play during the cart ride. Recordings made by Claude from public-domain MIDI and sheet music.
     music: {
-      ride: null,
+      title: 'assets/music/main-theme/spirit-town-rag-main-theme.mp3',
     },
-    // Pickups (Build 02 part 2). Loaded with `core`, before Start.
-    // The lantern comes from assets/temp/: TEMPORARY, approved by the Director Nov 28, 2026, until a cleaned set exists.
+    // Pickups: the 12/1 art, ruled final by the Director (replaces the temp lantern and the old -2 gems).
+    // Loaded in the background right after Start is ready; drawn shapes stand in for the first moment.
     // No key art exists yet: the slot is null, and a drawn key is used. To swap in, put the file path here.
     pickups: {
-      pLantern: 'assets/temp/spirit-town-sprites/lanterns/lantern-lit.png',
+      lan_basic: 'assets/lanterns/lantern-basic.png',
+      lan_lit: 'assets/lanterns/lantern-lit.png',
+      lan_spirit: 'assets/lanterns/lantern-spirit.png',
+      lan_purpleCrystal: 'assets/lanterns/lantern-purple-crystal.png',
+      lan_starGold: 'assets/lanterns/lantern-star-gold.png',
+      lan_starPink: 'assets/lanterns/lantern-star-pink.png',
+      lan_starPurple: 'assets/lanterns/lantern-star-purple.png',
+      lan_moonBlue: 'assets/lanterns/lantern-moon-blue.png',
+      lan_butterflyTeal: 'assets/lanterns/lantern-butterfly-teal.png',
       pKey: null,
-      gemBlue: 'assets/props/gems/gem-blue-2.png',
-      gemGold: 'assets/props/gems/gem-gold-2.png',
-      gemPink: 'assets/props/gems/gem-pink-heart.png',
-      gemPurple: 'assets/props/gems/gem-purple-2.png',
+      gemBlue: 'assets/gems/gem-blue.png',
+      gemGold: 'assets/gems/gem-gold.png',
+      gemPurple: 'assets/gems/gem-purple.png',
+      // NOTE: these two files hold each other's picture (checked Dec 1 by eye and by colour):
+      // gem-rare-star.png is the PINK HEART, gem-pink-heart.png is the STAR. Mapped by picture, not by name.
+      // The Director asked Kiro to handle it here; the source files are not renamed (project rule).
+      gemPink: 'assets/gems/gem-rare-star.png',
+      gemStar: 'assets/gems/gem-pink-heart.png',
     },
     // Cart and passengers: null until the Librarian's rear-view art exists.
     // To swap in: put the file path here (e.g. 'assets/cart/cart-rear.png'). No code changes needed.

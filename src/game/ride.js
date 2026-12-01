@@ -19,19 +19,20 @@
   const GONE_Z = -4;         // a pickup is removed once it passes behind the cart
   const ARCH_PASS_SEC = 0.6; // how long the arch stays on screen as the cart passes it
   const TEXT = { lantern: '+1 Lantern!', key: '+1 Key!', gem: '+1 Gem!' };
-  const BURST = { lantern: '#ffe9a0', key: '#fff2b0', blue: '#9fd0ff', gold: '#ffe08a', pink: '#ffb3e1', purple: '#d9b8ff' };
+  const BURST = { lantern: '#ffe9a0', key: '#fff2b0', blue: '#9fd0ff', gold: '#ffe08a', pink: '#ffb3e1', purple: '#d9b8ff', star: '#e6f0ff' };
 
   const DEFAULT_CONFIG = {
     tunnelEnabled: true, tunnelCount: null, firstTunnelSec: 10, tunnelGapSec: [15, 25],
     tunnelLane: 'random', routeSec: 12, fadeSec: 0.6, grabWindow: { near: -1, far: 7 }, seed: 1,
     pickups: {
-      weights: { lantern: 0.7, gem: 0.25, key: 0.05 }, gemColors: ['blue', 'gold', 'pink', 'purple'],
+      weights: { lantern: 0.7, gem: 0.25, key: 0.05 }, gemColors: ['blue', 'gold', 'pink', 'purple', 'star'],
+      lanternKinds: ['lit'],
       routeKey: true, routeKeyAt: 0.1, minLaneGap: 10, spawnEverySec: [1.4, 2.2],
     },
   };
 
   function emptyCounts() {
-    return { lantern: 0, key: 0, gem: { blue: 0, gold: 0, pink: 0, purple: 0 } };
+    return { lantern: 0, key: 0, gem: { blue: 0, gold: 0, pink: 0, purple: 0, star: 0 } };
   }
 
   class Ride {
@@ -83,7 +84,7 @@
       return best;
     }
     set collectible(v) {
-      this.pickups = v ? [{ type: 'lantern', color: null, lane: v.lane, z: v.z, routeKey: false }] : [];
+      this.pickups = v ? [{ type: 'lantern', color: null, kind: 'lit', lane: v.lane, z: v.z, routeKey: false }] : [];
     }
 
     get currentSpeed() { return BASE_SPEED * (1 + SPEED_RANGE * this.speedNorm); }
@@ -229,8 +230,11 @@
       const lane = lanes[Math.floor(this.pickRng() * lanes.length)];
       const colors = this.pcfg.gemColors;
       const color = type === 'gem' ? colors[Math.floor(this.pickRng() * colors.length)] : null;
+      // Lanterns get a kind (which picture to draw). Every kind counts as one lantern.
+      const kinds = this.pcfg.lanternKinds || ['lit'];
+      const kind = type === 'lantern' ? kinds[Math.floor(this.pickRng() * kinds.length)] : null;
       this.lastSpawnLane = lane;
-      this.pickups.push({ type, color, lane, z: SPAWN_Z, routeKey: !!routeKey });
+      this.pickups.push({ type, color, kind, lane, z: SPAWN_Z, routeKey: !!routeKey });
       return true;
     }
 
@@ -276,13 +280,13 @@
     forceReviewState(name) {
       this.collectible = { lane: 1, z: 6 }; // a lantern near the cart in the middle lane
       if (name === 'pickups') {
+        // Near the cart: one of each type. Farther back: every gem colour and a few lantern kinds.
+        const P = (type, color, kind, lane, z) => ({ type, color, kind, lane, z, routeKey: false });
         this.pickups = [
-          { type: 'lantern', color: null, lane: 0, z: 5, routeKey: false },
-          { type: 'key', color: null, lane: 1, z: 5, routeKey: false },
-          { type: 'gem', color: 'pink', lane: 2, z: 5, routeKey: false },
-          { type: 'gem', color: 'blue', lane: 0, z: 24, routeKey: false },
-          { type: 'gem', color: 'gold', lane: 1, z: 30, routeKey: false },
-          { type: 'gem', color: 'purple', lane: 2, z: 36, routeKey: false },
+          P('lantern', null, 'spirit', 0, 5), P('key', null, null, 1, 5), P('gem', 'star', null, 2, 5),
+          P('gem', 'pink', null, 0, 16), P('lantern', null, 'moonBlue', 1, 16), P('gem', 'blue', null, 2, 16),
+          P('lantern', null, 'butterflyTeal', 0, 28), P('gem', 'gold', null, 1, 28), P('lantern', null, 'starPink', 2, 28),
+          P('gem', 'purple', null, 0, 40), P('lantern', null, 'purpleCrystal', 1, 40), P('lantern', null, 'starGold', 2, 40),
         ];
       } else if (name === 'arch') {
         this.arch = { lane: 0, z: 22 };

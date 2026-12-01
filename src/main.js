@@ -67,17 +67,15 @@
     startBtn.disabled = true;
     loading.textContent = 'Loading art...';
     const timeout = setTimeout(() => setStartReady('Some art is still loading; simple shapes fill in for now.'), 10000);
-    // Core scenery and the pickups load before Start, because pickups appear in the first seconds.
-    const startTotal = () => ST.Assets.counts('core').total + ST.Assets.counts('pickups').total;
-    let startDone = 0;
-    const progress = () => { startDone++; if (!startReady) loading.textContent = `Loading art ${startDone}/${startTotal()}...`; };
-    Promise.all([ST.Assets.load('core', progress), ST.Assets.load('pickups', progress)])
-      .then(([core, picks]) => {
+    // Only the core scenery (about 0.6 MB) loads before Start, to keep the approved 1 MB start budget (R8).
+    // The 12/1 pickup art (about 2 MB) loads first in the background; drawn shapes stand in until it arrives.
+    ST.Assets.load('core', (n, total) => { if (!startReady) loading.textContent = `Loading art ${n}/${total}...`; })
+      .then((core) => {
         clearTimeout(timeout);
-        const missing = core.failed + picks.failed;
-        setStartReady(missing ? `${missing} art file(s) missing; simple shapes fill in.` : '');
-        return Promise.all([ST.Assets.load('tunnel'), ST.Assets.load('alt'), ST.Assets.load('cart'), ST.Assets.load('extra')]);
+        setStartReady(core.failed ? `${core.failed} art file(s) missing; simple shapes fill in.` : '');
+        return ST.Assets.load('pickups');
       })
+      .then(() => Promise.all([ST.Assets.load('tunnel'), ST.Assets.load('alt'), ST.Assets.load('cart'), ST.Assets.load('extra')]))
       .then(() => { if (review) beginReview(); });
   } else {
     loading.textContent = 'Placeholder mode (Build 01 look).';
@@ -108,6 +106,15 @@
   });
   showSavedTotals();
 
+  // Browsers block sound until the first click, tap or key press: start the title music then.
+  const firstGesture = () => {
+    ST.Audio.unlock();
+    window.removeEventListener('pointerdown', firstGesture);
+    window.removeEventListener('keydown', firstGesture);
+  };
+  window.addEventListener('pointerdown', firstGesture);
+  window.addEventListener('keydown', firstGesture);
+
   // ---- Music on/off: the button only appears once a track is named in the manifest ----
   if (ST.Audio.hasMusic()) {
     $('music-row').classList.remove('hidden');
@@ -122,7 +129,7 @@
     const c = ride.counts;
     hudL.textContent = c.lantern;
     hudK.textContent = c.key;
-    hudG.textContent = c.gem.blue + c.gem.gold + c.gem.pink + c.gem.purple;
+    hudG.textContent = Object.values(c.gem).reduce((s, v) => s + v, 0);
   }
 
   // ---- Screens ----
@@ -132,6 +139,7 @@
 
   function show(next) {
     mode = next;
+    ST.Audio.musicFor(review ? 'review' : next); // main theme on the title screen only (Director, Dec 1)
     for (const k in screens) screens[k].classList.toggle('hidden', k !== next);
     hud.classList.toggle('hidden', next !== 'ride');
     touchUi.classList.toggle('hidden', !touchVisible());

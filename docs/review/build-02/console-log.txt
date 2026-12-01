@@ -180,3 +180,34 @@ title-800x360.png                   87036
 
 
 
+Retake of pickups, title (2026-12-01 01:27)
+--- title 1920x1080: exit 0, screenshot True
+--- pickups 1920x1080: exit 0, screenshot True
+--- title 800x360: exit 0, screenshot True
+--- pickups 800x360: exit 0, screenshot True
+
+Name                               Length
+----                               ------
+alt-1920x1080.png                  908711
+alt-800x360.png                    180973
+arch-1920x1080.png                 734663
+arch-800x360.png                   171047
+cave-1920x1080.png                2303429
+cave-800x360.png                   419742
+exit-1920x1080.png                2578228
+exit-800x360.png                   469823
+input-lab-1920x1080.png             38161
+input-lab-800x360.png               30797
+open-1920x1080.png                 903501
+open-800x360.png                   169913
+pickups-1920x1080.png              746464
+pickups-800x360.png                148442
+placeholder-open-1920x1080.png     138496
+placeholder-open-800x360.png        48826
+placeholder-pickups-1920x1080.png  162961
+placeholder-pickups-800x360.png     66406
+title-1920x1080.png                587962
+title-800x360.png                   88213
+
+
+

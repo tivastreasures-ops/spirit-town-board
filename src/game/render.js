@@ -46,6 +46,13 @@
     gold:    { sprite: 'gemGold',   h: 2.4, fill: '#ffd36a', glow: 'rgba(255,214,110,0.45)', readyGlow: 'rgba(255,232,160,0.65)' },
     pink:    { sprite: 'gemPink',   h: 2.4, fill: '#ff8fd0', glow: 'rgba(255,140,205,0.45)', readyGlow: 'rgba(255,185,225,0.65)' },
     purple:  { sprite: 'gemPurple', h: 2.4, fill: '#c48cff', glow: 'rgba(196,140,255,0.45)', readyGlow: 'rgba(220,185,255,0.65)' },
+    star:    { sprite: 'gemStar',   h: 2.6, fill: '#cfe0ff', glow: 'rgba(200,220,255,0.55)', readyGlow: 'rgba(235,240,255,0.8)' },
+  };
+  // Glow colour for each lantern kind (the picture comes from 'lan_' + kind).
+  const LANTERN_GLOW = {
+    basic: 'rgba(230,190,120,0.30)', lit: 'rgba(255,216,121,0.45)', spirit: 'rgba(120,200,255,0.45)',
+    purpleCrystal: 'rgba(200,130,255,0.45)', starGold: 'rgba(255,220,110,0.45)', starPink: 'rgba(255,150,210,0.45)',
+    starPurple: 'rgba(200,150,255,0.45)', moonBlue: 'rgba(130,150,255,0.45)', butterflyTeal: 'rgba(110,230,220,0.45)',
   };
 
   // Drawn key (used until key art exists): ring bow, shaft, two teeth, with a slow twinkle.
@@ -257,10 +264,13 @@
       const y = p.y - 50 * p.scale + Math.sin(t * 4 + it.lane) * 4 * p.scale;
       const ready = ride.inWindow(it);
       const look = PICKUP_LOOK[it.type === 'gem' ? it.color : it.type] || PICKUP_LOOK.lantern;
-      glow(ctx, p.x, y, r * (ready ? 4.2 : 3), ready ? look.readyGlow : look.glow);
+      const isLantern = it.type === 'lantern';
+      const baseGlow = isLantern ? (LANTERN_GLOW[it.kind] || look.glow) : look.glow;
+      glow(ctx, p.x, y, r * (ready ? 4.2 : 3), ready ? look.readyGlow : baseGlow);
       ctx.globalAlpha = clamp01((FAR_Z - it.z) / 8);
 
-      const img = this.img(look.sprite);
+      // Each lantern kind has its own picture; fall back to the lit lantern, then to the drawn shape.
+      const img = isLantern ? (this.img('lan_' + (it.kind || 'lit')) || this.img('lan_lit')) : this.img(look.sprite);
       let top;
       if (img) {
         const hh = r * look.h, ww = hh * img.naturalWidth / img.naturalHeight;

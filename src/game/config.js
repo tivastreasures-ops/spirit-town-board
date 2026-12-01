@@ -27,7 +27,12 @@
     // Pickups (Build 02 part 2, approved Nov 28, 2026). Starting values, easy to change.
     pickups: {
       weights: { lantern: 0.70, gem: 0.25, key: 0.05 }, // spawn mix on the open track
-      gemColors: ['blue', 'gold', 'pink', 'purple'],    // picked evenly
+      // 12/1 art. Director, Dec 1: "for now they all show up" (all lantern kinds, picked evenly).
+      // Which are common or rare is not decided yet: to change it, repeat a name to make it more common.
+      lanternKinds: ['basic', 'lit', 'spirit', 'purpleCrystal', 'starGold', 'starPink', 'starPurple', 'moonBlue', 'butterflyTeal'],
+      // Gems, picked evenly. 'star' is the rare iridescent star (Director, Dec 1: add it as a fifth gem).
+      // Its rarity is not decided: to make it rarer, list the other colours more than once.
+      gemColors: ['blue', 'gold', 'pink', 'purple', 'star'],
       routeKey: true,       // one guaranteed key on every cave AND every waterfall route
       routeKeyAt: 0.1,      // how far into the route the key appears (0..1); at cruise it reaches the cart about 80% of the way through
       minLaneGap: 10,       // world units: never two pickups in the same lane closer than this

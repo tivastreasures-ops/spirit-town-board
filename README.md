@@ -46,7 +46,7 @@ See [`docs/kiro-write-up.md`](docs/kiro-write-up.md). Specs, steering and the bu
 
 ## Disclosure
 
-The art is AI-generated (OpenAI ChatGPT image tools, under the creator's direction), and part of it predates this build. See [`docs/ART_DISCLOSURE.md`](docs/ART_DISCLOSURE.md). All sound is generated in code.
+The art is AI-generated (OpenAI ChatGPT image tools, under the creator's direction), and part of it predates this build. The music was made with Claude from public-domain ragtime (Joplin, James Scott). Sound effects are generated in code. See [`docs/ART_DISCLOSURE.md`](docs/ART_DISCLOSURE.md).
 
 ## Licence
 

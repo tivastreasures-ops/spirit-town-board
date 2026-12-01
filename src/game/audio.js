@@ -1,5 +1,6 @@
 /*
- * Tiny synthesized sound effects, generated in code (original; no audio files, no third-party music).
+ * Sound effects are synthesized in code (no audio files). The one music track is the Spirit Town main
+ * theme (assets/music/main-theme/), made by Claude from public-domain material (see docs/ART_DISCLOSURE.md).
  * The audio context is created on the first user gesture, as browsers require.
  */
 (function (ST) {
@@ -33,36 +34,47 @@
     o.stop(t0 + dur + 0.05);
   }
 
-  // Background music: one looping track, if the manifest names one (assets.js, MANIFEST.music.ride).
-  // Starts only after a click (browsers require it). A missing file is ignored quietly.
+  // Background music: the main theme (assets.js, MANIFEST.music.title), looping.
+  // Director, Dec 1: plays on the title screen (and later the Rhythm Ride tutorial), NOT during the cart ride.
+  // Browsers only allow sound after the player clicks or presses a key, so it starts on the first one.
+  // A missing file is ignored quietly.
   let music = null;
   let musicOn = true;
+  let wanted = false;   // true while a screen that should have music is showing
   try { musicOn = localStorage.getItem('spiritTown.music') !== 'off'; } catch (_) { musicOn = true; }
 
-  function startMusic() {
-    const src = ST.MANIFEST && ST.MANIFEST.music && ST.MANIFEST.music.ride;
-    if (!src || !musicOn) return;
+  function track() { return ST.MANIFEST && ST.MANIFEST.music && ST.MANIFEST.music.title; }
+
+  function syncMusic() {
+    const src = track();
+    if (!src) return;
     try {
-      if (!music) {
-        music = new Audio(src);
-        music.loop = true;
-        music.volume = 0.35;
-        music.addEventListener('error', () => { music = null; }); // missing file: just no music
+      if (wanted && musicOn) {
+        if (!music) {
+          music = new Audio(src);
+          music.loop = true;
+          music.volume = 0.35;
+          music.addEventListener('error', () => { music = null; }); // missing file: just no music
+        }
+        const p = music.play();
+        if (p && p.catch) p.catch(() => { /* blocked until the first click or key press */ });
+      } else if (music) {
+        music.pause();
       }
-      const p = music.play();
-      if (p && p.catch) p.catch(() => { /* blocked until a click; the next Start tries again */ });
     } catch (_) { music = null; }
   }
 
   ST.Audio = {
-    unlock() { try { ensure(); } catch (_) { /* audio is optional */ } startMusic(); },
-    hasMusic() { return !!(ST.MANIFEST && ST.MANIFEST.music && ST.MANIFEST.music.ride); },
+    unlock() { try { ensure(); } catch (_) { /* audio is optional */ } syncMusic(); },
+    hasMusic() { return !!track(); },
     get musicOn() { return musicOn; },
     setMusic(on) {
       musicOn = !!on;
       try { localStorage.setItem('spiritTown.music', on ? 'on' : 'off'); } catch (_) { /* this visit only */ }
-      if (on) startMusic(); else if (music) music.pause();
+      syncMusic();
     },
+    // Called by main.js when the screen changes: music on for the title screen, off elsewhere.
+    musicFor(screen) { wanted = screen === 'title'; syncMusic(); },
     play(name) {
       try {
         // Every sound peaks at 0.12 or below, so nothing is ever loud or sudden.

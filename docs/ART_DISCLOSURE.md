@@ -13,10 +13,18 @@ The Kiroween 2026 rules require disclosing pre-existing work. This file records 
 
 All code in `index.html`, `styles.css`, `src/`, `tests/` and `tools/` was written with Kiro during the submission period (from Nov 26, 2026), under the MIT licence in `LICENSE`.
 
-## Sound
+## Sound and music
 
-The game's sounds are generated in code (`src/game/audio.js`). It uses no audio files and no third-party music. Any music added later must be original or licensed for use, and will be listed here.
+- **Sound effects** are generated in code (`src/game/audio.js`); there are no sound-effect files.
+- **Music** (`assets/music/`): the main theme and 18 ragtime recordings (The Entertainer, Maple Leaf Rag, Frog Legs Rag, each in 6 styles), with MIDI files and beat maps.
+  - **Made by Claude** (AI) from MIDI files. For Frog Legs Rag, a simple piano version was made from the original sheet music, and the variations were based on it. *(Director's statement, Dec 1, 2026.)*
+  - **Compositions:** all three are public domain (early-1900s ragtime), which is why they were chosen. *(Director, Dec 1, 2026.)* No third-party recordings are used.
+  - **In the game today:** only the main theme, on the title screen. The 18 rhythm tracks are planned for the Rhythm Ride (Build 04).
+
+## 12/1 gems and lanterns
+
+`assets/gems/` and `assets/lanterns/` (cut from `assets/_source/` sheets) are the Director's new art, ruled final on Dec 1, 2026. They replace the earlier gem and lantern sprites in the game. Tool and date: *to be confirmed by the Director* (presumed AI-generated, like the rest of the art).
 
 ## Text for the Devpost submission (draft)
 
-> Spirit Town's code was built with Kiro during the Kiroween 2026 submission period. The illustrated art (scenery, tunnel and cave pieces, characters, lanterns and gems) was generated with AI image tools (OpenAI ChatGPT) under the creator's direction. Part of it was made before this build began, and it is disclosed here as pre-existing work. All in-game sound is generated in code.
+> Spirit Town's code was built with Kiro during the Kiroween 2026 submission period. The illustrated art (scenery, tunnel and cave pieces, characters, lanterns and gems) was generated with AI image tools (OpenAI ChatGPT) under the creator's direction. Part of it was made before this build began, and it is disclosed here as pre-existing work. The music was produced with Claude (AI) from public-domain ragtime compositions (Scott Joplin and James Scott), using MIDI and the original sheet music. No third-party recordings are used. Sound effects are generated in code.

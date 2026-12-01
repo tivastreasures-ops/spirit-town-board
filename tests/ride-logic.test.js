@@ -311,7 +311,7 @@ console.log('--- P2: each pickup type is collected and counted separately ---');
 console.log('--- P3.1: spawn mix matches the config ---');
 {
   const r = new B2.Ride(cfg());
-  const n = { lantern: 0, gem: 0, key: 0 }, col = { blue: 0, gold: 0, pink: 0, purple: 0 };
+  const n = { lantern: 0, gem: 0, key: 0 }, col = { blue: 0, gold: 0, pink: 0, purple: 0, star: 0 };
   for (let i = 0; i < 10000; i++) {
     const t = r._pickType(); n[t]++;
     if (t === 'gem') { r.pickups = []; r._spawn('gem', false); col[r.pickups[0].color]++; }
@@ -320,13 +320,42 @@ console.log('--- P3.1: spawn mix matches the config ---');
   const within = (k) => Math.abs(n[k] / 10000 - w[k]) <= 0.03;
   ok(within('lantern') && within('gem') && within('key'),
      `10,000 spawns within ±3% of config (lantern ${(n.lantern / 100).toFixed(1)}%, gem ${(n.gem / 100).toFixed(1)}%, key ${(n.key / 100).toFixed(1)}%)`);
-  const gems = n.gem;
-  ok(Object.values(col).every((v) => Math.abs(v / gems - 0.25) <= 0.03),
+  const gems = n.gem, share = 1 / B2.CONFIG.pickups.gemColors.length;
+  ok(Object.values(col).every((v) => Math.abs(v / gems - share) <= 0.03),
      `gem colours even within ±3% (${Object.entries(col).map(([k, v]) => k + ' ' + (100 * v / gems).toFixed(1) + '%').join(', ')})`);
   const sum = w.lantern + w.gem + w.key;
   ok(Math.abs(sum - 1) < 1e-9, 'config weights add up to 1');
   const odd = sandbox(GAME_FILES, { pickups: { weights: { lantern: 2, gem: 1, key: 1 } } }).ST.CONFIG.pickups.weights;
   ok(Math.abs(odd.lantern - 0.5) < 1e-9 && Math.abs(odd.key - 0.25) < 1e-9, 'user weights are normalised (2:1:1 -> 50/25/25)');
+}
+
+console.log('--- Dec 1: new art: all 9 lantern kinds, 5 gem colours, swapped gem files mapped by picture ---');
+{
+  const kinds = B2.CONFIG.pickups.lanternKinds;
+  ok(kinds.length === 9 && new Set(kinds).size === 9, `9 lantern kinds configured (${kinds.join(', ')})`);
+  const r = new B2.Ride(cfg()), seen = {};
+  for (let i = 0; i < 9000; i++) { r.pickups = []; r._spawn('lantern', false); const k = r.pickups[0].kind; seen[k] = (seen[k] || 0) + 1; }
+  ok(kinds.every((k) => Math.abs(seen[k] / 9000 - 1 / 9) <= 0.03), 'every lantern kind shows up, evenly within ±3%');
+  r.pickups = [{ type: 'lantern', color: null, kind: 'moonBlue', lane: 1, z: 3, routeKey: false }];
+  r.update(1 / 60, { speed: 0, lane: 1, grab: true });
+  ok(r.counts.lantern === 1, 'any lantern kind counts as one lantern');
+  const s = new B2.Ride(cfg());
+  s.pickups = [{ type: 'gem', color: 'star', kind: null, lane: 1, z: 3, routeKey: false }];
+  s.update(1 / 60, { speed: 0, lane: 1, grab: true });
+  ok(s.counts.gem.star === 1 && s.events.includes('collect:gem:star'), 'the rare star gem is collected and counted');
+  const I = sandbox(['src/game/inventory.js']).ST;
+  const m = new Map(), inv = I.makeInventory({ getItem: (k) => m.get(k) || null, setItem: (k, v) => m.set(k, v) });
+  inv.load(); inv.add('gem', 'star');
+  ok(I.makeInventory({ getItem: (k) => m.get(k) || null, setItem() {} }).load().gem.star === 1, 'star gems are saved too');
+
+  const A = sandbox(['src/game/assets.js']).ST.MANIFEST;
+  ok(A.pickups.gemPink === 'assets/gems/gem-rare-star.png' && A.pickups.gemStar === 'assets/gems/gem-pink-heart.png',
+     'swapped gem files mapped by picture: pink heart <- gem-rare-star.png, star <- gem-pink-heart.png');
+  const paths = Object.values(A.pickups).filter(Boolean).concat([A.music.title]);
+  const missing = paths.filter((p) => !fs.existsSync(path.join(ROOT, p)));
+  ok(missing.length === 0, `every pickup picture and the main theme exist on disk (${paths.length} files)` + (missing.length ? ' -> missing: ' + missing.join(', ') : ''));
+  const old = paths.filter((p) => p.indexOf('assets/temp/') === 0 || /-2\.png$/.test(p));
+  ok(old.length === 0, 'no superseded art (assets/temp lanterns, -2 gems) is used for pickups');
 }
 
 console.log('--- P3.2: one guaranteed key on every cave and every waterfall route ---');

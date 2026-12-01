@@ -188,3 +188,30 @@ The Director approved the requirements on Nov 28 ("use the art in the temp folde
 - **Reviewed:** all 18 beat maps (by script), the README, both steering notes, and all 14 images (by eye and by colour). Findings and questions are in `docs/REVIEW_MUSIC_AND_ART_2026-12-01.md`.
 - **Problem found:** `gem-pink-heart.png` and `gem-rare-star.png` have each other's picture. The source sheet is correct. Kiro has not renamed them.
 - **No game code changed.** It's waiting for the Director's discussion later this morning.
+
+## Dec 1, 2026: the Director's answers on music and art, and the changes made
+
+**Answers:**
+1. Switch the ride to the new lanterns and gems: **yes**.
+2. Which lanterns: **"for now they all show up"** until further direction.
+3. Main theme: **title screen**, and later the Rhythm Ride tutorial, which isn't built yet.
+4. Rhythm Ride: easy by default, **yes**. Note-to-input mapping: the Director is still deciding.
+5. The gem file swap: **Kiro fixes it**.
+6. Music: made by Claude from MIDI. For Frog Legs Rag, from the original sheet music. All the songs are public domain.
+
+**Changes:**
+- **Pickups:**
+  - all 9 lantern kinds appear, picked evenly from `pickups.lanternKinds` in config;
+  - 5 gem colours, with the rare **star** added and picked evenly from `pickups.gemColors`;
+  - every lantern kind counts as one lantern, and star gems are saved too.
+- **Gem swap:** fixed in the manifest. `gemPink` points to `gem-rare-star.png` (the heart picture), and `gemStar` points to `gem-pink-heart.png` (the star picture). The files themselves were not renamed.
+- **Superseded art removed from the game:** the temp lantern and the `-2` gems. A test checks this.
+- **Loading:** the pickup art (about 2 MB) now loads in the background **after** Start is enabled, so the approved 1 MB start budget (R8) holds. Drawn shapes stand in for the first moment.
+- **Main theme:** plays on the title screen only, from the first click or key press (a browser rule), and pauses when the cart ride starts. There's a Music on/off button on the title screen, and the choice is saved.
+- **Disclosure updated** with the Director's music statement.
+
+**Verified:**
+- tests, tag `d1a`, 2026-12-01 01:26:12: **98 passed, 0 failed**. New checks cover the 9 lantern kinds being even, the star gem being collected and saved, the swap mapping, every pickup picture and the theme existing on disk, and no superseded art in use;
+- syntax check, tag `syn5`: all scripts passed.
+
+**Not verified:** the theme actually playing (headless screenshots have no sound; the Director should listen); how the new pickups look in motion.
