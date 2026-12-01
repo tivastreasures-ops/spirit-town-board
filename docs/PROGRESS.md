@@ -177,3 +177,14 @@ The Director approved the requirements on Nov 28 ("use the art in the temp folde
   - The repo was created (`git init -b main`) and committed as `be5d93c`. Read back from git: 288 tracked files, 12 of them in `.kiro`, the transcript not tracked, 0 uncommitted.
   - The remote `origin` is `https://github.com/tivastreasures-ops/spirit-town-board.git`. **Not pushed.**
   - Git first refused with "dubious ownership": the folder is owned by the Windows account `CodexSandboxOffline`, not `swing`. Kiro did **not** change the global Git settings. It used a one-off `-c safe.directory=…` flag on each command. Both push options are in the checklist.
+
+## Dec 1, 2026 (early morning): music and 12/1 art from GitHub
+
+- **What arrived:** Claude pushed two commits to GitHub `main`:
+  - the music pack (18 MP3s, each with a MIDI file and a beat map) and a 60 s main theme;
+  - 9 lanterns and 5 gems (marked final);
+  - two steering notes (`music.md`, `assets-2026-12-01.md`).
+- **Merged locally:** Kiro fetched both commits and merged them into its local work as `0b3454a`. There were no conflicts. Nothing was pushed. Kiro's local branch is now 3 commits ahead of GitHub, so **the push will work** with no extra steps.
+- **Reviewed:** all 18 beat maps (by script), the README, both steering notes, and all 14 images (by eye and by colour). Findings and questions are in `docs/REVIEW_MUSIC_AND_ART_2026-12-01.md`.
+- **Problem found:** `gem-pink-heart.png` and `gem-rare-star.png` have each other's picture. The source sheet is correct. Kiro has not renamed them.
+- **No game code changed.** It's waiting for the Director's discussion later this morning.

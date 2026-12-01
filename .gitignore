@@ -2,6 +2,8 @@
 tests/last-run.txt
 tests/syntax-run.txt
 tests/git-check.txt
+tests/fetch-result.txt
+tests/merge-result.txt
 
 # Files the Director marked for deletion (kept on disk, not published)
 assets/track-world/tunnel/_to_delete/
