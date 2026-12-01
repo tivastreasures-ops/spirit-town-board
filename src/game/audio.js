@@ -54,10 +54,12 @@
           music = new Audio(src);
           music.loop = true;
           music.volume = 0.35;
-          music.addEventListener('error', () => { music = null; }); // missing file: just no music
+          // Short notes in the browser console (F12), so it's easy to see why there is or isn't music.
+          music.addEventListener('playing', () => console.info('[Spirit Town] music playing: ' + src));
+          music.addEventListener('error', () => { console.warn('[Spirit Town] music file could not load: ' + src); music = null; });
         }
         const p = music.play();
-        if (p && p.catch) p.catch(() => { /* blocked until the first click or key press */ });
+        if (p && p.catch) p.catch(() => console.info('[Spirit Town] music waiting for a click or key press (browser rule)'));
       } else if (music) {
         music.pause();
       }

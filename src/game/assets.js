@@ -77,7 +77,7 @@
       lan_starPurple: 'assets/lanterns/lantern-star-purple.png',
       lan_moonBlue: 'assets/lanterns/lantern-moon-blue.png',
       lan_butterflyTeal: 'assets/lanterns/lantern-butterfly-teal.png',
-      pKey: null,
+      pKey: 'assets/props/gems/key.png', // the Director's key (added Dec 1, 00:07): gold heart key with a ghost and purple bow
       gemBlue: 'assets/gems/gem-blue.png',
       gemGold: 'assets/gems/gem-gold.png',
       gemPurple: 'assets/gems/gem-purple.png',

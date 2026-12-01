@@ -211,3 +211,36 @@ title-800x360.png                   88213
 
 
 
+Retake of pickups, title (2026-12-01 02:19)
+--- title 1920x1080: exit 0, screenshot True
+[16296:3460:1201/021958.230:INFO:CONSOLE:62] "[Spirit Town] music waiting for a click or key press (browser rule)", source: file:///C:/Users/swing/Documents/Codex/2026-11-26/new-chat-2/work/spirit-town/src/game/audio.js (62)
+--- pickups 1920x1080: exit 0, screenshot True
+--- title 800x360: exit 0, screenshot True
+[26716:18196:1201/022033.126:INFO:CONSOLE:62] "[Spirit Town] music waiting for a click or key press (browser rule)", source: file:///C:/Users/swing/Documents/Codex/2026-11-26/new-chat-2/work/spirit-town/src/game/audio.js (62)
+--- pickups 800x360: exit 0, screenshot True
+
+Name                               Length
+----                               ------
+alt-1920x1080.png                  908711
+alt-800x360.png                    180973
+arch-1920x1080.png                 734663
+arch-800x360.png                   171047
+cave-1920x1080.png                2303429
+cave-800x360.png                   419742
+exit-1920x1080.png                2578228
+exit-800x360.png                   469823
+input-lab-1920x1080.png             38161
+input-lab-800x360.png               30797
+open-1920x1080.png                 903501
+open-800x360.png                   169913
+pickups-1920x1080.png              781072
+pickups-800x360.png                177937
+placeholder-open-1920x1080.png     138496
+placeholder-open-800x360.png        48826
+placeholder-pickups-1920x1080.png  162961
+placeholder-pickups-800x360.png     66406
+title-1920x1080.png                608023
+title-800x360.png                  102357
+
+
+

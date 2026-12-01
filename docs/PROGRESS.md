@@ -215,3 +215,19 @@ The Director approved the requirements on Nov 28 ("use the art in the temp folde
 - syntax check, tag `syn5`: all scripts passed.
 
 **Not verified:** the theme actually playing (headless screenshots have no sound; the Director should listen); how the new pickups look in motion.
+
+## Dec 1, 2026 (about 2:15 AM): the key, and "I don't hear music"
+
+- **Key:** the Director's key, `assets/props/gems/key.png`, was on disk (saved Dec 1, 00:07) but not yet wired in. It's a 1254×1254 RGBA PNG, 71 % transparent, showing a gold heart key with a ghost and a purple bow. It's now in `pKey`, so it replaces the drawn key. It's 1 MB, and it loads in the background with the other pickups.
+- **Music:** Kiro checked it with headless Edge and the click-first rule switched off (`tools/music-check.ps1`, tag `m1`, 02:17:34). The browser console logged **"music playing: assets/music/main-theme/spirit-town-rag-main-theme.mp3"**, so the file loads and plays.
+  - **Likely cause of the silence:** browsers block sound until the first click or key press. If that first click is **Start Cart Ride**, the theme starts and stops at once, because it plays on the title screen only.
+  - **Fix:** the title screen now shows "♪ Click or tap anywhere to hear the music" until the first click. The console also notes whether the music is playing, waiting for a click, or couldn't load.
+  - `index.html` was last changed on 11/30 at 23:58. That's expected: the music code is in `main.js` and `audio.js`, which were changed around 01:25.
+- **New on GitHub (Claude, `ef0eee0`):** the steering note now says *"Tiva's instruction (12/1): play this song during the Tutorial and during Quick Play."* The Director told Kiro "title screen and the tutorial for the rhythm ride". **Open question:** is "Quick Play" a Rhythm Ride mode? Should the title screen keep the theme too? Until the Director answers, Kiro keeps the theme on the title screen.
+- **Verified:** tests, tag `d1b`, 02:18:52: **98 passed, 0 failed** (this includes the key file existing). Syntax, tag `syn6`: no errors.
+
+## Dec 1, 2026: Director playtest and decision on the main theme
+
+- **Playtest:** the keys show correctly (the gold heart key). **No sound yet.** Kiro's headless check says the file plays, so the cause on the Director's machine is still unknown. Diagnosis pending (see the questions below).
+- **Decision (Director):** the main theme plays on the **title screen**, in the Rhythm Ride **Tutorial**, and in **Quick Play**, a one-minute rhythm game. This matches Claude's steering note `ef0eee0`. Both Tutorial and Quick Play are part of the Rhythm Ride (Build 04) and are not built yet.
+- **Gap found:** the main theme has **no beat map and no MIDI file**. Only the 18 rag tracks have them. A rhythm game needs timed notes, and the music steering note says beat maps must be generated, never made by hand. **Needed from Claude:** `spirit-town-rag-main-theme_beatmap.json` (and the `.mid`), in the same format as the others, before Quick Play can be built.

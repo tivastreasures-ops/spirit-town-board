@@ -41,7 +41,7 @@
   // How each pickup looks. `sprite` is the asset key; `h` is height in units of r (r = 20 px at the cart).
   const PICKUP_LOOK = {
     lantern: { sprite: 'pLantern', h: 3.4, glow: 'rgba(255,216,121,0.45)', readyGlow: 'rgba(255,170,220,0.55)' },
-    key:     { sprite: 'pKey',     h: 3.0, glow: 'rgba(255,240,170,0.55)', readyGlow: 'rgba(255,250,210,0.75)' },
+    key:     { sprite: 'pKey',     h: 3.6, glow: 'rgba(255,240,170,0.55)', readyGlow: 'rgba(255,250,210,0.75)' },
     blue:    { sprite: 'gemBlue',   h: 2.4, fill: '#6fb6ff', glow: 'rgba(120,180,255,0.45)', readyGlow: 'rgba(160,210,255,0.65)' },
     gold:    { sprite: 'gemGold',   h: 2.4, fill: '#ffd36a', glow: 'rgba(255,214,110,0.45)', readyGlow: 'rgba(255,232,160,0.65)' },
     pink:    { sprite: 'gemPink',   h: 2.4, fill: '#ff8fd0', glow: 'rgba(255,140,205,0.45)', readyGlow: 'rgba(255,185,225,0.65)' },

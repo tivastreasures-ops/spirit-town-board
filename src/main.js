@@ -107,7 +107,11 @@
   showSavedTotals();
 
   // Browsers block sound until the first click, tap or key press: start the title music then.
+  // A small note on the title screen says so, and disappears after that first click.
+  const musicHint = $('music-hint');
+  if (ST.Audio.hasMusic() && ST.Audio.musicOn && !review) musicHint.classList.remove('hidden');
   const firstGesture = () => {
+    musicHint.classList.add('hidden');
     ST.Audio.unlock();
     window.removeEventListener('pointerdown', firstGesture);
     window.removeEventListener('keydown', firstGesture);
