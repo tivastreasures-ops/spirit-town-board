@@ -1,0 +1,174 @@
+# Spirit Town — Production Progress
+
+**Recorded:** November 26, 2026. Internal target: **December 1**. Official deadline: **December 4, 2026, 2:00 PM Pacific**.
+
+## Verified
+- Four original Markdown planning documents copied, unmodified, into `docs/`.
+- Three conversation reference graphics copied into `assets/references/`; the railway asset sheet is **not approved** for game integration.
+- Wii Balance Board successfully paired with Windows computer **Janky** using `devicepairingwizard` and connected to **jfedor2 Wii Balance Board HID Transmitter**, release `r2026-11-10`.
+- Transmitter showed approximately **98 reports per second**, four individual load sensor readings, seated foot pressure around **8.5–9.0 kg**, and a lowered **3 kg 'In use above'** setting that changed the status to **In use** and generated directional outputs inside the application.
+- The application was **STOPPED**, with no receiver configured; this does **not** prove gamepad forwarding or Spirit Town control.
+
+## Not yet verified
+- Any playable Spirit Town game, Kiro codebase, repository, input bridge to the game, rhythm-game gameplay or official submission.
+- Direct access to Janky's Downloads and the new local handoff folder is confirmed. Kiro is installed and open; opening this folder in Kiro was not verified because computer-use approval timed out.
+- Complete assets, approved sprites, cleaned track kit, or Kiro's access to locally downloaded Drive files.
+
+## Next milestone
+- Kiro **Build 01**: title, forward-facing cart shell/three lanes, keyboard + touchscreen, `{speed, lane, grab}` input interface, debug meter, simple placeholders for Town and Rhythm, local test instructions.
+- Do not postpone functional Build 01 for final art. Do not replace the standard cart ride with the separate rhythm activity.
+- Keep house immediately accessible upon first arrival when the town is implemented.
+- Export evidence of actual hardware measurement and verify connection to game in a later test.
+
+**No source files modified, deleted, moved or overwritten in this preparation.**
+
+
+## Recovery audit — November 26, 2026
+
+This is a prepared handoff copy, not a replacement for Drive source documents. Four original planning Markdown texts are preserved without rewriting. 51 PNGs from two recovered ZIPs inspected for dimensions/transparency and reviewed together visually. See ASSET_INVENTORY.md for limited readiness labels. src/ remains empty. No application, controller integration, or Kiro specification has been implemented here.
+
+Hardware findings are Director-reported and corroborated by the recovered Duet transcript, not a new live hardware test in this session. jfedor2 release r2026-11-10: https://github.com/jfedor2/wii-balance-board-hid-transmitter/releases/tag/r2026-11-10 . Approx. 98 reports/sec, four channels, seated input and 3 kg activation threshold. Mapped gamepad output inside the app is distinct from delivery to a receiver; forwarding remains untested. Later transcript estimates of ~19–20 kg total seated baseline and ~4–6 kg/corner are provisional and require Input Lab measurement. Do not treat 8.5–9 kg from earlier observations as a universal resting baseline.
+
+Latest Director instructions preserve BOTH cart and separate rhythm rides, immediate house access, keyboard/touch baseline and the six-stage sequence. Older documents contain outdated hardware status, uppercase master filename, board-last ordering and seven-stage alternatives; preserve them as history. Actual master filename is Spirit_Town_Master_Decisions.md. Current BUILD_ORDER.md and this audit govern production sequencing; do not silently drop features.
+
+Local handoff update (November 26, 2026): Extracted the verified handoff ZIP to `C:\Users\swing\Documents\Codex\2026-11-26\new-chat-2\work\spirit-town`. Both downloaded ZIP copies have the same SHA-256 and were retained. Kiro opened this local `spirit-town` folder successfully on Janky. The UI shows Restricted Mode; folder trust has not been enabled. No game implementation or spec run began.
+
+
+## Build 01 status log — November 26, 2026 (Kiro, vibe session)
+
+- **Written, pending Director review:** `index.html`, `styles.css`, `src/input/input-interface.js`, `src/input/keyboard.js`, `src/input/touch.js`, `src/game/ride.js`, `src/game/render.js`, `src/game/audio.js`, `src/ui/debug.js`, `src/main.js`, and an updated `README_START_HERE.md` (Windows run steps plus a 13-point acceptance checklist).
+- **Stack used for Build 01:** plain HTML/CSS/JS with Canvas 2D. There are no dependencies and no build step, and it runs from disk. Three.js is not adopted; the stack stays a Gate 1 decision.
+- **Input:** keyboard and touch adapters are separate files that both return `{speed, lane, grab}` through `InputManager`. Game code does not read devices.
+- **Placeholders:** the Town screen states the immediate house-access rule. The Rhythm Ride screen states that it is a separate ride. Neither is implemented.
+- **Verified by Kiro (no browser):** all 10 files exist on disk; all 8 JS files pass `node --check`; a temporary Node logic test outside the project (19 checks) passed for the `{speed, lane, grab}` contract, keyboard lane/speed/grab, collect, no-double-collect, wrong-lane hint, quiet miss, respawn, and never-stopping speed.
+- **Not verified:** the shell has not been opened in a browser on Janky or on the Android phone. Rendering, touch, audio and layout are untested.
+- **Not done (by design):** no Balance Board, tilt or gamepad code; no drivers or hardware configuration; no artwork used; no repository, git init, publishing or `.kiro` specs/steering created.
+- **Process note:** the first two writes of the new code files were dropped, while the edits to existing files landed. After the Director trusted the folder, the files were rewritten and confirmed on disk. The rewrite also fixed two issues from the first review: the lane chosen on the title screen no longer carries into the ride, and a duplicate `preventDefault` line was removed.
+- **Next:** Director runs the checklist, then approves or requests fixes. Build 02 does not start without approval.
+
+
+## Build 02 spec status — November 27, 2026 (Kiro)
+
+- **Written:** `.kiro/specs/build-02-track-world/requirements.md` v2. This is the requirements only; there is no design or tasks file yet. It's awaiting Director approval, and D1–D5 and the performance targets are explicitly unapproved.
+- **Recorded:** the Director's provenance statement for the track-world/tunnel set, in `ASSET_INVENTORY.md`, with per-file attribution pending verification. It is kept separate from the earlier 51-sprite set.
+- **Reviewed (read only):** the reference build at `C:\Users\swing\Downloads\spirit-town-claude-build` (`src/game.js`, `input.js`, `main.js`). Nothing there was modified. The approaches adopted and rejected are listed in spec §0.4.
+- **Measured:** dimensions and sizes of the new tunnel kit; the proposed 29-file manifest totals 4,553 KB. Four `tunnel/layers` files are byte-identical copies of pieces.
+- **Baseline for spec R1:** SHA-256 of the three input files, recorded in the spec.
+- **No code changed.** Build 01 is as tested by the Director. Nothing has been published.
+- **Director decisions (Nov 27, chat):**
+  - Space-to-grab stays as implemented for now. "Steer into the lane to collect" is deferred, not adopted.
+  - The cart ride stays forward-view only. Pressing Up several times to reach higher items is an idea for the Rhythm Ride, not the cart ride.
+  - The one-lane tunnel works as the junction. Tunnels should appear more often, with outdoor scenery kept between them.
+  - Kiro does not generate illustrated art. The Director will keep supplying assets.
+  - Next: the Director plays Build 01 and gives feedback before answering the spec's D1–D5 and R8.
+- **Director playtest of Build 01 (Nov 27):** it plays the same as the Claude build. Some gems were missed. The Director asked for a player setting to show or hide the GRAB hint; this is not urgent and is not built yet.
+
+## Build 02, part 1 — implemented, Nov 28, 2026 (Kiro)
+
+Spec: `.kiro/specs/build-02-track-world/` (requirements v3, design and tasks approved by the Director on Nov 27). All 14 tasks are done. **No track-world or tunnel art is marked complete** until the Director reviews it in gameplay.
+
+- **Built:**
+  - track-world sky, moon, mist and side scenery;
+  - lanes recoloured to the art and running to the bottom of the screen;
+  - optional one-lane tunnel with a "Tunnel ahead" sign, crystal cave and moonlit waterfall/cliff route, with no penalty either way;
+  - config object (first tunnel about 10 s in, then every 15–25 s; nothing ends the ride);
+  - cart and passenger slot (empty until the Librarian's rear-view art);
+  - GRAB hint on/off setting, saved on the device;
+  - three new debug rows (art loaded, route, worst frame);
+  - `?placeholder=1` (Build 01 look) and `?review=` links.
+- **Verified by Kiro:**
+  - `node tests/ride-logic.test.js`: **58 passed, 0 failed**. This includes the 19 Build 01 checks with unchanged assertions, the three input-file SHA-256 hashes (unchanged), tunnel timing, route choice without penalty, collecting and steering on both routes, fade timing, config limits, a 200-seed random-input sweep, and scenery placement.
+  - Headless Edge took 14 screenshots (title, open, arch, cave, alt, exit, placeholder; at 1920×1080 and 800×360) into `docs/review/build-02/`. The Edge logs showed no page errors.
+  - **Fallback:** in a temporary copy outside the project, a missing moon file fell back to the drawn moon, and stand-in images in the cart slot drew the passengers behind the cart body. No project file was changed for that check.
+- **Fixed after the first screenshots:**
+  - the cave walls now run to the screen edges, with more segments;
+  - the track now reaches the bottom of the screen.
+
+  `open`, `cave` and `exit` were retaken. The other screenshots predate these fixes.
+- **Director playtest (Nov 28):** the cave is good but should have more walls; the outdoor scenery feels crowded. Kiro loosened the scenery spacing: lamps every 10 → 15 units, fences 6 → 15, trees 20 → 30, small props 4 → 7. Tests still pass. The screenshots were **not** retaken after this change.
+- **Not verified:**
+  - frame rate on Janky and the S23 (R8 needs the Director to read `fps` and `worst 5s`);
+  - touch on the phone;
+  - Chrome (only Edge was used).
+- **Known minor issue:** at 800×360 the lantern and "GRAB!" can cover the MIDDLE lane label.
+- **Nothing was published.**
+
+## Build 02, part 2 — spec status, Nov 28, 2026 (Kiro)
+
+- **Drafted:**
+  - `.kiro/specs/build-02-pickups/requirements.md`, with questions Q1–Q6 unanswered;
+  - `.kiro/specs/build-02-pickups/design.md`, which assumes the recommended answers.
+
+  Neither is approved. No part 2 code has been written.
+- **Art search (see `ASSET_INVENTORY.md`):**
+  - no key sprite in the project, and the search outside it is incomplete;
+  - `assets/track-world/librarian-v2/` (35 files) was found and inventoried. It has rear-view cat and bunny passengers but no rear-view cart;
+  - `cave_segments_sheet.png` is in the project, contrary to a relayed note.
+- **Shell problem:** from Nov 28, several shell commands came back with no output, and their output files never appeared. The Director asked Kiro to continue without the shell. Steps that need one are listed in design §10.
+
+## Build 02, part 2 — implemented, Nov 29, 2026 (Kiro)
+
+The Director approved the requirements on Nov 28 ("use the art in the temp folder and yes to all") and gave the go-ahead to build on Nov 29.
+
+- **Built:**
+  - lantern, key and gem pickups with one grab rule;
+  - spawn mix 70 / 25 / 5 %, and one guaranteed key on every cave and waterfall route;
+  - lane-gap rule;
+  - its own floating text, glow and sound for each type;
+  - HUD counts;
+  - saved totals on the device (`src/game/inventory.js`), with "Clear saved items" behind a confirm;
+  - `?review=pickups`.
+- **Art used:**
+  - lantern: `assets/temp/.../lantern-lit.png` (temporary; Director-approved);
+  - gems: `assets/props/gems/*`;
+  - HUD icons: `assets/props/ui/icon-lanterns.png`, `icon-gems.png`;
+  - key: **drawn shape**, because no key art exists.
+- **How checks were verified:** the shell returns output only for instant commands. Each test run writes a tag and a time to `tests/last-run.txt`, and Kiro read that file.
+  - **Tests:** tag `p2b-final`, 2026-11-29 22:36:06: **88 passed, 0 failed**. This includes the 19 Build 01 checks (assertions unchanged), the 39 part 1 checks, the input-file hashes (unchanged), and 30 new part 2 checks.
+  - **Syntax:** tag `syn1`: all 13 script files passed.
+  - **Screenshots:** the 21:03 retake of title, open, arch, alt, pickups and placeholder-pickups, at both sizes. Kiro opened and looked at title, pickups and placeholder-pickups at 1920×1080.
+- **Changed from the draft design:**
+  - spawns every 1.4–2.2 s, not 0.9–1.5 s, to keep Build 01's calm pace;
+  - the route key appears at 10 % of the route, not 30 %, so it arrives before the route ends.
+
+  Both are recorded in design §9b.
+- **Not verified:**
+  - **sounds** (nobody has listened yet);
+  - the confirm dialog and the saved totals surviving a reload in a real browser (the logic is tested with a fake store);
+  - touch on the phone;
+  - frame rate on Janky and the S23. Headless Edge showed 6 fps, which is meaningless there.
+- **Looks to review:** the drawn key is small next to the lantern and gems; the art-mode lantern is small at grab distance.
+- **Nothing was published.**
+- **Director playtest (Nov 30):** "This was fun!" Reported issue: "the tunnel shows up small and doesn't grow until you are inside."
+- **Fix (Nov 30):**
+  - **Approach:** the arch is drawn up to 1.8× larger far away, easing back to the approved 1.3 lanes wide at the cart.
+  - **Pass-through:** for 0.6 s after it arrives, the arch keeps growing around the cart (cave) or slides off to the side (waterfall route). It's drawn behind the pickups and cart, so nothing grabbable is hidden.
+  - **Verified:** tests, tag `arch1`, 2026-11-30 23:00:39: **90 passed, 0 failed**, including two new archPass checks. The render.js syntax check passed (tag `syn2`). The `arch` screenshot was retaken at 23:01 and looked at: the arch is visibly larger far away.
+  - **Not verified:** how the pass-through looks in motion; screenshots can't show it.
+
+## Director standing instruction — Nov 30, 2026 (overnight)
+
+> "Kiro may approve its own specs and tasks for submission prep and the gamepad test page. Do c (submission prep first, then the board test). Stop only for publishing, hardware, or anything that changes the approved story."
+
+- **Repo:** `https://github.com/tivastreasures-ops/spirit-town-board`. Kiro fetched it as a logged-out visitor on Nov 30: it is empty and publicly visible.
+- **The Director also asked:** "use everything you have access to so I can start fine tuning". Music and more assets are coming next. The Director may simplify the original story plans.
+- **Kiro's reading of "publishing":** pushing to GitHub, turning on Pages, changing the repo's visibility, and anything on YouTube or Devpost. None of these will be done without the Director.
+
+## Overnight work — Nov 30 to Dec 1, 2026 (Kiro, under the standing instruction)
+
+- **Submission prep (done, not published):**
+  - `LICENSE` (MIT, code);
+  - `README.md` for judges, stating honestly that the board is not yet connected;
+  - `docs/kiro-write-up.md` (draft, with *[Director: …]* notes to fill in);
+  - `docs/ART_DISCLOSURE.md` (with draft Devpost text);
+  - `docs/PUBLISH_CHECKLIST.md` (your steps: privacy check, push, About licence, Pages, video, bonus posts, Devpost);
+  - `.kiro/steering/` `product.md`, `tech.md`, `structure.md` (written by Kiro from the quick-start templates);
+  - `.gitignore`: scratch files, `_to_delete/`, and three personal records held back until you review them. `.kiro` is never ignored.
+- **Board test, step B1 (done):** `input-lab.html` lists every gamepad the browser sees, with live axes and buttons, updates per second and a 10-second JSON sample. It's linked from the title screen. **Not tested with the board:** that needs you and the transmitter (task B1.2).
+- **Fine-tuning prep (done):**
+  - scenery variety from existing art: three blossom-tree kinds, plus rocks-with-flowers, mossy rocks and crystals. They load in the background, and the core sprite stands in until they arrive;
+  - a **music slot**: put a file path in `MANIFEST.music.ride` in `src/game/assets.js`. A "Music: on/off" button then appears, and the choice is saved. Nothing plays until a track exists.
+- **Checks:**
+  - **Syntax:** all 14 scripts passed (tag `syn3`); `scenery.js` passed again after its fix (tag `syn4`).
+  - **Tests:** tag `n30b` at 2026-12-01 00:04:24: **90 passed, 0 failed**. The run before it (`n30a`) found one failure: random picking could leave a required scenery kind out. The fix cycles through the kinds in order.
+- **Not verified:** the music slot (no track exists yet); Input Lab with a real gamepad; the new scenery mix in motion.

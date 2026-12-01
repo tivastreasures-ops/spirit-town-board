@@ -1,0 +1,427 @@
+/*
+ * Spirit Town logic tests. No dependencies. Run from the project folder:
+ *   node tests/ride-logic.test.js
+ * Loads the game's plain scripts into a sandbox (no browser, no drawing) and checks behaviour.
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const crypto = require('crypto');
+
+const ROOT = path.join(__dirname, '..');
+let fails = 0;
+let passes = 0;
+function ok(cond, msg) {
+  if (cond) { passes++; console.log('PASS ' + msg); } else { fails++; console.log('FAIL ' + msg); }
+}
+
+// Build a fresh sandbox with the given scripts loaded. `config` becomes window.SPIRIT_CONFIG.
+function sandbox(files, config) {
+  const listeners = {};
+  const win = {
+    addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); },
+    SPIRIT_CONFIG: config,
+  };
+  const ctx = { window: win, performance: { now: () => Date.now() }, Math, Map, Set, console, Object, Array, JSON, Number };
+  vm.createContext(ctx);
+  for (const f of files) {
+    const p = path.join(ROOT, f);
+    if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, 'utf8'), ctx, { filename: f });
+  }
+  const key = (type, code, repeat = false) =>
+    (listeners[type] || []).forEach((fn) => fn({ code, repeat, preventDefault() {}, target: null }));
+  return { ST: win.SpiritTown, key };
+}
+
+// Optional files are skipped if they do not exist yet, so this test works at every task.
+const GAME_FILES = ['src/input/input-interface.js', 'src/input/keyboard.js', 'src/game/config.js', 'src/game/rng.js', 'src/game/ride.js'];
+
+// ---------------------------------------------------------------------------
+console.log('--- R1: input files unchanged ---');
+const BASELINE = {
+  'src/input/input-interface.js': '74C11CC20BF751C75DD40EEBB7F253555ED79C76DF11FD0DA71F7237CE1810EE',
+  'src/input/keyboard.js': '54844A2B626BBC8BB2BA96AD826420F58DE7D8A9C93CA383332EA6DE5F0F2EC6',
+  'src/input/touch.js': '0CDB5E451D75DF10D07197A0E8FC8C1E85638D95F663E2FCFCD18D738D8CD140',
+};
+for (const [f, want] of Object.entries(BASELINE)) {
+  const got = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex').toUpperCase();
+  ok(got === want, 'unchanged: ' + f);
+}
+
+// ---------------------------------------------------------------------------
+console.log('--- Build 01 checks (assertions unchanged) ---');
+{
+  const { ST, key } = sandbox(GAME_FILES);
+  const im = new ST.InputManager();
+  im.register(new ST.KeyboardAdapter());
+  let s = im.poll();
+  ok(s.speed === 0 && s.lane === 1 && s.grab === false, 'neutral state {speed:0, lane:1, grab:false}');
+  ok(Object.keys(s).sort().join() === 'grab,lane,speed', 'contract has exactly speed, lane, grab');
+
+  key('keydown', 'KeyD'); s = im.poll(); ok(s.lane === 2, 'D moves one lane right (1 -> 2)');
+  key('keyup', 'KeyD'); key('keydown', 'KeyD'); s = im.poll(); ok(s.lane === 2, 'lane clamps at 2');
+  key('keyup', 'KeyD');
+  key('keydown', 'KeyA', false); key('keydown', 'KeyA', true); s = im.poll(); ok(s.lane === 1, 'A moves one lane; key repeat ignored');
+  key('keyup', 'KeyA'); key('keydown', 'ArrowLeft'); key('keyup', 'ArrowLeft'); key('keydown', 'ArrowLeft'); s = im.poll(); ok(s.lane === 0, 'lane clamps at 0');
+  key('keyup', 'ArrowLeft');
+  key('keydown', 'KeyW'); s = im.poll(); ok(s.speed === 1, 'W held -> speed 1');
+  key('keyup', 'KeyW'); key('keydown', 'ArrowDown'); s = im.poll(); ok(s.speed === -1, 'Down held -> speed -1');
+  key('keyup', 'ArrowDown'); s = im.poll(); ok(s.speed === 0, 'released -> speed 0');
+  key('keydown', 'Space'); key('keyup', 'Space'); s = im.poll(); ok(s.grab === true, 'quick Space tap is not lost between frames');
+  s = im.poll(); ok(s.grab === false, 'grab clears on next poll');
+  im.resetLane(1); s = im.poll(); ok(s.lane === 1, 'resetLane puts every adapter back to middle');
+
+  const ride = new ST.Ride();
+  ride.collectible = { lane: 1, z: 3 };
+  ride.update(0.016, { speed: 0, lane: 1, grab: true });
+  ok(ride.collected === 1 && ride.events.includes('collect'), 'grab in lane + window collects (+1, chime event)');
+  ok(ride.effects.some((e) => e.text === '+1 Lantern!'), 'collect shows "+1 Lantern!" feedback');
+  ride.update(0.016, { speed: 0, lane: 1, grab: true });
+  ok(ride.collected === 1, 'holding grab does not collect twice');
+
+  const r2 = new ST.Ride(); r2.collectible = { lane: 0, z: 3 };
+  r2.update(0.016, { speed: 0, lane: 2, grab: true });
+  ok(r2.collected === 0 && r2.events.includes('whiff'), 'wrong lane: no collect, soft hint only');
+
+  const r3 = new ST.Ride(); r3.collectible = { lane: 1, z: -3.9 };
+  r3.update(0.1, { speed: 0, lane: 1, grab: false });
+  ok(r3.collectible === null && r3.collected === 0, 'missed lantern disappears quietly');
+  for (let i = 0; i < 200; i++) r3.update(0.016, { speed: 0, lane: 1, grab: false });
+  ok(r3.collectible !== null, 'a new lantern respawns');
+
+  const r4 = new ST.Ride();
+  for (let i = 0; i < 60; i++) r4.update(0.016, { speed: -1, lane: 1, grab: false });
+  ok(r4.currentSpeed > 0, 'slowest speed still moves forward (never stops)');
+}
+
+// ---------------------------------------------------------------------------
+// Build 02 checks
+const B2 = sandbox(GAME_FILES).ST;
+const CRUISE = { speed: 0, lane: 1, grab: false };
+function cfg(over) { return Object.assign({}, B2.CONFIG, over || {}); }
+// Run the ride for `seconds`. `inputAt(t, ride)` returns the input for each frame.
+// `onEvent(name, t)` is called for each event. Returns elapsed time.
+function run(ride, seconds, inputAt, onEvent, dt = 1 / 60, active = true) {
+  let t = 0;
+  while (t < seconds - 1e-9) {
+    t += dt;
+    ride.update(dt, typeof inputAt === 'function' ? inputAt(t, ride) : (inputAt || CRUISE), active);
+    if (onEvent) for (const e of ride.events) onEvent(e, t);
+  }
+  return t;
+}
+const isRoute = (e) => e === 'route:cave' || e === 'route:alt';
+
+console.log('--- R6 / R14: config and grab window ---');
+{
+  ok(!!B2.CONFIG && B2.CONFIG.rideLength === null && B2.CONFIG.tunnelCount === null &&
+     B2.CONFIG.collectGoal === null && B2.CONFIG.endCondition === null, 'undecided values are null (not enforced)');
+  ok(B2.CONFIG.grabWindow.near === -1 && B2.CONFIG.grabWindow.far === 7, 'grab window keeps Build 01 values (-1..7)');
+  const wide = new B2.Ride(cfg()); wide.collectible = { lane: 1, z: 5 };
+  wide.update(0.001, { speed: 0, lane: 1, grab: true });
+  ok(wide.collected === 1, 'default window: lantern at z=5 is collected');
+  const narrow = new B2.Ride(cfg({ grabWindow: { near: -1, far: 3 } })); narrow.collectible = { lane: 1, z: 5 };
+  narrow.update(0.001, { speed: 0, lane: 1, grab: true });
+  ok(narrow.collected === 0, 'grabWindow.far=3: lantern at z=5 is not collected (config is used)');
+}
+
+console.log('--- R5: tunnel timing ---');
+{
+  const r = new B2.Ride(cfg());
+  let first = null;
+  run(r, 20, CRUISE, (e, t) => { if (first === null && isRoute(e)) first = t; });
+  ok(first !== null && Math.abs(first - 10) <= 0.1, `first arch reaches the cart at ~10 s at cruise (got ${first && first.toFixed(2)} s)`);
+
+  const r2 = new B2.Ride(cfg());
+  let openAt = null; const gaps = [];
+  run(r2, 300, CRUISE, (e, t) => {
+    if (e === 'route:open') openAt = t;
+    else if (isRoute(e) && openAt !== null) { gaps.push(t - openAt); openAt = null; }
+  });
+  ok(gaps.length >= 5 && gaps.every((g) => g >= 15 - 0.1 && g <= 25 + 0.1),
+     `next arch arrives 15-25 s after a route ends (${gaps.length} gaps, ${gaps.map((g) => g.toFixed(1)).join(', ')})`);
+
+  const r3 = new B2.Ride(cfg());
+  let routeStart = null, routeLen = null;
+  run(r3, 40, CRUISE, (e, t) => { if (isRoute(e)) routeStart = t; if (e === 'route:open' && routeLen === null) routeLen = t - routeStart; });
+  ok(routeLen !== null && Math.abs(routeLen - 12) <= 0.1, `route lasts ~12 s at cruise (got ${routeLen && routeLen.toFixed(2)} s)`);
+
+  // The cue needs the arch visible for >= 3 s at cruise before it arrives.
+  const r4 = new B2.Ride(cfg());
+  let archSeen = null, arrive = null;
+  run(r4, 20, (t, ride) => { if (archSeen === null && ride.arch) archSeen = t; return CRUISE; }, (e, t) => { if (arrive === null && isRoute(e)) arrive = t; });
+  ok(archSeen !== null && arrive - archSeen >= 3, `arch is visible ${(arrive - archSeen).toFixed(1)} s before it arrives (>= 3 s)`);
+}
+
+console.log('--- R5: route choice, no penalty ---');
+for (const [cartLane, want] of [[0, 'cave'], [2, 'alt'], [1, 'alt']]) {
+  const r = new B2.Ride(cfg({ tunnelLane: 0 }));
+  const input = { speed: 0, lane: cartLane, grab: false };
+  let before = null, after = null;
+  run(r, 11, (t, ride) => {
+    if (ride.arch && ride.arch.z < 0.6 && before === null) before = { c: ride.collected, s: ride.speedNorm, l: ride.lane };
+    return input;
+  }, () => { if (after === null) after = { c: r.collected, s: r.speedNorm, l: r.lane, route: r.route }; });
+  ok(after && after.route === want, `arch in LEFT lane, cart in lane ${cartLane} -> ${want}`);
+  ok(before && after && before.c === after.c && Math.abs(before.s - after.s) < 1e-6 && before.l === after.l,
+     `lane ${cartLane}: collected, speed and lane unchanged by the route (no penalty)`);
+}
+
+console.log('--- R5: arch stays on screen briefly as the cart passes (drawing only) ---');
+{
+  const r = new B2.Ride(cfg({ tunnelLane: 0 }));
+  let passAtArrival = null, routeAt = null, passGoneAt = null;
+  run(r, 12, (t, ride) => {
+    if (routeAt !== null && passGoneAt === null && !ride.archPass) passGoneAt = t;
+    return { speed: 0, lane: 0, grab: false };
+  }, (e, t) => { if (isRoute(e) && routeAt === null) { routeAt = t; passAtArrival = r.archPass && { ...r.archPass }; } });
+  ok(passAtArrival && passAtArrival.lane === 0 && passAtArrival.route === 'cave' && r.arch === null,
+     'on arrival the arch is handed to archPass (lane and route kept); gameplay arch is cleared');
+  const held = passGoneAt - routeAt;
+  ok(held > 0.5 && held < 0.75, `archPass lasts about 0.6 s, then clears (${held.toFixed(2)} s)`);
+}
+
+console.log('--- R5.4: routes are not dead zones ---');
+for (const route of ['cave', 'alt']) {
+  const r = new B2.Ride(cfg({ tunnelLane: 0 }));
+  run(r, 11, { speed: 0, lane: route === 'cave' ? 0 : 2, grab: false });
+  ok(r.route === route, `reached the ${route} route`);
+  const lane = r.lane;
+  r.collectible = { lane, z: 3 }; const n = r.collected;
+  r.update(1 / 60, { speed: 0, lane, grab: true });
+  ok(r.collected === n + 1, `a lantern can be collected on the ${route} route`);
+  r.update(1 / 60, { speed: 0, lane: 1, grab: false });
+  ok(r.lane === 1 && r.route === route, `lane changes still work on the ${route} route`);
+}
+
+console.log('--- R5.5 / R8: fade timing ---');
+{
+  const r = new B2.Ride(cfg({ tunnelLane: 1 }));
+  const fast = { speed: 1, lane: 1, grab: false };
+  let arrivedAt = null, at04 = null, at07 = null;
+  run(r, 12, (t, ride) => {
+    if (arrivedAt !== null && at04 === null && t - arrivedAt >= 0.4) at04 = ride.caveBlend;
+    if (arrivedAt !== null && at07 === null && t - arrivedAt >= 0.7) at07 = ride.caveBlend;
+    return fast;
+  }, (e, t) => { if (e === 'route:cave' && arrivedAt === null) arrivedAt = t; });
+  ok(at04 !== null && at04 < 1, `at top speed, cave fade not finished after 0.4 s (blend ${at04 && at04.toFixed(2)})`);
+  ok(at07 === 1, 'at top speed, cave fade finished by 0.7 s');
+  const clamped = sandbox(GAME_FILES, { fadeSec: 0.1 }).ST;
+  ok(clamped.CONFIG.fadeSec === 0.5, 'a user override of fadeSec 0.1 is clamped to 0.5 s');
+}
+
+console.log('--- R6: config is respected ---');
+{
+  let n = 0;
+  const off = new B2.Ride(cfg({ tunnelEnabled: false }));
+  run(off, 300, CRUISE, (e) => { if (isRoute(e)) n++; }, 1 / 30);
+  ok(n === 0 && off.arch === null, 'tunnelEnabled:false -> no tunnel in 5 minutes');
+
+  n = 0;
+  const two = new B2.Ride(cfg({ tunnelCount: 2 }));
+  run(two, 600, CRUISE, (e) => { if (isRoute(e)) n++; }, 1 / 30);
+  ok(n === 2, `tunnelCount:2 -> exactly 2 tunnels in 10 minutes (got ${n})`);
+
+  n = 0;
+  const forever = new B2.Ride(cfg());
+  const d0 = forever.distance;
+  run(forever, 600, CRUISE, (e) => { if (isRoute(e)) n++; }, 1 / 30);
+  ok(n >= 15 && forever.distance > d0 + 600 * 8 * 0.99 && forever.ended === undefined,
+     `nulls -> ride keeps going for 10 minutes, unlimited tunnels (${n} tunnels)`);
+
+  n = 0;
+  const menu = new B2.Ride(cfg());
+  run(menu, 120, CRUISE, (e) => { if (isRoute(e)) n++; }, 1 / 30, false);
+  ok(n === 0 && menu.arch === null, 'behind menus (active=false) no tunnel ever appears');
+}
+
+console.log('--- Property-style sweep: 200 seeds x 3 minutes, random inputs ---');
+{
+  let bad = [];
+  for (let seed = 1; seed <= 200 && bad.length < 5; seed++) {
+    const r = new B2.Ride(cfg({ seed }));
+    const pick = B2.makeRng(seed * 7919);
+    let input = { speed: 0, lane: 1, grab: false }, last = 0, lastCollected = 0, inRouteSince = null;
+    const dt = 1 / 30;
+    for (let t = dt; t <= 180; t += dt) {
+      if (t - last > 0.4) { last = t; input = { speed: Math.round(pick() * 2) - 1, lane: Math.floor(pick() * 3), grab: pick() < 0.3 }; }
+      r.update(dt, input, true);
+      if (r.laneVis < -1e-9 || r.laneVis > 2 + 1e-9) bad.push(`seed ${seed}: laneVis ${r.laneVis}`);
+      if (r.collected < lastCollected) bad.push(`seed ${seed}: collected went down`);
+      lastCollected = r.collected;
+      if (r.caveBlend < 0 || r.caveBlend > 1 || r.altBlend < 0 || r.altBlend > 1) bad.push(`seed ${seed}: blend out of range`);
+      if (r.arch && (r.arch.z > 70 || r.arch.lane < 0 || r.arch.lane > 2)) bad.push(`seed ${seed}: bad arch ${JSON.stringify(r.arch)}`);
+      if (r.route !== 'open') { if (inRouteSince === null) inRouteSince = t; if (t - inRouteSince > 12 / 0.25 + 1) bad.push(`seed ${seed}: route never returned to open`); }
+      else inRouteSince = null;
+      if (bad.length >= 5) break;
+    }
+  }
+  ok(bad.length === 0, 'every frame: lane in 0..2, collected never drops, blends in 0..1, arch valid, route always returns to open' + (bad.length ? ' -> ' + bad.join('; ') : ''));
+}
+
+console.log('--- R4: scenery placement ---');
+{
+  const S = sandbox(['src/game/rng.js', 'src/game/scenery.js']).ST;
+  const a = S.Scenery.build(1), b = S.Scenery.build(1);
+  const all = a.main.concat(a.alt);
+  ok(JSON.stringify(a) === JSON.stringify(b), 'same seed -> identical scenery (deterministic)');
+  const intruders = all.filter((it) => (it.flip ? it.lane < 2.55 : it.lane > -0.55));
+  ok(intruders.length === 0, 'no scenery inner edge inside the lane area (-0.55..2.55)' + (intruders.length ? ' -> ' + JSON.stringify(intruders[0]) : ''));
+  const need = ['lamp', 'fence', 'tree', 'bush', 'flowers', 'rocks'];
+  ok(need.every((k) => a.main.some((it) => it.key === k)), 'main scenery includes lamp, fence, tree, bush, flowers, rocks');
+  ok(a.main.some((it) => it.key === 'lamp' && it.flip) && a.main.some((it) => it.key === 'lamp' && !it.flip), 'lamp posts on both sides, right side mirrored');
+  ok(['waterfall', 'splash', 'cliffWide', 'cliffTall', 'treeMoon'].every((k) => a.alt.some((it) => it.key === k)), 'alternate route uses waterfall, splash, cliffs, moon tree');
+  ok(all.every((it) => it.z0 >= 0 && it.z0 < a.period + 8), 'every item sits within the repeating stretch');
+}
+
+console.log('--- Determinism ---');
+{
+  const lanes = (seed) => { const r = new B2.Ride(cfg({ seed })); const out = []; let had = false;
+    run(r, 300, (t, ride) => { if (ride.arch && !had) { out.push(ride.arch.lane); had = true; } if (!ride.arch) had = false; return CRUISE; }, null, 1 / 30);
+    return out.join(''); };
+  const a = lanes(7), b = lanes(7), c = lanes(8);
+  ok(a.length >= 5 && a === b, `same seed -> same arch lanes (${a})`);
+  ok(a !== c, `different seed -> different arch lanes (${c})`);
+}
+
+// ---------------------------------------------------------------------------
+// Build 02 part 2: lanterns, keys and gems
+console.log('--- P2: each pickup type is collected and counted separately ---');
+{
+  const cases = [['lantern', null, '+1 Lantern!'], ['key', null, '+1 Key!'], ['gem', 'pink', '+1 Gem!'], ['gem', 'blue', '+1 Gem!']];
+  for (const [type, color, text] of cases) {
+    const r = new B2.Ride(cfg());
+    r.pickups = [{ type, color, lane: 1, z: 3, routeKey: false }];
+    r.update(1 / 60, { speed: 0, lane: 1, grab: true });
+    const counted = type === 'gem' ? r.counts.gem[color] === 1 && r.counts.lantern === 0 && r.counts.key === 0
+      : r.counts[type] === 1 && Object.values(r.counts.gem).every((v) => v === 0) && r.counts[type === 'key' ? 'lantern' : 'key'] === 0;
+    ok(counted && r.collected === 1, `${type}${color ? ' (' + color + ')' : ''}: counted on its own`);
+    ok(r.events.includes('collect') && r.events.includes('collect:' + type) && (type !== 'gem' || r.events.includes('collect:gem:' + color)),
+       `${type}${color ? ' (' + color + ')' : ''}: collect events fired`);
+    ok(r.effects.some((e) => e.text === text), `${type}: shows "${text}"`);
+  }
+  // Nearest in lane is taken first when two are in the window... which the lane gap makes impossible in play.
+  const r = new B2.Ride(cfg());
+  r.pickups = [{ type: 'gem', color: 'gold', lane: 1, z: 6, routeKey: false }, { type: 'key', color: null, lane: 1, z: 2, routeKey: false }];
+  r.update(1 / 60, { speed: 0, lane: 1, grab: true });
+  ok(r.counts.key === 1 && r.pickups.length === 1, 'two in reach (test only): the nearer one is collected, only one per press');
+}
+
+console.log('--- P3.1: spawn mix matches the config ---');
+{
+  const r = new B2.Ride(cfg());
+  const n = { lantern: 0, gem: 0, key: 0 }, col = { blue: 0, gold: 0, pink: 0, purple: 0 };
+  for (let i = 0; i < 10000; i++) {
+    const t = r._pickType(); n[t]++;
+    if (t === 'gem') { r.pickups = []; r._spawn('gem', false); col[r.pickups[0].color]++; }
+  }
+  const w = B2.CONFIG.pickups.weights;
+  const within = (k) => Math.abs(n[k] / 10000 - w[k]) <= 0.03;
+  ok(within('lantern') && within('gem') && within('key'),
+     `10,000 spawns within ±3% of config (lantern ${(n.lantern / 100).toFixed(1)}%, gem ${(n.gem / 100).toFixed(1)}%, key ${(n.key / 100).toFixed(1)}%)`);
+  const gems = n.gem;
+  ok(Object.values(col).every((v) => Math.abs(v / gems - 0.25) <= 0.03),
+     `gem colours even within ±3% (${Object.entries(col).map(([k, v]) => k + ' ' + (100 * v / gems).toFixed(1) + '%').join(', ')})`);
+  const sum = w.lantern + w.gem + w.key;
+  ok(Math.abs(sum - 1) < 1e-9, 'config weights add up to 1');
+  const odd = sandbox(GAME_FILES, { pickups: { weights: { lantern: 2, gem: 1, key: 1 } } }).ST.CONFIG.pickups.weights;
+  ok(Math.abs(odd.lantern - 0.5) < 1e-9 && Math.abs(odd.key - 0.25) < 1e-9, 'user weights are normalised (2:1:1 -> 50/25/25)');
+}
+
+console.log('--- P3.2: one guaranteed key on every cave and every waterfall route ---');
+for (const [route, lane] of [['cave', 0], ['alt', 2]]) {
+  let routes = 0, keysPerRoute = [], current = 0, inRoute = false;
+  const r = new B2.Ride(cfg({ tunnelLane: 0 }));
+  run(r, 600, { speed: 0, lane, grab: false }, (e) => {
+    if (e === 'route:' + route) { inRoute = true; current = 0; }
+    else if (e === 'spawn:routeKey' && inRoute) current++;
+    else if (e === 'route:open' && inRoute) { inRoute = false; routes++; keysPerRoute.push(current); }
+  }, 1 / 30);
+  ok(routes >= 10 && keysPerRoute.every((k) => k === 1), `${route}: ${routes} routes, each offered exactly one key (${keysPerRoute.join(',')})`);
+}
+{
+  // The route key really reaches the cart while still on the route, so it can be grabbed there.
+  const r = new B2.Ride(cfg({ tunnelLane: 0 }));
+  let routeAtArrival = null;
+  run(r, 40, (t, ride) => {
+    const k = ride.pickups.find((p) => p.routeKey);
+    if (k && routeAtArrival === null && k.z <= 3) routeAtArrival = ride.route;
+    return { speed: 0, lane: 0, grab: false };
+  }, null, 1 / 60);
+  ok(routeAtArrival === 'cave', `the route key reaches the cart while still in the cave (route was "${routeAtArrival}")`);
+}
+
+console.log('--- P2.5: lane gap sweep, 200 seeds x 3 minutes ---');
+{
+  const bad = [];
+  const gap = B2.CONFIG.pickups.minLaneGap;
+  for (let seed = 1; seed <= 200 && bad.length < 3; seed++) {
+    const r = new B2.Ride(cfg({ seed }));
+    const pick = B2.makeRng(seed * 31 + 5);
+    let input = { speed: 0, lane: 1, grab: false }, last = 0;
+    for (let t = 1 / 30; t <= 180; t += 1 / 30) {
+      if (t - last > 0.4) { last = t; input = { speed: Math.round(pick() * 2) - 1, lane: Math.floor(pick() * 3), grab: pick() < 0.3 }; }
+      r.update(1 / 30, input, true);
+      for (let lane = 0; lane < 3; lane++) {
+        const zs = r.pickups.filter((p) => p.lane === lane).map((p) => p.z).sort((a, b) => a - b);
+        for (let i = 1; i < zs.length; i++) if (zs[i] - zs[i - 1] < gap - 1e-6) bad.push(`seed ${seed} t=${t.toFixed(1)} lane ${lane}`);
+        const inReach = r.pickups.filter((p) => p.lane === lane && r.inWindow(p)).length;
+        if (inReach > 1) bad.push(`seed ${seed}: ${inReach} in reach in lane ${lane}`);
+      }
+      if (bad.length >= 3) break;
+    }
+  }
+  ok(bad.length === 0, `never two pickups in one lane closer than ${gap}, never two in reach at once` + (bad.length ? ' -> ' + bad.join('; ') : ''));
+}
+
+console.log('--- P3.3: missing a pickup has no penalty ---');
+{
+  for (const type of ['lantern', 'key', 'gem']) {
+    const r = new B2.Ride(cfg({ tunnelEnabled: false }));
+    r.pickups = [{ type, color: type === 'gem' ? 'gold' : null, lane: 2, z: 3, routeKey: false }];
+    r.respawnIn = 99;
+    const before = JSON.stringify(r.counts);
+    run(r, 2, { speed: 0, lane: 0, grab: false });
+    ok(r.pickups.length === 0 && JSON.stringify(r.counts) === before && r.lane === 0 && Math.abs(r.speedNorm) < 1e-6,
+       `missed ${type}: gone quietly, counts, lane and speed unchanged`);
+  }
+}
+
+console.log('--- P5: saved inventory ---');
+{
+  const I = sandbox(['src/game/inventory.js']).ST;
+  const fake = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), _m: m }; };
+
+  const store = fake();
+  const a = I.makeInventory(store); a.load();
+  a.add('lantern'); a.add('lantern'); a.add('key'); a.add('gem', 'pink'); a.add('gem', 'blue'); a.add('gem', 'nope'); a.add('banana');
+  const b = I.makeInventory(store); const t = b.load();
+  ok(t.lantern === 2 && t.key === 1 && t.gem.pink === 1 && t.gem.blue === 1 && t.gemTotal === 2 && b.savedOk,
+     'counts survive a reload (2 lanterns, 1 key, 2 gems); unknown types and colours are ignored');
+
+  b.clear();
+  const c = I.makeInventory(store).load();
+  ok(c.lantern === 0 && c.key === 0 && c.gemTotal === 0, 'clear empties the saved counts');
+
+  const bad = fake(); bad.setItem(I.INVENTORY_KEY, '{not json');
+  let threw = false, d;
+  try { d = I.makeInventory(bad); d.load(); } catch (_) { threw = true; }
+  ok(!threw && d.totals().lantern === 0, 'corrupt saved data resets to zeros without an error');
+
+  const wrong = fake(); wrong.setItem(I.INVENTORY_KEY, JSON.stringify({ v: 1, lantern: -5, key: 'lots', gem: { pink: 3.7 } }));
+  const e = I.makeInventory(wrong).load();
+  ok(e.lantern === 0 && e.key === 0 && e.gem.pink === 3, 'bad values are cleaned (negative -> 0, text -> 0, 3.7 -> 3)');
+
+  const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+  let threw2 = false; const f = I.makeInventory(blocked);
+  try { f.load(); f.add('key'); f.add('key'); } catch (_) { threw2 = true; }
+  ok(!threw2 && f.totals().key === 2 && f.savedOk === false, 'storage blocked: no error, counts kept for this visit, savedOk is false');
+
+  const none = I.makeInventory(null); none.load(); none.add('lantern');
+  ok(none.totals().lantern === 1 && none.savedOk === false, 'no storage at all: counts kept for this visit');
+}
+
+console.log(`\n${passes} passed, ${fails} failed`);
+console.log(fails ? 'SOME FAILED' : 'ALL PASSED');
+process.exit(fails ? 1 : 0);

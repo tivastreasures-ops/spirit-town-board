@@ -1,0 +1,182 @@
+﻿Console log for review screenshots (2026-11-28 13:01)
+--- title 1920x1080: exit 0, screenshot True
+--- open 1920x1080: exit 0, screenshot True
+--- arch 1920x1080: exit 0, screenshot True
+--- cave 1920x1080: exit 0, screenshot True
+--- alt 1920x1080: exit 0, screenshot True
+--- exit 1920x1080: exit 0, screenshot True
+--- placeholder-open 1920x1080: exit 0, screenshot True
+--- title 800x360: exit 0, screenshot True
+--- open 800x360: exit 0, screenshot True
+--- arch 800x360: exit 0, screenshot True
+--- cave 800x360: exit 0, screenshot True
+--- alt 800x360: exit 0, screenshot True
+--- exit 800x360: exit 0, screenshot True
+--- placeholder-open 800x360: exit 0, screenshot True
+
+Name                            Length
+----                            ------
+alt-1920x1080.png               796801
+alt-800x360.png                 160872
+arch-1920x1080.png              802051
+arch-800x360.png                180276
+cave-1920x1080.png             1617972
+cave-800x360.png                321602
+exit-1920x1080.png             2274852
+exit-800x360.png                446320
+open-1920x1080.png              857116
+open-800x360.png                179151
+placeholder-open-1920x1080.png  138496
+placeholder-open-800x360.png     48826
+title-1920x1080.png             714316
+title-800x360.png                97862
+
+
+
+Retake of open,cave (2026-11-28 13:57)
+
+Name                            Length
+----                            ------
+alt-1920x1080.png               796801
+alt-800x360.png                 160872
+arch-1920x1080.png              802051
+arch-800x360.png                180276
+cave-1920x1080.png             1617972
+cave-800x360.png                321602
+exit-1920x1080.png             2274852
+exit-800x360.png                446320
+open-1920x1080.png              857116
+open-800x360.png                179151
+placeholder-open-1920x1080.png  138496
+placeholder-open-800x360.png     48826
+title-1920x1080.png             714316
+title-800x360.png                97862
+
+
+
+Retake of open, cave, exit (2026-11-28 14:27)
+--- open 1920x1080: exit 0, screenshot True
+--- cave 1920x1080: exit 0, screenshot True
+--- exit 1920x1080: exit 0, screenshot True
+--- open 800x360: exit 0, screenshot True
+--- cave 800x360: exit 0, screenshot True
+--- exit 800x360: exit 0, screenshot True
+
+Name                            Length
+----                            ------
+alt-1920x1080.png               796801
+alt-800x360.png                 160872
+arch-1920x1080.png              802051
+arch-800x360.png                180276
+cave-1920x1080.png             2303429
+cave-800x360.png                419742
+exit-1920x1080.png             2578228
+exit-800x360.png                469823
+open-1920x1080.png              755469
+open-800x360.png                166294
+placeholder-open-1920x1080.png  138496
+placeholder-open-800x360.png     48826
+title-1920x1080.png             714316
+title-800x360.png                97862
+
+
+
+Retake of pickups, placeholder-pickups, open, arch, alt, title (2026-11-29 21:03)
+--- title 1920x1080: exit 0, screenshot True
+--- open 1920x1080: exit 0, screenshot True
+--- arch 1920x1080: exit 0, screenshot True
+--- alt 1920x1080: exit 0, screenshot True
+--- pickups 1920x1080: exit 0, screenshot True
+--- placeholder-pickups 1920x1080: exit 0, screenshot True
+--- title 800x360: exit 0, screenshot True
+--- open 800x360: exit 0, screenshot True
+--- arch 800x360: exit 0, screenshot True
+--- alt 800x360: exit 0, screenshot True
+--- pickups 800x360: exit 0, screenshot True
+--- placeholder-pickups 800x360: exit 0, screenshot True
+
+Name                               Length
+----                               ------
+alt-1920x1080.png                  908711
+alt-800x360.png                    180973
+arch-1920x1080.png                 763722
+arch-800x360.png                   169608
+cave-1920x1080.png                2303429
+cave-800x360.png                   419742
+exit-1920x1080.png                2578228
+exit-800x360.png                   469823
+open-1920x1080.png                 796600
+open-800x360.png                   169059
+pickups-1920x1080.png              737960
+pickups-800x360.png                175472
+placeholder-open-1920x1080.png     138496
+placeholder-open-800x360.png        48826
+placeholder-pickups-1920x1080.png  162961
+placeholder-pickups-800x360.png     66406
+title-1920x1080.png                576955
+title-800x360.png                  101851
+
+
+
+Retake of arch (2026-11-30 23:01)
+--- arch 1920x1080: exit 0, screenshot True
+--- arch 800x360: exit 0, screenshot True
+
+Name                               Length
+----                               ------
+alt-1920x1080.png                  908711
+alt-800x360.png                    180973
+arch-1920x1080.png                 734663
+arch-800x360.png                   171047
+cave-1920x1080.png                2303429
+cave-800x360.png                   419742
+exit-1920x1080.png                2578228
+exit-800x360.png                   469823
+open-1920x1080.png                 796600
+open-800x360.png                   169059
+pickups-1920x1080.png              737960
+pickups-800x360.png                175472
+placeholder-open-1920x1080.png     138496
+placeholder-open-800x360.png        48826
+placeholder-pickups-1920x1080.png  162961
+placeholder-pickups-800x360.png     66406
+title-1920x1080.png                576955
+title-800x360.png                  101851
+
+
+
+Retake of open, title, input-lab, pickups (2026-12-01 00:42)
+--- title 1920x1080: exit 0, screenshot True
+--- open 1920x1080: exit 0, screenshot True
+--- pickups 1920x1080: exit 0, screenshot True
+--- input-lab 1920x1080: exit 0, screenshot True
+--- title 800x360: exit 0, screenshot True
+--- open 800x360: exit 0, screenshot True
+--- pickups 800x360: exit 0, screenshot True
+--- input-lab 800x360: exit 0, screenshot True
+
+Name                               Length
+----                               ------
+alt-1920x1080.png                  908711
+alt-800x360.png                    180973
+arch-1920x1080.png                 734663
+arch-800x360.png                   171047
+cave-1920x1080.png                2303429
+cave-800x360.png                   419742
+exit-1920x1080.png                2578228
+exit-800x360.png                   469823
+input-lab-1920x1080.png             38161
+input-lab-800x360.png               30797
+open-1920x1080.png                 903501
+open-800x360.png                   169913
+pickups-1920x1080.png              807531
+pickups-800x360.png                177172
+placeholder-open-1920x1080.png     138496
+placeholder-open-800x360.png        48826
+placeholder-pickups-1920x1080.png  162961
+placeholder-pickups-800x360.png     66406
+title-1920x1080.png                497487
+title-800x360.png                   87036
+
+
+

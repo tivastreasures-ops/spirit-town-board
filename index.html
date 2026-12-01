@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#141a33">
+  <title>Spirit Town - Build 02 (part 2)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Rail cart ride"></canvas>
+
+  <!-- Input debug readout (toggle with F3 or the Debug button) -->
+  <div id="debug">
+    <div class="dbg-title">INPUT DEBUG <span id="dbg-fps"></span></div>
+    <div class="dbg-row"><span>speed</span><b id="dbg-speed">0.00</b></div>
+    <div class="dbg-bar"><i id="dbg-speed-bar"></i></div>
+    <div class="dbg-row"><span>lane</span><b id="dbg-lane">1</b></div>
+    <div class="dbg-lanes"><i></i><i></i><i></i></div>
+    <div class="dbg-row"><span>grab</span><b id="dbg-grab">false</b></div>
+    <div class="dbg-row"><span>sources</span><b id="dbg-src">-</b></div>
+    <div class="dbg-row"><span>art</span><b id="dbg-art">-</b></div>
+    <div class="dbg-row"><span>route</span><b id="dbg-route">open</b></div>
+    <div class="dbg-row"><span>worst 5s</span><b id="dbg-worst">-</b></div>
+  </div>
+
+  <!-- HUD during the ride -->
+  <div id="hud" class="hidden">
+    <button id="btn-menu" class="chip" type="button">&#9664; Menu</button>
+    <div class="chip count" title="Lanterns this ride"><img src="assets/props/ui/icon-lanterns.png" alt="" onerror="this.remove()"><span>Lanterns</span> <b id="hud-lanterns">0</b></div>
+    <div class="chip count" title="Keys this ride"><i class="key-icon" aria-hidden="true"></i><span>Keys</span> <b id="hud-keys">0</b></div>
+    <div class="chip count" title="Gems this ride"><img src="assets/props/ui/icon-gems.png" alt="" onerror="this.remove()"><span>Gems</span> <b id="hud-gems">0</b></div>
+    <div class="chip" id="hud-hint"></div>
+    <div class="chip tunnel hidden" id="hud-tunnel"></div>
+  </div>
+
+  <!-- Title / start screen -->
+  <section id="screen-title" class="screen">
+    <div class="panel">
+      <p class="eyebrow">2:14 AM &middot; moonlit station</p>
+      <h1>Spirit Town</h1>
+      <p class="sub">Build 02 &middot; part 2: lanterns, keys and gems</p>
+      <button id="btn-start" class="big" type="button">Start Cart Ride</button>
+      <p class="loading" id="loading" aria-live="polite"></p>
+      <p class="saved" id="saved-totals"></p>
+      <div class="row">
+        <button id="btn-town" type="button">Town <small>(placeholder)</small></button>
+        <button id="btn-rhythm" type="button">Rhythm Ride <small>(placeholder)</small></button>
+      </div>
+      <div class="row">
+        <button id="btn-touch" type="button">Touch controls: auto</button>
+        <button id="btn-debug" type="button">Debug: on</button>
+      </div>
+      <div class="row">
+        <button id="btn-grabhint" type="button">GRAB hint: on</button>
+        <button id="btn-clear" type="button">Clear saved items</button>
+      </div>
+      <div class="row hidden" id="music-row">
+        <button id="btn-music" type="button">Music: on</button>
+      </div>
+      <p class="keys">Keys: W/&uarr; faster &middot; S/&darr; slower &middot; A/&larr; and D/&rarr; change lane &middot; Space grab &middot; Enter start &middot; Esc menu &middot; F3 debug</p>
+      <p class="note">Steer into a tunnel's lane to ride through the cave, or stay out for the moonlit waterfall route. No Balance Board needed. &middot; <a href="input-lab.html">Input Lab (controller test)</a></p>
+    </div>
+  </section>
+
+  <!-- Placeholder: Town -->
+  <section id="screen-town" class="screen hidden">
+    <div class="panel">
+      <p class="eyebrow">PLACEHOLDER &middot; not built in Build 01</p>
+      <h2>Spirit Town (the Town)</h2>
+      <p>Planned for Build 05: arrival square, Ghost Girl, noticeboard, a few residents.</p>
+      <p class="rule"><b>House access rule:</b> the player's house is enterable <b>immediately on arrival</b>, with persistent inventory. The chapter ending is a <b>return</b> home, never its first unlock.</p>
+      <button class="back" type="button">&#9664; Back to title</button>
+    </div>
+  </section>
+
+  <!-- Placeholder: separate Rhythm Ride -->
+  <section id="screen-rhythm" class="screen hidden">
+    <div class="panel">
+      <p class="eyebrow">PLACEHOLDER &middot; not built in Build 01</p>
+      <h2>Rhythm Ride (separate activity)</h2>
+      <p>A separate, optional, replayable ride planned for Build 04. It does <b>not</b> replace the cart journey.</p>
+      <p>Planned: timed notes, hit/miss feedback, latency calibration, replay and difficulty. Board-corner note lanes only after physical validation.</p>
+      <button class="back" type="button">&#9664; Back to title</button>
+    </div>
+  </section>
+
+  <!-- On-screen touch controls (shown during the ride on touch devices) -->
+  <div id="touch" class="hidden">
+    <div class="cluster">
+      <button class="tbtn" data-action="laneLeft" type="button">&#9664;<small>LEFT</small></button>
+      <button class="tbtn" data-action="laneRight" type="button">&#9654;<small>RIGHT</small></button>
+    </div>
+    <div class="cluster">
+      <div class="stack">
+        <button class="tbtn" data-action="faster" type="button">&#9650;<small>FASTER</small></button>
+        <button class="tbtn" data-action="slower" type="button">&#9660;<small>SLOWER</small></button>
+      </div>
+      <button class="tbtn grab" data-action="grab" type="button">GRAB</button>
+    </div>
+  </div>
+
+  <!-- Plain scripts (no modules) so index.html also works by double-click from disk. -->
+  <script src="src/input/input-interface.js"></script>
+  <script src="src/input/keyboard.js"></script>
+  <script src="src/input/touch.js"></script>
+  <script src="src/game/config.js"></script>
+  <script src="src/game/rng.js"></script>
+  <script src="src/game/scenery.js"></script>
+  <script src="src/game/assets.js"></script>
+  <script src="src/game/inventory.js"></script>
+  <script src="src/game/ride.js"></script>
+  <script src="src/game/render.js"></script>
+  <script src="src/game/audio.js"></script>
+  <script src="src/ui/debug.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

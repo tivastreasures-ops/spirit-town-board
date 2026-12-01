@@ -1,0 +1,242 @@
+/*
+ * Entry point: screens, settings, art loading and the main loop.
+ * The ride (ride.js) only receives the merged {speed, lane, grab} from InputManager.
+ *
+ * URL options:
+ *   ?placeholder=1   Build 01 look (no art loaded)
+ *   ?touch=1         show touch buttons on a desktop
+ *   ?review=open|arch|cave|alt|exit|pickups   jump straight to one moment, for review screenshots
+ */
+(function (ST) {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const screens = { title: $('screen-title'), town: $('screen-town'), rhythm: $('screen-rhythm') };
+  const hud = $('hud');
+  const touchUi = $('touch');
+  const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
+    (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  const reducedMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const artMode = params.get('placeholder') !== '1';
+  const review = params.get('review');
+  const LANE_NAMES = ['LEFT', 'MIDDLE', 'RIGHT'];
+
+  // One adapter per device, all behind the same interface.
+  const input = new ST.InputManager();
+  input.register(new ST.KeyboardAdapter());
+  input.register(new ST.TouchAdapter(touchUi));
+
+  const renderer = new ST.Renderer($('game'), {
+    assets: artMode ? ST.Assets : null,
+    artMode,
+    reducedMotion,
+    scenery: ST.Scenery.build(ST.CONFIG.seed),
+  });
+  const debug = new ST.DebugPanel();
+  const ride = new ST.Ride();
+  const idleInput = ST.neutralInput();
+
+  let mode = 'title';     // 'title' | 'ride' | 'town' | 'rhythm'
+  let touchPref = 'auto'; // 'auto' | 'on' | 'off'
+  if (params.get('touch') === '1') touchPref = 'on';
+
+  // ---- GRAB hint setting (R13), remembered on this device ----
+  const HINT_KEY = 'spiritTown.grabHint';
+  let grabHint = true;
+  try { grabHint = localStorage.getItem(HINT_KEY) !== 'off'; } catch (_) { grabHint = true; }
+  function updateHintLabel() { $('btn-grabhint').textContent = 'GRAB hint: ' + (grabHint ? 'on' : 'off'); }
+  $('btn-grabhint').addEventListener('click', () => {
+    grabHint = !grabHint;
+    try { localStorage.setItem(HINT_KEY, grabHint ? 'on' : 'off'); } catch (_) { /* storage unavailable: setting lasts this visit */ }
+    updateHintLabel();
+  });
+  updateHintLabel();
+
+  // ---- Art loading (R7): core art before Start, the rest in the background ----
+  let startReady = !artMode;
+  const startBtn = $('btn-start');
+  const loading = $('loading');
+  function setStartReady(note) {
+    if (startReady) return;
+    startReady = true;
+    startBtn.disabled = false;
+    loading.textContent = note || '';
+  }
+  if (artMode) {
+    startBtn.disabled = true;
+    loading.textContent = 'Loading art...';
+    const timeout = setTimeout(() => setStartReady('Some art is still loading; simple shapes fill in for now.'), 10000);
+    // Core scenery and the pickups load before Start, because pickups appear in the first seconds.
+    const startTotal = () => ST.Assets.counts('core').total + ST.Assets.counts('pickups').total;
+    let startDone = 0;
+    const progress = () => { startDone++; if (!startReady) loading.textContent = `Loading art ${startDone}/${startTotal()}...`; };
+    Promise.all([ST.Assets.load('core', progress), ST.Assets.load('pickups', progress)])
+      .then(([core, picks]) => {
+        clearTimeout(timeout);
+        const missing = core.failed + picks.failed;
+        setStartReady(missing ? `${missing} art file(s) missing; simple shapes fill in.` : '');
+        return Promise.all([ST.Assets.load('tunnel'), ST.Assets.load('alt'), ST.Assets.load('cart'), ST.Assets.load('extra')]);
+      })
+      .then(() => { if (review) beginReview(); });
+  } else {
+    loading.textContent = 'Placeholder mode (Build 01 look).';
+    if (review) setTimeout(beginReview, 0);
+  }
+
+  function artSummary() {
+    if (!artMode) return 'placeholder';
+    const f = (g) => { const c = ST.Assets.counts(g); return c.loaded + '/' + c.total; };
+    return f('core') + ' ' + f('pickups') + ' ' + f('tunnel') + ' ' + f('alt');
+  }
+
+  // ---- Saved inventory (P5): totals on the title screen, clear with confirmation ----
+  const inventory = ST.Inventory;
+  inventory.load();
+  function showSavedTotals() {
+    const el = $('saved-totals');
+    const t = inventory.totals();
+    const line = `Saved: ${t.lantern} lantern${t.lantern === 1 ? '' : 's'} · ${t.key} key${t.key === 1 ? '' : 's'} · ${t.gemTotal} gem${t.gemTotal === 1 ? '' : 's'}`;
+    el.textContent = inventory.savedOk ? line : line + ' (this visit only)';
+  }
+  $('btn-clear').addEventListener('click', () => {
+    // The browser's own confirm dialog: nothing is cleared unless the player says yes.
+    if (window.confirm('Clear all saved lanterns, keys and gems on this device?')) {
+      inventory.clear();
+      showSavedTotals();
+    }
+  });
+  showSavedTotals();
+
+  // ---- Music on/off: the button only appears once a track is named in the manifest ----
+  if (ST.Audio.hasMusic()) {
+    $('music-row').classList.remove('hidden');
+    const label = () => { $('btn-music').textContent = 'Music: ' + (ST.Audio.musicOn ? 'on' : 'off'); };
+    $('btn-music').addEventListener('click', () => { ST.Audio.setMusic(!ST.Audio.musicOn); label(); });
+    label();
+  }
+
+  // ---- HUD counts for this ride (P4) ----
+  const hudL = $('hud-lanterns'), hudK = $('hud-keys'), hudG = $('hud-gems');
+  function updateHud() {
+    const c = ride.counts;
+    hudL.textContent = c.lantern;
+    hudK.textContent = c.key;
+    hudG.textContent = c.gem.blue + c.gem.gold + c.gem.pink + c.gem.purple;
+  }
+
+  // ---- Screens ----
+  function touchVisible() {
+    return mode === 'ride' && !review && (touchPref === 'on' || (touchPref === 'auto' && isTouchDevice));
+  }
+
+  function show(next) {
+    mode = next;
+    for (const k in screens) screens[k].classList.toggle('hidden', k !== next);
+    hud.classList.toggle('hidden', next !== 'ride');
+    touchUi.classList.toggle('hidden', !touchVisible());
+    if (next === 'ride') {
+      // Plain ASCII separators so the hint never renders garbled.
+      $('hud-hint').textContent = touchVisible() || review ? '' : 'W/S: speed | A/D: lane | Space: grab | Esc: menu';
+    }
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Space must not re-click a button
+  }
+
+  function startRide() {
+    if (!startReady) return;
+    ST.Audio.unlock();
+    ride.reset();
+    input.resetLane(1); // every ride starts in the middle lane
+    updateHud();
+    show('ride');
+  }
+
+  // Review screenshots: jump straight to one moment, with menus and debug hidden (unless &debug=1).
+  function beginReview() {
+    startReady = true;
+    ride.reset();
+    input.resetLane(1);
+    show('ride');
+    ride.forceReviewState(review);
+    if (params.get('debug') !== '1') debug.setVisible(false);
+  }
+
+  startBtn.addEventListener('click', startRide);
+  $('btn-town').addEventListener('click', () => show('town'));
+  $('btn-rhythm').addEventListener('click', () => show('rhythm'));
+  document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => show('title')));
+  $('btn-menu').addEventListener('click', () => show('title'));
+
+  function updateTouchLabel() { $('btn-touch').textContent = 'Touch controls: ' + touchPref; }
+  $('btn-touch').addEventListener('click', () => {
+    touchPref = touchPref === 'auto' ? 'on' : touchPref === 'on' ? 'off' : 'auto';
+    updateTouchLabel();
+  });
+  updateTouchLabel();
+
+  function toggleDebug() {
+    debug.setVisible(!debug.visible);
+    $('btn-debug').textContent = 'Debug: ' + (debug.visible ? 'on' : 'off');
+  }
+  $('btn-debug').addEventListener('click', toggleDebug);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'F3') { e.preventDefault(); toggleDebug(); }
+    else if (e.code === 'Escape' && mode !== 'title') show('title');
+    else if (e.code === 'Enter' && mode === 'title') { e.preventDefault(); startRide(); }
+  });
+
+  // ---- Worst frame time over the last 5 seconds (R7.6, R8.2) ----
+  const frameLog = []; // [timestamp ms, frame ms]
+  function worstFrame(now, ms) {
+    frameLog.push([now, ms]);
+    while (frameLog.length && now - frameLog[0][0] > 5000) frameLog.shift();
+    let worst = 0;
+    for (const f of frameLog) if (f[1] > worst) worst = f[1];
+    return worst;
+  }
+
+  // ---- Main loop ----
+  const tunnelChip = $('hud-tunnel');
+  let lastChip = '';
+  let last = performance.now();
+  function frame(now) {
+    const rawMs = now - last;
+    const dt = Math.min(0.05, rawMs / 1000);
+    last = now;
+
+    // Always poll, so the debug readout responds on every screen.
+    const state = input.poll();
+    const worst = worstFrame(now, rawMs);
+    debug.update(state, input.sources, { art: artSummary(), route: ride.route, worstMs: worst });
+
+    if (mode === 'ride') {
+      ride.update(dt, state, true);
+      let collectedNow = false;
+      for (const ev of ride.events) {
+        if (ev === 'whiff') ST.Audio.play('whiff');
+        else if (ev === 'collect:lantern') { ST.Audio.play('lantern'); inventory.add('lantern'); collectedNow = true; }
+        else if (ev === 'collect:key') { ST.Audio.play('key'); inventory.add('key'); collectedNow = true; }
+        else if (ev === 'collect:gem') ST.Audio.play('gem');
+        else if (ev.indexOf('collect:gem:') === 0) { inventory.add('gem', ev.slice(12)); collectedNow = true; }
+      }
+      if (collectedNow) { updateHud(); showSavedTotals(); }
+      // "Tunnel ahead" cue (R5.10): informational only.
+      const chip = ride.arch ? 'Tunnel ahead: ' + LANE_NAMES[ride.arch.lane] + ' lane' : '';
+      if (chip !== lastChip) {
+        tunnelChip.textContent = chip;
+        tunnelChip.classList.toggle('hidden', !chip);
+        lastChip = chip;
+      }
+    } else {
+      ride.update(dt, idleInput, false); // gentle idle drift behind menus, no tunnels
+    }
+    renderer.draw(ride, now / 1000, { grabHint });
+    requestAnimationFrame(frame);
+  }
+
+  show('title');
+  requestAnimationFrame(frame);
+
+  ST.debugApi = { input, ride, renderer }; // for manual checks in the browser console
+})(window.SpiritTown = window.SpiritTown || {});

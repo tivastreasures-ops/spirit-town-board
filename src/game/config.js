@@ -1,0 +1,60 @@
+/*
+ * Ride settings. Nothing here is a final decision; change values freely.
+ * To override without editing this file, define window.SPIRIT_CONFIG before the scripts load.
+ * null = "not decided / not enforced". Build 02 never ends the ride.
+ */
+(function (ST) {
+  'use strict';
+
+  const DEFAULTS = {
+    // Not decided yet
+    rideLength: null,
+    tunnelCount: null,      // null = unlimited tunnels
+    collectGoal: null,
+    endCondition: null,
+
+    // Tunnels (starting values approved Nov 27, 2026). "Seconds" are measured at cruise speed.
+    tunnelEnabled: true,
+    firstTunnelSec: 10,     // first arch reaches the cart about this far into the ride
+    tunnelGapSec: [15, 25], // from the end of one route until the next arch arrives
+    tunnelLane: 'random',   // 'random', or 0 / 1 / 2 for a fixed lane
+    routeSec: 12,           // length of the cave or the alternate route
+    fadeSec: 0.6,           // cross-fade into and out of a route (never below 0.5 s)
+
+    // Grabbing. Same as Build 01. Gentle / Standard / Playful will set this later.
+    grabWindow: { near: -1, far: 7 },
+
+    // Pickups (Build 02 part 2, approved Nov 28, 2026). Starting values, easy to change.
+    pickups: {
+      weights: { lantern: 0.70, gem: 0.25, key: 0.05 }, // spawn mix on the open track
+      gemColors: ['blue', 'gold', 'pink', 'purple'],    // picked evenly
+      routeKey: true,       // one guaranteed key on every cave AND every waterfall route
+      routeKeyAt: 0.1,      // how far into the route the key appears (0..1); at cruise it reaches the cart about 80% of the way through
+      minLaneGap: 10,       // world units: never two pickups in the same lane closer than this
+      spawnEverySec: [1.4, 2.2], // time between spawns
+      // Future uses, recorded here and NOT built in part 2:
+      //   lantern -> lights and restores the railway at arrival (Build 05 ending)
+      //   key     -> opens the house and secrets in Town (Build 05)
+      //   gem     -> decorations (later build)
+    },
+
+    seed: 1,                // same seed = same tunnel lanes and scenery
+  };
+
+  const user = (typeof window !== 'undefined' && window.SPIRIT_CONFIG) || {};
+  const cfg = Object.assign({}, DEFAULTS, user);
+  cfg.grabWindow = Object.assign({}, DEFAULTS.grabWindow, user.grabWindow || {});
+  cfg.fadeSec = Math.max(0.5, Number(cfg.fadeSec) || 0.5); // comfort floor (R8)
+
+  // Pickups: merge, make the weights add up to 1, and keep pickups in one lane far enough apart
+  // that two can never be in reach at once.
+  const up = user.pickups || {};
+  const p = cfg.pickups = Object.assign({}, DEFAULTS.pickups, up);
+  p.weights = Object.assign({}, DEFAULTS.pickups.weights, up.weights || {});
+  const total = (p.weights.lantern || 0) + (p.weights.gem || 0) + (p.weights.key || 0);
+  if (total > 0) for (const k of ['lantern', 'gem', 'key']) p.weights[k] = (p.weights[k] || 0) / total;
+  else p.weights = { lantern: 1, gem: 0, key: 0 };
+  p.minLaneGap = Math.max(cfg.grabWindow.far - cfg.grabWindow.near, Number(p.minLaneGap) || 0);
+
+  ST.CONFIG = cfg;
+})(window.SpiritTown = window.SpiritTown || {});
