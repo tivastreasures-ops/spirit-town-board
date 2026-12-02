@@ -543,10 +543,11 @@
       const mainA = 1 - Math.max(ride.caveBlend, ride.altBlend);
       const altA = ride.altBlend;
       const items = [];
+      // Still background pieces (Director, Dec 1): drawn at their fixed distance, never scrolled.
       const collect = (list, alpha) => {
         if (alpha <= 0.01) return;
         for (const it of list) {
-          const z = ((it.z0 - ride.distance) % S.period + S.period) % S.period;
+          const z = it.z0;
           if (z > FAR_Z || z < -0.8) continue;
           items.push({ it, z, alpha });
         }

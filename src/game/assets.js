@@ -96,15 +96,16 @@
       gemPink: 'assets/gems/gem-rare-star.png',
       gemStar: 'assets/gems/gem-pink-heart.png',
     },
-    // Cart and passengers: null until the Librarian's rear-view art exists.
-    // To swap in: put the file path here (e.g. 'assets/cart/cart-rear.png'). No code changes needed.
+    // Cart and passenger: the approved rear-view cart (docs/ART_APPROVED_2026-11-29.md: "THE straight-on
+    // gameplay cart"), with Cat Girl drawn BEHIND it so her head and shoulders show above the seat-back.
+    // Director, Dec 1: "use that for now".
     // Passenger offsets: x = from the cart's centre and w = width, both as fractions of the cart's width;
     // y = where the passenger's bottom sits, as a fraction of the cart's height up from its bottom
     // (below the top of the cart's back, so the back hides their lower body).
     cart: {
-      body: null,
-      passengers: [null, null],
-      passengerOffsets: [{ x: -0.2, y: 0.55, w: 0.42 }, { x: 0.2, y: 0.55, w: 0.42 }],
+      body: 'assets/approved-2026-11-29/cart/cart-rear-empty.png',
+      passengers: ['assets/track-world/librarian-v2/cat-rear-sit.png'],
+      passengerOffsets: [{ x: 0, y: 0.55, w: 0.5 }],
     },
   };
 

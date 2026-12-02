@@ -22,6 +22,8 @@
     <div class="dbg-row"><span>art</span><b id="dbg-art">-</b></div>
     <div class="dbg-row"><span>route</span><b id="dbg-route">open</b></div>
     <div class="dbg-row"><span>worst 5s</span><b id="dbg-worst">-</b></div>
+    <div class="dbg-row"><span>board</span><b id="dbg-board">-</b></div>
+    <div class="dbg-row"><span>board x/y</span><b id="dbg-board-xy">-</b></div>
   </div>
 
   <!-- Phones held upright during a ride: asks for landscape (shown by CSS only) -->
@@ -35,6 +37,8 @@
     <div class="chip count" title="Gems this ride"><img src="assets/props/ui/icon-gems.png" alt="" onerror="this.remove()"><span>Gems</span> <b id="hud-gems">0</b></div>
     <div class="chip" id="hud-hint"></div>
     <div class="chip tunnel hidden" id="hud-tunnel"></div>
+    <button class="chip hidden" id="btn-hud-recentre" type="button" title="Re-centre the Balance Board (C)">Re-centre</button>
+    <div class="chip hidden" id="hud-board" aria-live="polite"></div>
   </div>
 
   <!-- Title / start screen -->
@@ -59,11 +63,34 @@
         <button id="btn-grabhint" type="button">GRAB hint: on</button>
         <button id="btn-clear" type="button">Clear saved items</button>
       </div>
+      <div class="row hidden" id="board-row">
+        <button id="btn-board" type="button">Connect Balance Board</button>
+      </div>
+      <p class="saved hidden board-status" aria-live="polite"></p>
+      <div class="row">
+        <button id="btn-settings" type="button">&#9881; Settings</button>
+      </div>
+      <p class="keys">Keys: W/&uarr; faster &middot; S/&darr; slower &middot; A/&larr; and D/&rarr; change lane &middot; Space grab &middot; Enter start &middot; Esc menu &middot; F3 debug</p>
+      <p class="note">Steer into a tunnel's lane to ride through the cave, or stay out for the moonlit waterfall route. No Balance Board needed; if you have one, connect it above (Chrome or Edge on a computer). &middot; <a href="board-lab.html">Board Lab (board test)</a></p>
+    </div>
+  </section>
+
+  <!-- Settings (Director, Dec 1): music, collection sounds, and re-centring the Balance Board -->
+  <section id="screen-settings" class="screen hidden">
+    <div class="panel">
+      <h2>Settings</h2>
       <div class="row hidden" id="music-row">
         <button id="btn-music" type="button">Music: on</button>
       </div>
-      <p class="keys">Keys: W/&uarr; faster &middot; S/&darr; slower &middot; A/&larr; and D/&rarr; change lane &middot; Space grab &middot; Enter start &middot; Esc menu &middot; F3 debug</p>
-      <p class="note">Steer into a tunnel's lane to ride through the cave, or stay out for the moonlit waterfall route. No Balance Board needed. &middot; <a href="input-lab.html">Input Lab (controller test)</a></p>
+      <div class="row">
+        <button id="btn-sounds" type="button">Collection sounds: on</button>
+      </div>
+      <div class="row hidden" id="settings-board-row">
+        <button id="btn-recentre" type="button">Re-centre Balance Board</button>
+      </div>
+      <p class="saved hidden board-status" aria-live="polite"></p>
+      <p class="note hidden" id="recentre-note">Re-centre any time, even mid-ride: press C, or the Re-centre button at the top of the ride. Sit comfortably for 3 seconds.</p>
+      <button class="back" type="button">&#9664; Back to title</button>
     </div>
   </section>
 
@@ -108,6 +135,8 @@
   <script src="src/input/input-interface.js"></script>
   <script src="src/input/keyboard.js"></script>
   <script src="src/input/touch.js"></script>
+  <script src="src/input/wii-board.js"></script>
+  <script src="src/input/board.js"></script>
   <script src="src/game/config.js"></script>
   <script src="src/game/rng.js"></script>
   <script src="src/game/scenery.js"></script>

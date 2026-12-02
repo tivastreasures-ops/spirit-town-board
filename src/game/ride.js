@@ -57,6 +57,7 @@
       this.respawnIn = 1.0;
       this.lastSpawnLane = -1;
       this.prevGrab = false;
+      this.autoGrab = false;   // Build 03: on only while a Balance Board player is on the board (set by main.js)
       this.effects = [];       // particles and floating text for the renderer
       // One-frame events: 'collect', 'collect:lantern' | 'collect:key' | 'collect:gem', 'collect:gem:<color>',
       // 'whiff', 'route:cave', 'route:alt', 'route:open', 'spawn:routeKey'
@@ -239,28 +240,49 @@
     }
 
     // A grab counts once, on the frame the grab flag turns on.
+    // Build 03: while `autoGrab` is on (set by main.js only while a Balance Board player is on the board),
+    // a pickup in the cart's lane is also collected by itself once it comes within board.autoGrabZ.
+    // No "whiff" hint for automatic grabs. Keyboard and touch rides never set autoGrab.
     _handleGrab(input) {
-      if (!(input.grab && !this.prevGrab)) return;
-      let target = null;
-      for (const p of this.pickups) {
-        if (p.lane === this.lane && this.inWindow(p) && (!target || p.z < target.z)) target = p;
-      }
-      if (target) {
-        this.collected += 1;
-        if (target.type === 'gem') this.counts.gem[target.color] = (this.counts.gem[target.color] || 0) + 1;
-        else this.counts[target.type] += 1;
-        this.pickups = this.pickups.filter((p) => p !== target);
-        this.events.push('collect', 'collect:' + target.type);
-        if (target.type === 'gem') this.events.push('collect:gem:' + target.color);
-        this._burst(target.lane, BURST[target.color || target.type]);
-        this.effects.push({ type: 'text', text: TEXT[target.type], lane: target.lane, age: 0, life: 1.2 });
-      } else {
+      const pressed = input.grab && !this.prevGrab;
+      if (!pressed) { if (this.autoGrab) this._autoCollect(); return; }
+      const target = this._nearestInLane(Infinity);
+      if (target) this._collect(target);
+      else {
         // Gentle hint, never a penalty.
         this.events.push('whiff');
         const nearOther = this.pickups.some((p) => this.inWindow(p));
         const text = nearOther ? 'Try the other lane' : 'Nothing here yet';
         this.effects.push({ type: 'text', text, lane: this.lane, age: 0, life: 0.8, soft: true });
       }
+    }
+
+    _autoCollect() {
+      const b = this.cfg.board;
+      const at = b && b.autoGrabZ != null ? b.autoGrabZ : 1.5;
+      const target = this._nearestInLane(at);
+      if (target) this._collect(target);
+    }
+
+    // The nearest grabbable pickup in the cart's lane, no farther than maxZ.
+    _nearestInLane(maxZ) {
+      let target = null;
+      for (const p of this.pickups) {
+        if (p.lane === this.lane && this.inWindow(p) && p.z <= maxZ && (!target || p.z < target.z)) target = p;
+      }
+      return target;
+    }
+
+    // Count one pickup, remove it, and show the sparkle and "+1" text.
+    _collect(target) {
+      this.collected += 1;
+      if (target.type === 'gem') this.counts.gem[target.color] = (this.counts.gem[target.color] || 0) + 1;
+      else this.counts[target.type] += 1;
+      this.pickups = this.pickups.filter((p) => p !== target);
+      this.events.push('collect', 'collect:' + target.type);
+      if (target.type === 'gem') this.events.push('collect:gem:' + target.color);
+      this._burst(target.lane, BURST[target.color || target.type]);
+      this.effects.push({ type: 'text', text: TEXT[target.type], lane: target.lane, age: 0, life: 1.2 });
     }
 
     _burst(lane, color) {

@@ -12,7 +12,7 @@
 
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const screens = { title: $('screen-title'), town: $('screen-town'), rhythm: $('screen-rhythm') };
+  const screens = { title: $('screen-title'), town: $('screen-town'), rhythm: $('screen-rhythm'), settings: $('screen-settings') };
   const hud = $('hud');
   const touchUi = $('touch');
   const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
@@ -26,6 +26,9 @@
   const input = new ST.InputManager();
   input.register(new ST.KeyboardAdapter());
   input.register(new ST.TouchAdapter(touchUi));
+  // Build 03: Wii Balance Board over WebHID (Chrome / Edge on a computer). Inactive unless connected and centred.
+  const board = new ST.BoardAdapter({ onChange: () => updateBoardUi() });
+  input.register(board);
 
   const renderer = new ST.Renderer($('game'), {
     assets: artMode ? ST.Assets : null,
@@ -73,9 +76,10 @@
       .then((core) => {
         clearTimeout(timeout);
         setStartReady(core.failed ? `${core.failed} art file(s) missing; simple shapes fill in.` : '');
-        return ST.Assets.load('pickups');
+        // The cart (about 0.2 MB) loads together with the pickups, so it is in place almost straight away.
+        return Promise.all([ST.Assets.load('pickups'), ST.Assets.load('cart')]);
       })
-      .then(() => Promise.all([ST.Assets.load('backgrounds'), ST.Assets.load('tunnel'), ST.Assets.load('alt'), ST.Assets.load('cart'), ST.Assets.load('extra')]))
+      .then(() => Promise.all([ST.Assets.load('backgrounds'), ST.Assets.load('tunnel'), ST.Assets.load('alt'), ST.Assets.load('extra')]))
       .then(() => { if (review) beginReview(); });
   } else {
     loading.textContent = 'Placeholder mode (Build 01 look).';
@@ -119,12 +123,53 @@
   window.addEventListener('pointerdown', firstGesture);
   window.addEventListener('keydown', firstGesture);
 
-  // ---- Music on/off: the button only appears once a track is named in the manifest ----
+  // ---- Collection sounds on/off (Settings) ----
+  const soundsLabel = () => { $('btn-sounds').textContent = 'Collection sounds: ' + (ST.Audio.soundsOn ? 'on' : 'off'); };
+  $('btn-sounds').addEventListener('click', () => { ST.Audio.setSounds(!ST.Audio.soundsOn); soundsLabel(); });
+  soundsLabel();
+
+  // ---- Music on/off (Settings): the button only appears once a track is named in the manifest ----
   if (ST.Audio.hasMusic()) {
     $('music-row').classList.remove('hidden');
     const label = () => { $('btn-music').textContent = 'Music: ' + (ST.Audio.musicOn ? 'on' : 'off'); };
     $('btn-music').addEventListener('click', () => { ST.Audio.setMusic(!ST.Audio.musicOn); label(); });
     label();
+  }
+
+  // ---- Balance Board (Build 03): connect and re-centre on the title screen, a short note in the ride ----
+  // The row only appears where the browser can talk to the board (WebHID), so phones never see a broken button.
+  const hudBoard = $('hud-board');
+  let hudBoardUntil = 0;
+  function updateBoardUi() {
+    if (!board.supported) return;
+    const connected = board.status === 'ready' || board.status === 'centring';
+    $('board-row').classList.remove('hidden');
+    $('btn-board').textContent = connected ? 'Reconnect board' : 'Connect Balance Board';
+    $('btn-board').disabled = board.status === 'connecting';
+    // Re-centre: in Settings and as a button in the ride, whenever a board is connected.
+    $('settings-board-row').classList.toggle('hidden', !connected);
+    $('recentre-note').classList.toggle('hidden', !connected);
+    $('btn-hud-recentre').classList.toggle('hidden', !connected);
+    document.querySelectorAll('.board-status').forEach((el) => {
+      el.textContent = board.message;
+      el.classList.toggle('hidden', !board.message);
+    });
+    if (board.status === 'centring' && mode === 'ride') { hudBoard.textContent = 'Sit comfortably: re-centring...'; hudBoardUntil = performance.now() + 3500; }
+    if (board.status === 'disconnected') { hudBoard.textContent = board.message; hudBoardUntil = performance.now() + 5000; }
+    if (board.status === 'ready' && mode === 'ride') { hudBoard.textContent = 'Board ready'; hudBoardUntil = performance.now() + 2000; }
+  }
+  $('btn-board').addEventListener('click', () => board.connect(true));
+  $('btn-recentre').addEventListener('click', () => board.recentre());
+  $('btn-hud-recentre').addEventListener('click', (e) => { board.recentre(); e.currentTarget.blur(); });
+  updateBoardUi();
+  if (board.supported && !review) board.connect(false); // reconnects a board this browser was allowed before, with no list
+
+  function boardDebug() {
+    if (!board.supported) return { board: 'no WebHID', boardXY: '-' };
+    const l = board.last;
+    const text = `${board.status} ${board.rate}/s` + (l ? ` ${l.raw.total.toFixed(1)}kg` : '') + (ride.autoGrab ? ' auto-grab' : '');
+    const xy = l ? `${l.raw.x.toFixed(2)},${l.raw.y.toFixed(2)} rest ${l.out.rx.toFixed(2)},${l.out.ry.toFixed(2)}` : '-';
+    return { board: text, boardXY: xy };
   }
 
   // ---- HUD counts for this ride (P4) ----
@@ -150,7 +195,9 @@
     touchUi.classList.toggle('hidden', !touchVisible());
     if (next === 'ride') {
       // Plain ASCII separators so the hint never renders garbled.
-      $('hud-hint').textContent = touchVisible() || review ? '' : 'W/S: speed | A/D: lane | Space: grab | Esc: menu';
+      $('hud-hint').textContent = touchVisible() || review ? ''
+        : board.status === 'ready' ? 'Board: lean = lane | toes/heels = speed | grabs by itself | Esc: menu'
+        : 'W/S: speed | A/D: lane | Space: grab | Esc: menu';
     }
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Space must not re-click a button
   }
@@ -194,6 +241,7 @@
   startBtn.addEventListener('click', startRide);
   $('btn-town').addEventListener('click', () => show('town'));
   $('btn-rhythm').addEventListener('click', () => show('rhythm'));
+  $('btn-settings').addEventListener('click', () => show('settings'));
   document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => show('title')));
   $('btn-menu').addEventListener('click', () => show('title'));
 
@@ -214,6 +262,7 @@
     if (e.code === 'F3') { e.preventDefault(); toggleDebug(); }
     else if (e.code === 'Escape' && mode !== 'title') show('title');
     else if (e.code === 'Enter' && mode === 'title') { e.preventDefault(); startRide(); }
+    else if (e.code === 'KeyC' && !e.repeat) board.recentre(); // re-centre the board any time (does nothing without one)
   });
 
   // ---- Worst frame time over the last 5 seconds (R7.6, R8.2) ----
@@ -238,9 +287,11 @@
     // Always poll, so the debug readout responds on every screen.
     const state = input.poll();
     const worst = worstFrame(now, rawMs);
-    debug.update(state, input.sources, { art: artSummary(), route: ride.route, worstMs: worst });
+    debug.update(state, input.sources, Object.assign({ art: artSummary(), route: ride.route, worstMs: worst }, boardDebug()));
+    hudBoard.classList.toggle('hidden', mode !== 'ride' || now > hudBoardUntil);
 
     if (mode === 'ride') {
+      ride.autoGrab = ST.CONFIG.board.autoGrab && board.wantsAutoGrab(); // board players collect by themselves
       ride.update(dt, state, true);
       let collectedNow = false;
       for (const ev of ride.events) {

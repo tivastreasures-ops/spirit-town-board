@@ -490,7 +490,7 @@ console.log('--- Paths match real file names exactly (for GitHub Pages) ---');
 // Board Lab (Build 03 investigation): the pure Wii Balance Board helpers, checked with made-up numbers.
 console.log('--- Board Lab: Wii Balance Board message helpers ---');
 {
-  const W = sandbox(['src/ui/wii-board.js']).ST.WiiBoard;
+  const W = sandbox(['src/input/wii-board.js']).ST.WiiBoard;
   const wr = Array.from(W.writeReport(0xa400f0, [0x55]));
   ok(wr.length === 21 && wr.slice(0, 6).join(',') === [4, 0xa4, 0x00, 0xf0, 1, 0x55].join(',') && wr.slice(6).every((b) => b === 0),
      'write message: register flag, 3-byte address, size 1, the byte, then zero padding to 21 bytes');
@@ -513,6 +513,205 @@ console.log('--- Board Lab: Wii Balance Board message helpers ---');
   ok(W.sameId([0, 0, 0xa4, 0x20, 0x04, 0x02]) && !W.sameId([0, 0, 0xa4, 0x20, 0x01, 0x01]), 'balance board id recognised; another extension id is not');
 }
 
-console.log(`\n${passes} passed, ${fails} failed`);
-console.log(fails ? 'SOME FAILED' : 'ALL PASSED');
-process.exit(fails ? 1 : 0);
+// ---------------------------------------------------------------------------
+// Build 03: Balance Board mapper, replay of the Director's real recordings, adapter, auto-grab.
+console.log('--- Build 03: board mapper (made-up readings) ---');
+{
+  const S = sandbox(['src/input/input-interface.js', 'src/input/board.js']).ST;
+  const m = S.makeBoardMapper({ smoothSec: 0 });
+  const at = (x, y, total = 15) => ({ x, y, total });
+  // Sit-comfortably step: 3 s of readings at (0.3, -0.4) becomes the resting position.
+  m.beginCentring();
+  let t = 0, out;
+  for (; t < 3.05; t += 0.01) out = m.feed(at(0.3, -0.4), t);
+  ok(!m.isCentring && Math.abs(m.centre.x - 0.3) < 1e-9 && Math.abs(m.centre.y + 0.4) < 1e-9, 'sit-comfortably: 3 s of readings becomes the resting position');
+  out = m.feed(at(0.35, -0.35), t += 0.01);
+  ok(out.speed === 0 && out.step === 0, 'small shifts from rest (0.05) = cruise, no lane change');
+  out = m.feed(at(0.3, 0.05), t += 0.01);
+  ok(Math.abs(out.speed - 1) < 1e-9, 'toes 0.45 from rest = full faster');
+  out = m.feed(at(0.3, -0.85), t += 0.01);
+  ok(Math.abs(out.speed + 1) < 1e-9, 'heels 0.45 from rest = full slower');
+  out = m.feed(at(0.3, -0.125), t += 0.01);
+  ok(Math.abs(out.speed - 0.5) < 1e-9, `toes halfway between 0.10 and 0.45 (0.275 from rest) = half speed (${out.speed.toFixed(2)})`);
+  m.feed(at(0.3, -0.4), t += 0.01);
+  const steps = [];
+  for (let i = 0; i < 100; i++) steps.push(m.feed(at(0.6, -0.4), t += 0.01).step); // hold a right lean for 1 s
+  ok(steps.filter((s) => s === 1).length === 1 && !steps.includes(-1), 'holding a right lean steps exactly one lane');
+  steps.length = 0;
+  for (let i = 0; i < 20; i++) steps.push(m.feed(at(0.45, -0.4), t += 0.01).step); // ease back to 0.15 from rest (not re-armed)
+  for (let i = 0; i < 20; i++) steps.push(m.feed(at(0.6, -0.4), t += 0.01).step);
+  ok(steps.every((s) => s === 0), 'no second step until the lean comes back near the middle');
+  m.feed(at(0.3, -0.4), t += 0.01);
+  ok(m.feed(at(0.0, -0.4), t += 0.01).step === -1, 'back to the middle re-arms; a left lean then steps left');
+  out = m.feed(at(0.0, -0.4, 1), t += 0.01);
+  ok(!out.onBoard && out.speed === 0 && out.step === 0, 'under 3 kg (feet off): nothing happens');
+  const f = S.makeBoardMapper({ smoothSec: 0, flipX: true }); f.setCentre({ x: 0, y: 0 });
+  ok(f.feed(at(0.5, 0), 0).step === -1, 'flipX swaps left and right');
+  const n = S.makeBoardMapper({}); n.setCentre(null);
+  ok(n.feed(at(0.5, 0.5), 0).speed === 0, 'before the sit-comfortably step, the board does nothing');
+}
+
+console.log('--- Build 03: replay of the Director\'s Dec 1 recordings 3 and 4 ---');
+for (const name of ['2026-12-01-board-test-3.json', '2026-12-01-board-test-4.json']) {
+  const file = path.join(ROOT, 'docs', 'board-tests', name);
+  if (!fs.existsSync(file)) { ok(false, `${name} exists`); continue; }
+  const S = sandbox(['src/input/input-interface.js', 'src/game/config.js', 'src/input/board.js']).ST;
+  const rows = JSON.parse(fs.readFileSync(file, 'utf8')).rows;
+  const m = S.makeBoardMapper(S.CONFIG.board);
+  m.beginCentring();
+  const byPhase = { still: [], left: [], right: [], toes: [], heels: [] };
+  const phase = (t) => (t < 3 ? 'still' : t < 6 ? 'left' : t < 9 ? 'right' : t < 12 ? 'toes' : 'heels');
+  let lane = 1; const lanes = [];
+  for (const r of rows) {
+    const o = m.feed({ x: r.x, y: r.y, total: r.total }, r.t);
+    if (o.step) { lane = Math.min(2, Math.max(0, lane + o.step)); lanes.push(`${phase(r.t)}:${lane}`); }
+    if (r.t % 3 >= 1) byPhase[phase(r.t)].push(o.speed);
+  }
+  const avg = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+  const stepsIn = (p) => lanes.filter((s) => s.startsWith(p + ':'));
+  ok(stepsIn('still').length === 0, `${name}: sitting still never changes lane`);
+  ok(stepsIn('left').length >= 1 && stepsIn('left')[0] === 'left:0', `${name}: lean left -> left lane (${stepsIn('left').join(' ') || 'none'})`);
+  const rightSteps = stepsIn('right');
+  ok(rightSteps.length >= 1 && Number(rightSteps[rightSteps.length - 1].split(':')[1]) >= 1,
+     `${name}: lean right moves back toward the right (${rightSteps.join(' ') || 'none'})`);
+  ok(avg(byPhase.toes) > 0.7 && avg(byPhase.heels) < -0.7, `${name}: toes = faster (${avg(byPhase.toes).toFixed(2)}), heels = slower (${avg(byPhase.heels).toFixed(2)})`);
+  ok(Math.abs(avg(byPhase.still)) < 0.05, `${name}: sitting still = cruise (${avg(byPhase.still).toFixed(3)})`);
+  console.log('    lane changes: ' + lanes.join(', '));
+}
+
+console.log('--- Dec 1: still scenery and the approved cart ---');
+{
+  const S = sandbox(['src/game/rng.js', 'src/game/scenery.js']).ST.Scenery.build(1);
+  ok(S.main.length <= 12 && S.alt.length <= 8, `a few still pieces only ("fewer is better"): ${S.main.length} on the main track, ${S.alt.length} on the waterfall route`);
+  const src = fs.readFileSync(path.join(ROOT, 'src/game/render.js'), 'utf8');
+  const sceneryFn = src.slice(src.indexOf('_scenery(ride) {'), src.indexOf('// Tunnel arch approaching'));
+  ok(sceneryFn.length > 0 && !/ride\.distance/.test(sceneryFn), 'side scenery is drawn at fixed positions: the drawing code never uses the distance travelled');
+  const M = sandbox(['src/game/assets.js']).ST.MANIFEST;
+  ok(M.cart.body === 'assets/approved-2026-11-29/cart/cart-rear-empty.png' && M.cart.passengers[0] === 'assets/track-world/librarian-v2/cat-rear-sit.png',
+     'the approved rear-view cart is used, with Cat Girl behind the seat-back');
+}
+
+console.log('--- Build 03: auto-grab for board players ---');
+{
+  const r = new B2.Ride(cfg({ tunnelEnabled: false }));
+  r.pickups = [{ type: 'lantern', kind: 'lit', color: null, lane: 1, z: 6, routeKey: false }];
+  r.respawnIn = 99;
+  r.autoGrab = true;
+  run(r, 2, { speed: 0, lane: 1, grab: false });
+  ok(r.counts.lantern === 1 && !r.events.includes('whiff'), 'auto-grab on: a lantern in your lane is collected with no press');
+  const k = new B2.Ride(cfg({ tunnelEnabled: false }));
+  k.pickups = [{ type: 'lantern', kind: 'lit', color: null, lane: 1, z: 6, routeKey: false }];
+  k.respawnIn = 99;
+  run(k, 2, { speed: 0, lane: 1, grab: false });
+  ok(k.counts.lantern === 0 && k.autoGrab === false, 'auto-grab off (keyboard and touch rides): nothing is collected without a press');
+  const o = new B2.Ride(cfg({ tunnelEnabled: false }));
+  o.pickups = [{ type: 'gem', kind: null, color: 'blue', lane: 2, z: 6, routeKey: false }];
+  o.respawnIn = 99; o.autoGrab = true;
+  run(o, 2, { speed: 0, lane: 1, grab: false });
+  ok(o.collected === 0, 'auto-grab only collects in your own lane');
+}
+
+// A pretend board: answers the start-up messages like a real one and then streams readings.
+function fakeBoard() {
+  const listeners = [];
+  const be = (n) => [n >> 8, n & 0xff];
+  const cal = [].concat(...[1000, 3000, 5000].map((v) => [].concat(be(v), be(v), be(v), be(v))));
+  const dev = {
+    vendorId: 0x057e, productId: 0x0306, productName: 'Nintendo RVL-CNT-01', opened: false,
+    open: async () => { dev.opened = true; }, close: async () => { dev.opened = false; },
+    addEventListener: (t, f) => listeners.push(f), removeEventListener: (t, f) => { const i = listeners.indexOf(f); if (i >= 0) listeners.splice(i, 1); },
+    emit(id, bytes) { const data = new DataView(new Uint8Array(bytes).buffer); listeners.slice().forEach((f) => f({ reportId: id, data })); },
+    async sendReport(id, d) {
+      setTimeout(() => {
+        if (id === 0x16) dev.emit(0x22, [0, 0, 0x16, 0]);
+        if (id === 0x17) {
+          const addr = (d[2] << 8) | d[3], size = (d[4] << 8) | d[5];
+          const src = addr === 0x00fa ? [0, 0, 0xa4, 0x20, 0x04, 0x02] : cal;
+          // A real board sends a long reply in 16-byte parts, one report at a time.
+          for (let off = 0; off < size; off += 16) {
+            const part = src.slice(off, off + 16);
+            setTimeout(() => dev.emit(0x21, [0, 0, ((part.length - 1) << 4), 0, (addr + off) & 0xff].concat(part, Array(16 - part.length).fill(0))), off);
+          }
+        }
+      }, 0);
+    },
+    // Weight in kg on each corner (TR, BR, TL, BL) -> one streamed reading. Sensor = 1000 + kg * 2000 / 17.
+    send(kgs, button) { dev.emit(0x32, [0, button ? 0x08 : 0].concat(...kgs.map((k) => be(Math.round(1000 + k * 2000 / 17)))), Array(11).fill(0)); },
+  };
+  return dev;
+}
+
+async function boardAdapterTests() {
+  console.log('--- Build 03: board adapter with a pretend board ---');
+  const hidListeners = {};
+  const dev = fakeBoard();
+  const hid = {
+    requestDevice: async () => [dev], getDevices: async () => [dev],
+    addEventListener: (t, f) => { (hidListeners[t] = hidListeners[t] || []).push(f); },
+  };
+  let clock = 0;
+  const store = new Map();
+  const storage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) };
+  const ctx = { window: {}, performance: { now: () => clock }, setTimeout, clearTimeout, console, Math, JSON, Object, Array, Promise, Uint8Array, DataView, Number, String, Error, isFinite };
+  vm.createContext(ctx);
+  for (const f of ['src/input/input-interface.js', 'src/game/config.js', 'src/input/wii-board.js', 'src/input/board.js']) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  }
+  const S = ctx.window.SpiritTown;
+  const b = new S.BoardAdapter({ hid, storage, now: () => clock, settings: Object.assign({}, S.CONFIG.board, { smoothSec: 0 }) });
+  const im = new S.InputManager();
+  im.register(b);
+  const okConnect = await b.connect(true);
+  ok(okConnect && b.status === 'centring', `connects to the pretend board and starts the sit-comfortably step (status ${b.status})`);
+  const stream = (sec, kgs, button) => { for (let i = 0; i < sec * 100; i++) { clock += 10; dev.send(kgs, button); im.poll(); } };
+  stream(3.1, [4, 4, 4, 4]);
+  ok(b.status === 'ready' && store.has(S.BOARD_CENTRE_KEY), 'after 3 s sitting still: ready, and the resting position is saved');
+  stream(0.5, [4, 4, 4, 4]);
+  let st = im.poll();
+  ok(st.speed === 0 && st.lane === 1 && im.sources.includes('board'), 'sitting still: cruise, middle lane, board counted as active');
+  stream(0.5, [7, 7, 1, 1]);   // weight to the right
+  st = im.poll();
+  ok(st.lane === 2, `lean right -> right lane (lane ${st.lane})`);
+  stream(0.5, [4, 4, 4, 4]); stream(0.5, [1, 1, 7, 7]); // back to rest, then lean left
+  st = im.poll();
+  ok(st.lane === 1, `back to rest, then lean left -> middle lane (lane ${st.lane})`);
+  stream(0.5, [7, 1, 7, 1]);   // toes
+  ok(im.poll().speed > 0.9, 'toes -> faster');
+  stream(0.3, [4, 4, 4, 4], true);
+  ok(im.poll().grab === true, 'front button -> grab');
+  ok(b.wantsAutoGrab(), 'on the board and live -> auto-grab wanted');
+  stream(0.3, [0.2, 0.2, 0.2, 0.2]);
+  st = im.poll();
+  ok(st.speed === 0 && !im.sources.includes('board') && !b.wantsAutoGrab(), 'feet off the board: no speed, not active, no auto-grab');
+  stream(0.3, [7, 1, 7, 1]);
+  clock += 800;                 // readings stop for 0.8 s
+  st = im.poll();
+  ok(b.status === 'disconnected' && st.speed === 0 && /Keys and touch still work/.test(b.message), 'readings stop: treated as disconnected, speed 0, note says keys still work');
+  (hidListeners.disconnect || []).forEach((f) => f({ device: dev }));
+  ok(b.status === 'disconnected', 'unplug event: stays quietly disconnected (no error)');
+  const blocked = new S.BoardAdapter({ hid, storage: { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } }, now: () => clock });
+  ok(blocked.mapper.centre === null, 'blocked storage: no error, simply no saved resting position');
+  // Re-centre any time (Director, Dec 1): mid-ride, on a fresh connection.
+  const b2 = new S.BoardAdapter({ hid, storage, now: () => clock, settings: Object.assign({}, S.CONFIG.board, { smoothSec: 0 }) });
+  await b2.connect(true);
+  for (let i = 0; i < 310; i++) { clock += 10; dev.send([4, 4, 4, 4]); }
+  const before = b2.status;
+  b2.recentre();
+  const during = b2.status, livePoll = b2.poll();
+  for (let i = 0; i < 310; i++) { clock += 10; dev.send([6, 6, 2, 2]); } // now resting with more weight to the right
+  for (let i = 0; i < 30; i++) { clock += 10; dev.send([6, 6, 2, 2]); }
+  const st2 = b2.poll();
+  ok(before === 'ready' && during === 'centring' && livePoll.speed === 0 && b2.status === 'ready' && st2.lane === b2.lane && b2.lane === 1,
+     're-centre mid-ride: board pauses for 3 s, then the new resting position counts as the middle (no lane change)');
+
+  const none = new S.BoardAdapter({ hid: null, now: () => clock });
+  const p = none.poll();
+  ok(!none.supported && none.status === 'unsupported' && p.speed === 0 && p.active === false, 'no WebHID (phones, other browsers): adapter stays inactive');
+}
+
+(async () => {
+  try { await boardAdapterTests(); } catch (e) { ok(false, 'board adapter tests ran without an error: ' + (e && e.stack || e)); }
+  console.log(`\n${passes} passed, ${fails} failed`);
+  console.log(fails ? 'SOME FAILED' : 'ALL PASSED');
+  process.exit(fails ? 1 : 0);
+})();

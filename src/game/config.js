@@ -43,6 +43,24 @@
       //   gem     -> decorations (later build)
     },
 
+    // Wii Balance Board, seated (Build 03, approved by the Director Dec 1). All values are measured from the
+    // player's own resting position ("sit comfortably" step). Set from the Dec 1 recordings 3 and 4, where the
+    // Director's leans from rest reached about 0.34-0.55 left, 0.37-0.43 right, 1.1-1.3 toes, 0.6 heels,
+    // and sitting still varied by under 0.03.
+    board: {
+      onKg: 3,            // total weight above this = someone is on the board (same as the transmitter setting)
+      laneOn: 0.22,       // lean left/right this far to step one lane
+      laneOff: 0.10,      // come back inside this before the next step (holding a lean never skips two lanes)
+      speedDead: 0.10,    // toes/heels inside this = cruise
+      speedFull: 0.45,    // toes/heels this far = full faster/slower
+      smoothSec: 0.1,     // smoothing, so a twitch does not jerk the cart
+      flipX: false,       // swap left and right (recordings show it is not needed for the Director's board)
+      centreSec: 3,       // length of the "sit comfortably" step
+      stallSec: 0.5,      // no readings for this long = treated as disconnected
+      autoGrab: true,     // board players collect automatically in their lane (Director, Dec 1)
+      autoGrabZ: 1.5,     // how close a pickup comes before it is collected automatically (inside the grab window)
+    },
+
     seed: 1,                // same seed = same tunnel lanes and scenery
   };
 
@@ -50,6 +68,7 @@
   const cfg = Object.assign({}, DEFAULTS, user);
   cfg.grabWindow = Object.assign({}, DEFAULTS.grabWindow, user.grabWindow || {});
   cfg.fadeSec = Math.max(0.5, Number(cfg.fadeSec) || 0.5); // comfort floor (R8)
+  cfg.board = Object.assign({}, DEFAULTS.board, user.board || {});
 
   // Pickups: merge, make the weights add up to 1, and keep pickups in one lane far enough apart
   // that two can never be in reach at once.

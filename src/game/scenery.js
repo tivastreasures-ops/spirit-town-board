@@ -8,7 +8,7 @@
  *   z0   = position along a repeating stretch of track `period` units long
  *   h    = height in lane-spacing units
  *   flip = mirror the sprite; true for right-hand items
- * The renderer draws each item at z = (z0 - distance) mod period.
+ * Since Dec 1 the pieces are still: the renderer draws each item at z = z0 and never scrolls it.
  */
 (function (ST) {
   'use strict';
@@ -28,40 +28,33 @@
     const left = (list, key, lane, z0, h) => list.push({ key, lane, z0, h, flip: false });
     const right = (list, key, lane, z0, h) => list.push({ key, lane, z0, h, flip: true });
 
-    // Spacing loosened Nov 28 after the Director's playtest ("needs to be spaced out a bit").
-    // Main track. Lamp posts every 15 units on both sides; lanterns hang toward the track.
-    for (let z = 0; z < PERIOD; z += 15) both(main, { key: 'lamp', z0: z, h: 1.15 }, -0.6);
-    // Low stone fence every 15 units, halfway between the lamps.
-    for (let z = 7.5; z < PERIOD; z += 15) both(main, { key: 'fence', z0: z, h: 0.42 }, -0.7);
-    // Blossom trees further out, staggered.
-    // Three tree kinds in turn (Nov 30: more variety). The renderer falls back to 'tree' until the others load.
-    const trees = ['tree', 'treeWisp', 'treeDroop'];
-    let ti = 0;
-    for (let z = 5; z < PERIOD; z += 30) {
-      left(main, trees[ti++ % 3], -1.3 - rng() * 0.3, z + rng() * 6, 1.7);
-      right(main, trees[ti++ % 3], 3.3 + rng() * 0.3, z + 15 + rng() * 6, 1.7);
-    }
-    // Bushes, flowers, rocks and crystals between the fence and the trees.
-    const small = ['bush', 'flowers', 'rocks', 'rocksFlowers', 'rocksMossyFlowers', 'crystal'];
-    // Cycled in order (not random), so every kind always appears; position and side stay seeded.
-    let si = 0;
-    for (let z = 2; z < PERIOD; z += 7) {
-      const key = small[si++ % small.length];
-      if (rng() < 0.5) left(main, key, -0.85 - rng() * 0.3, z + rng() * 2, 0.42);
-      else right(main, key, 2.85 + rng() * 0.3, z + rng() * 2, 0.42);
-    }
+    // Director, Dec 1: trees, fences, lamp posts, waterfalls and the rest are part of the STILL background
+    // ("fewer is better"). So this is now a short list of fixed pieces: z0 is a fixed distance from the cart,
+    // and the renderer never scrolls them. Only the track, the pickups and the cave walls move.
+    // A small seeded nudge keeps the layout from looking perfectly mirrored.
+    const j = () => rng() * 0.15;
 
-    // Alternate moonlit route: waterfalls on the left, cliffs on the right, moon trees both sides.
-    for (let z = 0; z < PERIOD; z += 30) {
-      left(alt, 'waterfall', -0.9, z, 1.8);
-      left(alt, 'splash', -0.6, z + 1, 0.55);
-      right(alt, 'cliffWide', 2.9, z + 8, 1.7);
-      right(alt, 'cliffTall', 2.8, z + 20, 1.9);
-      left(alt, 'treeMoon', -1.5, z + 16, 1.6);
-      right(alt, 'treeMoon', 3.5, z + 26, 1.6);
-    }
-    // Lamp posts continue on the alternate route so it still feels lit and safe.
-    for (let z = 5; z < PERIOD; z += 15) both(alt, { key: 'lamp', z0: z, h: 1.15 }, -0.6);
+    // Main track: one lamp post each side near the cart, a short fence beyond it, a tree each side further
+    // out, and a few small plants.
+    both(main, { key: 'lamp', z0: 5, h: 1.15 }, -0.6);
+    both(main, { key: 'fence', z0: 10, h: 0.42 }, -0.7);
+    left(main, 'tree', -1.4 - j(), 18, 1.7);
+    right(main, 'treeDroop', 3.4 + j(), 26, 1.7);
+    left(main, 'flowers', -0.9 - j(), 3, 0.42);
+    right(main, 'bush', 2.9 + j(), 4, 0.42);
+    right(main, 'rocksFlowers', 2.9 + j(), 14, 0.42);
+    left(main, 'crystal', -0.9 - j(), 30, 0.42);
+    // 'rocks' stays listed for the fallback (and the scenery test) but is drawn small and far.
+    left(main, 'rocks', -1.0 - j(), 40, 0.42);
+
+    // Alternate moonlit route: one waterfall with its splash on the left, cliffs and a moon tree on the right.
+    left(alt, 'waterfall', -0.9, 12, 1.8);
+    left(alt, 'splash', -0.6, 13, 0.55);
+    right(alt, 'cliffTall', 2.8, 14, 1.9);
+    right(alt, 'cliffWide', 2.9, 32, 1.7);
+    right(alt, 'treeMoon', 3.5, 24, 1.6);
+    // A lamp post each side so the route still feels lit and safe.
+    both(alt, { key: 'lamp', z0: 5, h: 1.15 }, -0.6);
 
     return { period: PERIOD, main, alt, clear: CLEAR };
   }

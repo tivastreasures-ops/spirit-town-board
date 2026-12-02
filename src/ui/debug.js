@@ -19,6 +19,8 @@
       this.art = document.getElementById('dbg-art');
       this.route = document.getElementById('dbg-route');
       this.worst = document.getElementById('dbg-worst');
+      this.board = document.getElementById('dbg-board');       // Build 03: status, readings/s, kg, auto-grab
+      this.boardXY = document.getElementById('dbg-board-xy');  // raw balance and distance from rest
       this._frames = 0;
       this._last = performance.now();
     }
@@ -26,7 +28,7 @@
     setVisible(on) { this.root.classList.toggle('off', !on); }
     get visible() { return !this.root.classList.contains('off'); }
 
-    // extra (optional): { art: string, route: string, worstMs: number }
+    // extra (optional): { art: string, route: string, worstMs: number, board: string, boardXY: string }
     update(input, sources, extra) {
       if (!this.visible) return;
       this.speed.textContent = input.speed.toFixed(2);
@@ -50,6 +52,8 @@
           if (this.art) this.art.textContent = extra.art;
           if (this.route) this.route.textContent = extra.route;
           if (this.worst) this.worst.textContent = Math.round(extra.worstMs) + ' ms';
+          if (this.board) this.board.textContent = extra.board || '-';
+          if (this.boardXY) this.boardXY.textContent = extra.boardXY || '-';
         }
       }
     }

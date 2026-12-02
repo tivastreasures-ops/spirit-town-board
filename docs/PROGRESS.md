@@ -344,4 +344,25 @@ Old transmitter off, prompts followed. The Director says this one (`spirit-town-
 - 98 readings/s; one gap of 184 ms in 15 s.
 - The first "Connect" try showed no device (log: "No device chosen"); the second worked, about a minute later. **Director (Dec 1): before it worked, she had to disconnect the board and reconnect it with `devicepairingwizard`** (Win + R, `devicepairingwizard`, red sync button). So after the old transmitter has been used, the board may need re-pairing in Windows before the browser can see it. The connect screen (B2.5) and the README's board steps should say this.
 
+**Fourth recording (20:45 PT):** the Director closed the transmitter, which had still been open, and ran the test again; it still worked. Saved as `docs/board-tests/2026-12-01-board-test-4.json`. Steadier still (spread under 0.01), all four directions correct. Her resting position had moved (x +0.32, y -0.43, against +0.12, -0.29 before), which confirms the game must find the centre at the start of each session, not reuse a fixed one.
+
 **Numbers for the design (from this recording):** lane step at 0.22 from the centre (60 % of the weakest lean, right), re-arm under 0.10; speed dead zone 0.10, full speed at 0.45 either way. All in `config.js`, adjustable.
+
+## Build 03 built: Balance Board in the game, Settings, still scenery, approved cart (Kiro, Dec 1 night)
+
+**Director's instructions (Dec 1):** "yes and yes" = make recording 1 public **and** start the build. Later: re-centre at any time; a Settings screen with music on/off, collection sounds on/off and re-centre; trees, fences, lamp posts, waterfalls and anything else that moves but shouldn't become part of the still background ("fewer is better"); use the approved cart. Claude's note (`.kiro/steering/board-controls-2026-12-01.md`, merged) recommends the same re-centre, lean-by-weight steering, adjustable sensitivity and dead zone, and the 3 kg cut-off.
+
+- **Balance Board (B2-B5):** `src/input/board.js` (new adapter, same `{speed, lane, grab}` contract) and `src/input/wii-board.js` (moved from `src/ui/`; Board Lab updated). The three original input files are unchanged (hash test).
+  - **Connect Balance Board** on the title screen, shown only where WebHID exists (Chrome/Edge on a computer). After the first time, the board reconnects on page load without the device list.
+  - **Sit comfortably:** 3 s after connecting; the resting position becomes the middle. Saved on the device.
+  - **Re-centre any time:** Settings, a **Re-centre** button at the top of the ride, or the **C** key. Keys and touch carry on during the 3 s.
+  - **Lean left/right** = one lane per lean (0.22 from rest; back inside 0.10 before the next). **Toes/heels** = faster/slower (dead zone 0.10, full at 0.45, smoothed 0.1 s). Steering already uses lean divided by total weight (Claude's point 2). Under 3 kg = ignored. All values in `config.js` → `board`.
+  - **Grab:** automatic in your lane while a board player is on the board (`ride.autoGrab`, collects at 1.5 units); the front button also grabs. Keyboard and touch rides are unchanged.
+  - **Disconnect or readings stalled over 0.5 s:** the ride carries on, a short note says keys and touch still work. If the browser lists no board, the message explains the re-pairing steps.
+  - Debug readout (F3): board status, readings/s, kg, auto-grab, raw x/y and distance from rest.
+- **Settings screen** (title → Settings): Music on/off (moved here), **Collection sounds on/off** (new; saved), Re-centre Balance Board (when a board is connected).
+- **Still scenery:** side pieces are now a short fixed list (9 on the main track, 7 on the waterfall route) drawn at fixed distances; they no longer slide along with the track. Only the rails and ties, pickups, the tunnel arch and the cave walls move. Placeholder mode (`?placeholder=1`, the Build 01 look) is unchanged.
+- **Cart:** `assets/approved-2026-11-29/cart/cart-rear-empty.png` with Cat Girl (`librarian-v2/cat-rear-sit.png`) behind the seat-back, per `docs/ART_APPROVED_2026-11-29.md`. It loads right after Start with the pickups; the drawn cart shows for the first moment.
+
+**Verified:** see the test tag in the commit below. Tests include replays of recordings 3 and 4 through the real mapper (still = no lane change and cruise; left → left lane; right → back right; toes faster; heels slower), a pretend board answering the real start-up messages, re-centring mid-ride, disconnects, blocked storage, no-WebHID browsers, auto-grab, still scenery, and the cart paths.
+**Not verified:** **nobody has ridden the game with the real board yet.** Not yet seen in a browser: the Settings screen, the cart's size and Cat Girl's position, and the still scenery layout. **No claim of Balance Board support until the Director's recorded ride (B6).**

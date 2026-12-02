@@ -42,6 +42,9 @@
   let musicOn = true;
   let wanted = false;   // true while a screen that should have music is showing
   try { musicOn = localStorage.getItem('spiritTown.music') !== 'off'; } catch (_) { musicOn = true; }
+  // Collection sounds (lantern, key, gem chimes and the soft "whiff"). Director, Dec 1: can be turned off in Settings.
+  let soundsOn = true;
+  try { soundsOn = localStorage.getItem('spiritTown.sounds') !== 'off'; } catch (_) { soundsOn = true; }
 
   function track() { return ST.MANIFEST && ST.MANIFEST.music && ST.MANIFEST.music.title; }
 
@@ -80,9 +83,15 @@
       try { localStorage.setItem('spiritTown.music', on ? 'on' : 'off'); } catch (_) { /* this visit only */ }
       syncMusic();
     },
-    // Called by main.js when the screen changes: music on for the title screen, off elsewhere.
-    musicFor(screen) { wanted = screen === 'title'; syncMusic(); },
+    // Called by main.js when the screen changes: music on for the title and settings screens, off elsewhere.
+    musicFor(screen) { wanted = screen === 'title' || screen === 'settings'; syncMusic(); },
+    get soundsOn() { return soundsOn; },
+    setSounds(on) {
+      soundsOn = !!on;
+      try { localStorage.setItem('spiritTown.sounds', on ? 'on' : 'off'); } catch (_) { /* this visit only */ }
+    },
     play(name) {
+      if (!soundsOn) return;
       try {
         // Every sound peaks at 0.12 or below, so nothing is ever loud or sudden.
         if (name === 'collect' || name === 'lantern') { tone(784, 0, 0.25, 0.12); tone(1175, 0.09, 0.35, 0.1); }
