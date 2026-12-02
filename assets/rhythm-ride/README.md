@@ -7,7 +7,7 @@ Answers items 6 of docs/ART_REQUEST_CHATGPT.md. Top-down wooden floorboards, 512
 
 Colours: amber, teal, pink, violet.
 
-Credits: the tiles were made by ChatGPT, recoloured in ElevenLabs, and rotated by the Director. (Claude trimmed them to 512 x 512, made the dim versions by darkening the lit ones, and hue-shifted violet from blue toward violet.) The tile files in `tiles/` may be replaced by the Director's rotated versions, with the planks running lengthwise like the hallway floor.
+Credits: the tiles were made by ChatGPT, recoloured in ElevenLabs, and rotated by the Director. (Claude trimmed them to 512 x 512, made the dim versions by darkening the lit ones, and hue-shifted violet from blue toward violet.) The tiles in `tiles/` are the Director's rotated versions: planks run vertically (lengthwise), matching the hallway floor. The amber pair was cropped by the Director and stretched slightly (about 15 percent wider) back to 512 x 512.
 
 Known quirks: plank counts and joints differ a little between colours (amber 8, teal 7, pink 6, violet 7 with staggered joints). The dim pink looks dusty. The haunted hallway (item 7) is not in yet.
 
