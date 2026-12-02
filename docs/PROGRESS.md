@@ -273,3 +273,18 @@ The Director approved the requirements on Nov 28 ("use the art in the temp folde
 - **Fallback:** while riding with the phone held upright, a "Turn your phone sideways to ride" screen covers the game (`#rotate`, CSS only). It never shows on the title screen, so Start can still be tapped.
 - Fullscreen stays on after the ride until the player leaves it or the browser does. The rhythm of the ride is unchanged.
 
+## Ride backgrounds wired in (Kiro, Dec 1 evening)
+
+Claude's landscape change (above) was reviewed. It touches `index.html`, `src/main.js` and `styles.css` only; the three input files are unchanged (hash test passes).
+
+- **Added:** the four 12/1 background layers (`assets/backgrounds/`) as a new manifest group, `backgrounds`. Drawing order: drawn sky gradient and stars, **sky picture**, moon, mist, **far hills band**, **near hills band**, **meadow**, then the lanes and everything else.
+  - **Loading:** about 5.9 MB, so they load in the background after Start (the 1 MB start budget is kept). Each layer fades in over 0.6 s when it arrives (instantly with reduced motion). Until then, or if a file is missing, the drawn sky, hills and ground stay.
+  - **Horizon bands:** screen-wide, with the bottom of the art (row 639 far, 661 near) on the horizon at 36 %. The blank rows under the art are cropped in code; the files are not edited.
+  - **Sky:** covers the whole sky with its row 760 (just above the low fog) on the horizon, so the **wisteria corners are mostly cropped off** on landscape screens.
+  - **Meadow:** its flat ground line (about row 400, where the cobble path vanishes) sits on the horizon, at one even scale (no stretching). The sides are cropped on landscape screens, so the cobble path fills the ground under the three lanes. The lane beds turn 60 % see-through once it is in.
+- **Not changed:** gameplay; the cave (it still covers the backgrounds as it fades in); placeholder mode (`?placeholder=1` still shows plain shapes).
+
+**Verified:** tests tag `bg2` (Dec 1 19:03): 101 passed, 0 failed, including a new check that the four layers exist and are not in the pre-Start group. `node --check` on every `src` file: no errors. Headless Edge screenshots at 1920x1080: `open` (taken before the meadow fix), `cave`, and `alt` (after the fix; looks right).
+**Not verified:** the phone-size screenshots (800x360) were still being taken when this was written. Not yet seen on a real phone. Load time on mobile data.
+**Open for the Director:** are these four pictures final? The sky's wisteria corners were not in the request. The near band's right-hand tree partly covers the moon sprite. The rear cart (`assets/cart/cart-rear.png`) and the Rhythm Ride pieces are still to come.
+

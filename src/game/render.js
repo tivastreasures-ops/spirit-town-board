@@ -367,6 +367,28 @@
 
     // ===================== Art mode =====================
 
+    // A background picture and how far it has faded in (0 to 1). The pictures load in the background
+    // after Start, so each one fades in over about 0.6 s instead of popping. Missing file: { img: null }.
+    _bg(key) {
+      const img = this.img(key);
+      if (!img) return { img: null, a: 0 };
+      this._bgSeen = this._bgSeen || {};
+      const now = performance.now();
+      if (!this._bgSeen[key]) this._bgSeen[key] = now;
+      return { img, a: this.reducedMotion ? 1 : clamp01((now - this._bgSeen[key]) / 600) };
+    }
+
+    // One horizon band, as wide as the screen, with the bottom of its ART (not of the file) on the horizon.
+    // artBottom: the last row with art in it (the files have blank rows under the art; see the 12/1 note).
+    _band(key, artBottom) {
+      const { img, a } = this._bg(key);
+      if (!img || a <= 0) return;
+      const s = this.w / img.naturalWidth;
+      this.ctx.globalAlpha = a;
+      this.ctx.drawImage(img, 0, 0, img.naturalWidth, artBottom, 0, this.horizon + 2 - artBottom * s, this.w, artBottom * s);
+      this.ctx.globalAlpha = 1;
+    }
+
     _artSky(t) {
       const { ctx, w, h, horizon } = this;
       const g = ctx.createLinearGradient(0, 0, 0, horizon + 20);
@@ -375,6 +397,18 @@
       ctx.fillStyle = '#fff';
       for (const s of STARS) { ctx.globalAlpha = 0.45 + s.s * 0.25; ctx.fillRect(s.x * w, s.y * horizon * 0.85, s.s, s.s); }
       ctx.globalAlpha = 1;
+
+      // Sky picture (12/1). Row SKY_ROW (just above the low fog) sits on the horizon and the picture
+      // covers the whole sky, so the upper rows, including the wisteria corners, are mostly cropped off.
+      const sky = this._bg('sky');
+      if (sky.img) {
+        const SKY_ROW = 760;
+        const s = Math.max(w / sky.img.naturalWidth, (horizon + 20) / SKY_ROW);
+        const sw = sky.img.naturalWidth * s;
+        ctx.globalAlpha = sky.a;
+        ctx.drawImage(sky.img, (w - sw) / 2, horizon + 20 - SKY_ROW * s, sw, sky.img.naturalHeight * s);
+        ctx.globalAlpha = 1;
+      }
 
       // Moon sprite (R3.1), keeping its shape at any aspect ratio.
       const moon = this.img('moon');
@@ -407,8 +441,16 @@
         for (let x = 0; x <= w; x += 16) ctx.lineTo(x, horizon - base - amp * Math.sin(x * f + 1) - amp * 0.5 * Math.sin(x * f * 2.7));
         ctx.lineTo(w, horizon + 1); ctx.fill();
       };
-      hills('#2a1260', 26, 14, 0.011);
-      hills('#1d0c4c', 10, 8, 0.019);
+      // Drawn hills until the horizon pictures arrive; they fade out as the pictures fade in.
+      const bandA = Math.min(this._bg('horizonFar').a, this._bg('horizonNear').a);
+      if (bandA < 1) {
+        ctx.globalAlpha = 1 - bandA;
+        hills('#2a1260', 26, 14, 0.011);
+        hills('#1d0c4c', 10, 8, 0.019);
+        ctx.globalAlpha = 1;
+      }
+      this._band('horizonFar', 639);  // art rows 386-639
+      this._band('horizonNear', 661); // art rows 23-661
     }
 
     _artGround() {
@@ -416,6 +458,19 @@
       const g = ctx.createLinearGradient(0, horizon, 0, h);
       g.addColorStop(0, '#3b2078'); g.addColorStop(1, '#150a3a');
       ctx.fillStyle = g; ctx.fillRect(0, horizon, w, h - horizon);
+      // Meadow picture (12/1). Its flat ground line is about row GROUND_ROW (where the cobble path
+      // vanishes); the art above that row is plants poking up at the sides. That row sits on the horizon,
+      // and one even scale (no stretching) fills the ground, so the cobble path runs under the lanes.
+      // The sides of the picture are cropped on landscape screens.
+      const gr = this._bg('ground');
+      if (gr.img) {
+        const GROUND_ROW = 400;
+        const iw = gr.img.naturalWidth, ih = gr.img.naturalHeight;
+        const s = Math.max((h - horizon) / (ih - GROUND_ROW), w / iw);
+        ctx.globalAlpha = gr.a;
+        ctx.drawImage(gr.img, (w - iw * s) / 2, horizon - GROUND_ROW * s, iw * s, ih * s);
+        ctx.globalAlpha = 1;
+      }
     }
 
     // The z at which the track meets the bottom edge of the screen.
@@ -435,11 +490,14 @@
         const nh = n.spacing * n.scale * half, fh = f.spacing * f.scale * half;
         ctx.beginPath(); ctx.moveTo(n.x - nh, n.y); ctx.lineTo(n.x + nh, n.y); ctx.lineTo(f.x + fh, f.y); ctx.lineTo(f.x - fh, f.y); ctx.closePath();
       };
-      // Cobble bed under each lane.
+      // Bed under each lane. Once the meadow picture is in, the bed turns mostly see-through so its
+      // cobble path shows between the rails (the lanes stay readable).
+      ctx.globalAlpha = 1 - 0.6 * this._bg('ground').a;
       for (let lane = 0; lane < ST.LANE_COUNT; lane++) {
         lanePoly(lane, 0.46, zb, FAR_Z);
         ctx.fillStyle = '#2e1f5e'; ctx.fill();
       }
+      ctx.globalAlpha = 1;
       // Soft gold highlight on the current lane.
       const a = P(ride.laneVis - 0.5, zb), b = P(ride.laneVis + 0.5, zb);
       const fa = P(ride.laneVis - 0.5, FAR_Z), fb = P(ride.laneVis + 0.5, FAR_Z);

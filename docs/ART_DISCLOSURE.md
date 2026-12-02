@@ -26,6 +26,10 @@ All code in `index.html`, `styles.css`, `src/`, `tests/` and `tools/` was writte
 
 `assets/gems/` and `assets/lanterns/` (cut from `assets/_source/` sheets) are the Director's new art, ruled final on Dec 1, 2026. They replace the earlier gem and lantern sprites in the game. Tool and date: *to be confirmed by the Director* (presumed AI-generated, like the rest of the art).
 
+## 12/1 ride backgrounds
+
+`assets/backgrounds/` (`sky-night.png`, `horizon-far.png`, `horizon-near.png`, `ground-meadow.png`): made by the Director with ChatGPT from the prompt in `docs/ART_REQUEST_CHATGPT.md`, Dec 1, 2026 *(Claude's note, `.kiro/steering/backgrounds-2026-12-01.md`; Director to confirm)*. In the game from Dec 1. **Not yet ruled final.**
+
 ## Text for the Devpost submission (draft)
 
 > Spirit Town's code was built with Kiro during the Kiroween 2026 submission period. The illustrated art (scenery, tunnel and cave pieces, characters, lanterns and gems) was generated with AI image tools (OpenAI ChatGPT) under the creator's direction. Part of it was made before this build began, and it is disclosed here as pre-existing work. The main theme was generated with ElevenLabs (AI music). The rhythm tracks were produced with Claude (AI) from public-domain ragtime compositions (Scott Joplin and James Scott), using MIDI and the original sheet music. No third-party recordings are used. Sound effects are generated in code.

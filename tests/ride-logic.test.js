@@ -354,6 +354,9 @@ console.log('--- Dec 1: new art: all 9 lantern kinds, 5 gem colours, swapped gem
   const paths = Object.values(A.pickups).filter(Boolean).concat([A.music.title]);
   const missing = paths.filter((p) => !fs.existsSync(path.join(ROOT, p)));
   ok(missing.length === 0, `every pickup picture and the main theme exist on disk (${paths.length} files)` + (missing.length ? ' -> missing: ' + missing.join(', ') : ''));
+  const bg = Object.values(A.backgrounds || {});
+  ok(bg.length === 4 && bg.every((p) => fs.existsSync(path.join(ROOT, p))) && !Object.values(A.core).some((p) => bg.includes(p)),
+     'the four 12/1 background layers are listed, exist, and are not in the pre-Start core group');
   const old = paths.filter((p) => p.indexOf('assets/temp/') === 0 || /-2\.png$/.test(p));
   ok(old.length === 0, 'no superseded art (assets/temp lanterns, -2 gems) is used for pickups');
 }

@@ -75,7 +75,7 @@
         setStartReady(core.failed ? `${core.failed} art file(s) missing; simple shapes fill in.` : '');
         return ST.Assets.load('pickups');
       })
-      .then(() => Promise.all([ST.Assets.load('tunnel'), ST.Assets.load('alt'), ST.Assets.load('cart'), ST.Assets.load('extra')]))
+      .then(() => Promise.all([ST.Assets.load('backgrounds'), ST.Assets.load('tunnel'), ST.Assets.load('alt'), ST.Assets.load('cart'), ST.Assets.load('extra')]))
       .then(() => { if (review) beginReview(); });
   } else {
     loading.textContent = 'Placeholder mode (Build 01 look).';

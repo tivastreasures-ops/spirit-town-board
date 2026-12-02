@@ -59,6 +59,15 @@
       rocksMossyFlowers: TW + 'rocks-mossy-flowers.png',
       crystal: TW + 'crystal-cluster.png',
     },
+    // Layered ride background (12/1, from docs/ART_REQUEST_CHATGPT.md; not yet confirmed final by the Director).
+    // About 5.9 MB, so loaded in the background after Start. Until each loads, or if one is missing,
+    // the drawn sky, hills and ground stay. The renderer crops the blank rows under the horizon bands.
+    backgrounds: {
+      sky: 'assets/backgrounds/sky-night.png',
+      horizonFar: 'assets/backgrounds/horizon-far.png',
+      horizonNear: 'assets/backgrounds/horizon-near.png',
+      ground: 'assets/backgrounds/ground-meadow.png',
+    },
     // Music. Director, Dec 1: the main theme plays on the title screen (and, later, the Rhythm Ride tutorial).
     // It does not play during the cart ride. Recordings made by Claude from public-domain MIDI and sheet music.
     music: {
