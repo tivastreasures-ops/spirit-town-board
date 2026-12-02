@@ -322,3 +322,26 @@ The Director ran Board Lab from the GitHub Pages link on Janky (Chrome/Edge, sec
 - **Left / right:** "lean left" gave x = +0.46 (the page calls + "right"), and "lean right" averaged +0.10 with a wide spread. Either the left-right direction is mirrored, or the leans were late or small. Needs a short second test.
 - **Resting position is not centred:** sitting still, y = -0.54 (more weight on the heels) and x wandered (spread 0.21). The game will need a "sit comfortably" calibration at the start, and a dead zone.
 - Not yet used by the game: no board adapter exists yet (Build 03, B2-B6 still unapproved).
+
+## Third Board Lab recording: the good one (Director, Dec 1, 20:38 PT)
+
+Old transmitter off, prompts followed. The Director says this one (`spirit-town-board-test (2).json` in Downloads) has the correct test; saved as `docs/board-tests/2026-12-01-board-test-3.json`. (The second file, 20:38:27, was a run-through just before it.)
+
+**Verified, from the recording** (averages, skipping the first second of each step):
+
+| Step | x (left - / right +) | y (heels - / toes +) | total kg |
+|---|---|---|---|
+| still | +0.12 | -0.29 | 13.1 |
+| lean left | **-0.44** | -0.26 | 17.4 |
+| lean right | **+0.49** | -0.37 | 17.4 |
+| toes | +0.05 | **+0.81** | 14.3 |
+| heels | +0.18 | **-0.89** | 21.0 |
+
+- **All four directions are clear and correct:** left is negative, right positive, toes positive, heels negative. **Not mirrored**, so `flipX` stays off.
+- **Steady when still:** spread 0.03 side to side, 0.01 front to back (the first test's 0.21 came from the transmitter running too).
+- Resting centre is off-centre (x +0.12, y -0.29), so the "sit comfortably" centring is needed.
+- Measured from that centre: left -0.55, right +0.37, toes +1.10, heels -0.60. Right and heels are the weaker directions.
+- 98 readings/s; one gap of 184 ms in 15 s.
+- The first "Connect" try showed no device (log: "No device chosen"); the second worked. Possibly the picker opened before the board was awake.
+
+**Numbers for the design (from this recording):** lane step at 0.22 from the centre (60 % of the weakest lean, right), re-arm under 0.10; speed dead zone 0.10, full speed at 0.45 either way. All in `config.js`, adjustable.

@@ -56,9 +56,10 @@ board (Bluetooth) -> Windows -> Chrome/Edge WebHID -> src/input/wii-board.js   (
 All values are measured from the centre and live in `config.js` as `board: { ... }`. **Numbers marked (provisional) are set from the second recording.**
 
 - **On the board:** total over **3 kg** (same as the transmitter setting). Under 3 kg: neutral, no lane changes, adapter inactive. Feet off the board never steers.
-- **Speed (toes / heels):** y past a **dead zone of 0.12 (provisional)** maps smoothly to -1..+1, reaching full at **0.45 (provisional)**. Toes = faster, heels = slower. Smoothed over about 0.1 s so a twitch does not jerk the cart.
-- **Lanes (lean left / right):** x past **0.30 (provisional)** steps **one** lane that way. The next step needs x back inside **0.15** first (so holding a lean never skips two lanes). That matches the keyboard's one-press-one-lane feel.
-- **Direction check:** if the second recording shows left/right mirrored, one setting (`flipX`) fixes it; no code change.
+- **Speed (toes / heels):** y past a **dead zone of 0.10** maps smoothly to -1..+1, reaching full at **0.45**. Toes = faster, heels = slower. Smoothed over about 0.1 s so a twitch does not jerk the cart.
+- **Lanes (lean left / right):** x past **0.22** steps **one** lane that way. The next step needs x back inside **0.10** first (so holding a lean never skips two lanes). That matches the keyboard's one-press-one-lane feel.
+- **Where the numbers come from:** the third recording (Dec 1, 20:38). From the resting centre the Director reached left -0.55, right +0.37, toes +1.10, heels -0.60; 0.22 is 60 % of the weakest lean. Still-sitting noise was 0.03, far below every threshold.
+- **Direction:** confirmed not mirrored by the third recording. `flipX` stays as a setting in case another board or seating differs.
 - **Grab: automatic for board players.** While the board is the active input, anything that reaches the cart in your lane is collected, same timing window as a Space press. Seated players should not need a third movement. Needs one small, flagged change in `ride.js` (`autoGrab`, off unless the board is active); keyboard and touch keep Space/tap. The board's front button also counts as grab.
 - Keyboard and touch keep working alongside the board; `InputManager` already merges them (strongest speed wins; any lane change wins).
 

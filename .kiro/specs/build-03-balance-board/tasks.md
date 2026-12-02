@@ -5,7 +5,7 @@
 - [x] **B1.1** `input-lab.html` + `src/ui/input-lab.js`: live gamepads, axes, buttons, updates/s, and a 10-second JSON sample. *Check:* syntax check passes; page screenshot (no gamepad, headless).
 - [x] **B1.2** **Director, hardware:** ran the transmitter with Input Lab. No gamepad appeared: the transmitter needs a separate Pico receiver. *(Dec 1)*
 - [x] **B1.3** **Gate:** gamepad path failed; WebHID path approved by the Director and passed with `board-lab.html` (first recording, Dec 1, 20:28). B2–B6 design written (DRAFT).
-- [ ] **B1.4** **Director, hardware:** second Board Lab recording, transmitter off, following the prompts. Kiro checks left/right direction and sets the provisional numbers.
+- [x] **B1.4** **Director, hardware:** third Board Lab recording (Dec 1, 20:38), transmitter off, prompts followed. All four directions correct, not mirrored; numbers set in the design.
 
 ## B2–B6 (DRAFT, not approved)
 
