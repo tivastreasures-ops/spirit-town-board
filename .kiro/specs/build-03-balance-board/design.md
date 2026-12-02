@@ -44,6 +44,7 @@ board (Bluetooth) -> Windows -> Chrome/Edge WebHID -> src/input/wii-board.js   (
 - The first time, the browser shows its device list and the player picks the Nintendo device. After that, `navigator.hid.getDevices()` reconnects on page load **with no list**, as long as the board is on.
 - WebHID needs a secure page, so the board works from the **GitHub Pages link**, not from double-clicking `index.html`. The title screen says so if opened from disk.
 - The old jfedor2 transmitter must be closed (it can hold the board). The connect screen says so.
+- **If the board is not in the browser's list**, the connect screen says: remove the board in Windows Bluetooth settings and pair it again (Win + R, `devicepairingwizard`, press the red sync button). The Director had to do this on Dec 1 before the third recording worked.
 
 ## Sit comfortably (B3)
 
