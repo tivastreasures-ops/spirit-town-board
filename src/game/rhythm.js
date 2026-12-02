@@ -35,10 +35,18 @@
   //   opts: { level: 0 | 1 | 2, gentle: boolean, every: n, seed }
   //   gentle = Tutorial: easy notes only, and only every other one (about one note per 1.15 s on the main theme).
   //   every  = keep only every n-th note (Dec 2: Quick Play uses 4, "a quarter of the beats").
+  //   sparseGapSec = if a song's Easy notes are on average farther apart than this, Easy uses the song's
+  //   downbeats (bar lines) instead (music update, Dec 2: the new audio-derived versions can be sparse).
   function buildChart(map, opts) {
     opts = opts || {};
     const level = opts.gentle ? 0 : Math.max(0, Math.min(2, opts.level == null ? 0 : opts.level));
     let picked = map.notes.filter((n) => n[1] <= level).map((n) => n[0]);
+    let source = 'notes';
+    const sparse = opts.sparseGapSec || 2.0;
+    if (level === 0 && map.downbeats && map.downbeats.length > picked.length && map.duration / Math.max(1, picked.length) > sparse) {
+      picked = map.downbeats.slice();
+      source = 'downbeats';
+    }
     const every = opts.every || (opts.gentle ? 2 : 1);
     if (every > 1) picked = picked.filter((_, i) => i % every === 0);
     // Two notes closer than 0.12 s would feel like one press: keep the first.
@@ -55,7 +63,7 @@
       if (p1 && times[i] - p1.t < 0.35 && Math.abs(lane - p1.lane) > 1) lane = p1.lane + (lane > p1.lane ? 1 : -1);
       notes.push({ t: times[i], lane, result: null });
     }
-    return { notes, duration: map.duration, level };
+    return { notes, duration: map.duration, level, source };
   }
 
   // One play of a chart. Times are song seconds (the music's own clock).

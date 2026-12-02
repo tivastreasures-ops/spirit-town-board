@@ -81,6 +81,70 @@ button:disabled { opacity:.55; cursor:wait; }
 .rr-pick label { flex:1; min-width:120px; display:flex; flex-direction:column; gap:4px; font-size:.85rem; text-align:left; }
 .rr-pick select { font:inherit; color:var(--ink); background:#2a3270; border:2px solid var(--edge); border-radius:10px; padding:.45em .5em; min-height:44px; }
 
+/* ---- Dec 2 start flow: title, intro, menu (Director decisions A and F1) ---- */
+#fade { position:fixed; inset:0; background:#05060f; opacity:0; pointer-events:none; z-index:40; transition:opacity .45s ease; }
+#fade.on { opacity:1; pointer-events:auto; }
+
+/* The logo sits in the sky and Start above the cart, so neither covers the cart behind. */
+.screen.title { background:radial-gradient(ellipse at 50% 35%, rgba(20,16,60,.15), rgba(6,6,20,.6)); flex-direction:column;
+  justify-content:flex-start; padding-top:clamp(12px,5vh,60px); }
+.title .logo img { width:min(520px,62vw,62vh * 1.9); }
+.title-stack { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:clamp(10px,3vh,28px); }
+.logo { margin:0; line-height:0; }
+.logo img { width:min(560px,70vw,90vh); height:auto; filter:drop-shadow(0 0 24px rgba(190,160,255,.45)); }
+.wisps { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.wisp { position:absolute; width:clamp(50px,8vw,110px); opacity:0; animation:wisp-drift 14s ease-in-out infinite; }
+.wisp:nth-child(1) { left:8%;  top:62%; animation-delay:0s; }
+.wisp:nth-child(2) { left:78%; top:20%; animation-delay:-3s; animation-duration:17s; transform:scaleX(-1); }
+.wisp:nth-child(3) { left:22%; top:16%; animation-delay:-6s; animation-duration:19s; }
+.wisp:nth-child(4) { left:64%; top:70%; animation-delay:-9s; animation-duration:15s; }
+.wisp:nth-child(5) { left:45%; top:6%;  animation-delay:-2s; animation-duration:21s; }
+.wisp:nth-child(6) { left:88%; top:52%; animation-delay:-12s; animation-duration:16s; }
+@keyframes wisp-drift {
+  0%   { opacity:0;   translate:0 0; }
+  20%  { opacity:.85; }
+  50%  { opacity:.6;  translate:4vw -5vh; }
+  80%  { opacity:.8; }
+  100% { opacity:0;   translate:-2vw -11vh; }
+}
+@media (prefers-reduced-motion: reduce) { .wisp { animation:none; opacity:.6; } }
+
+/* Art buttons: a plate picture with the game's own text. --plate is set by main.js (the blank plate once it
+   arrives in assets/ui/; until then button-start.png, whose baked "Start" is covered by the span's panel). */
+:root { --plate:url("assets/ui/button-plate-original.png"); --plate-hover:var(--plate); --plate-down:var(--plate); }
+.start-plate, .plate { background:var(--plate) center / 100% 100% no-repeat; border:none; border-radius:0; padding:0;
+  aspect-ratio:224 / 75; transition:transform .12s ease, filter .12s ease; }
+.start-plate { width:min(320px,48vw); background-image:url("assets/ui/button-plate-original.png"); }
+.start-plate:hover, .plate:hover { background-color:transparent; background-image:var(--plate-hover); filter:brightness(1.15) drop-shadow(0 0 10px rgba(255,216,121,.6)); transform:scale(1.03); }
+.start-plate:hover { background-image:url("assets/ui/button-plate-original.png"); }
+.start-plate:active, .plate:active { background-image:var(--plate-down); filter:brightness(.92); transform:translateY(2px) scale(.99); }
+.start-plate:active { background-image:url("assets/ui/button-plate-original.png"); }
+.start-plate:disabled { filter:grayscale(.6) brightness(.8); }
+.plate { position:relative; width:min(300px,62vw,38vh * 3); display:block; }
+.plate span { position:absolute; inset:17% 7%; display:flex; align-items:center; justify-content:center; border-radius:6px;
+  background:radial-gradient(ellipse at 50% 40%, #6c3a9e, #4a1f78); color:#fff1c9; font-weight:700;
+  font-size:clamp(.95rem,2.6vh,1.35rem); letter-spacing:.02em; text-shadow:0 1px 2px rgba(0,0,0,.6); }
+body.plate-blank .plate span { background:none; }
+
+.screen.menu { background:#140c2e url("assets/station/station-all-lit.png") center / cover no-repeat; }
+.menu-stack { display:flex; flex-direction:column; align-items:center; gap:clamp(4px,1.4vh,12px);
+  padding:clamp(10px,2vh,20px) clamp(16px,3vw,28px); border-radius:22px; background:rgba(14,10,40,.42); }
+.menu-logo { width:min(260px,40vw,28vh * 1.9); height:auto; margin-bottom:4px; filter:drop-shadow(0 0 14px rgba(190,160,255,.5)); }
+.menu-stack .saved { margin:6px 0 0; }
+
+.screen.intro { background:#05060f; padding:0; }
+.intro video { height:100vh; max-width:100vw; object-fit:contain; display:block; }
+.intro .skip { position:absolute; right:16px; bottom:16px; min-height:40px; z-index:2; }
+
+/* Balance board help (Cat Girl presents) */
+.board-help { max-width:680px; text-align:left; }
+.board-help h2 { text-align:center; }
+.board-help h3 { color:var(--glow); margin:.8em 0 .3em; font-size:1rem; }
+.board-help ol, .board-help ul { margin:.2em 0; padding-left:1.4em; line-height:1.45; font-size:.95rem; }
+.bh-top { display:flex; gap:14px; align-items:center; }
+.bh-cat { width:clamp(90px,18vw,150px); height:auto; flex:none; }
+.board-help .back { display:block; margin:14px auto 0; }
+
 /* Short landscape phones */
 @media (max-height:420px) { .panel { padding:10px 16px; } .sub { margin-bottom:.4em; } .keys, .note { display:none; } }
 

@@ -614,14 +614,28 @@ console.log('--- Build 04: Rhythm Ride ---');
   const R = sandbox(['src/game/beatmaps-data.js', 'src/game/rhythm.js', 'src/input/rhythm-pads.js']).ST;
   const B = R.BEATMAPS;
   // The copied note times match the beat maps exactly (no hand edits).
-  const keys = ['main-theme'].concat(...['the_entertainer', 'maple_leaf_rag', 'frog_legs_rag'].map((s) => ['piano', 'organ', 'swing', 'rock', 'pop', 'electro_swing'].map((v) => s + '/' + v)));
+  // Dec 2 music update: country for the_entertainer and frog_legs_rag, K-pop for maple_leaf_rag (22 versions in all).
+  const third = { the_entertainer: 'country', maple_leaf_rag: 'kpop', frog_legs_rag: 'country' };
+  const keys = ['main-theme'].concat(...['the_entertainer', 'maple_leaf_rag', 'frog_legs_rag'].map((s) => ['piano', 'organ', 'swing', 'rock', 'pop', 'electro_swing', third[s]].map((v) => s + '/' + v)));
   const wrong = keys.filter((k) => {
     if (!B[k]) return true;
     const dir = k === 'main-theme' ? 'assets/music/main-theme/spirit-town-rag-main-theme' : `assets/music/${k.split('/')[0]}/${k.split('/')[0]}_${k.split('/')[1]}`;
     const src = JSON.parse(fs.readFileSync(path.join(ROOT, dir + '_beatmap.json'), 'utf8')).notes;
     return src.length !== B[k].notes.length || src.some((n, i) => Math.abs(n.time - B[k].notes[i][0]) > 0.0006) || !fs.existsSync(path.join(ROOT, B[k].audio));
   });
-  ok(wrong.length === 0, `all 19 songs copied with the same note times as their beat maps, and each audio file exists` + (wrong.length ? ' -> ' + wrong.join(', ') : ''));
+  ok(wrong.length === 0, `all ${keys.length} songs copied with the same note times as their beat maps, and each audio file exists` + (wrong.length ? ' -> ' + wrong.join(', ') : ''));
+  const superseded = Object.values(B).filter((m) => m.audio.indexOf('_superseded') >= 0);
+  ok(superseded.length === 0 && Object.keys(B).length === keys.length, `Dec 2 music: the old pop and rock in _superseded are never loaded; exactly ${keys.length} versions listed`);
+  // Sparse Easy (music update: "if easy feels sparse ... fall back to beats or downbeats").
+  const rockMap = B['the_entertainer/rock'];
+  const rockEasy = R.Rhythm.buildChart(rockMap, { level: 0, seed: 3 });
+  const rockMed = R.Rhythm.buildChart(rockMap, { level: 1, seed: 3 });
+  const rockDown = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/music/the_entertainer/the_entertainer_rock_beatmap.json'), 'utf8')).downbeats;
+  ok(rockEasy.source === 'downbeats' && rockEasy.notes.length === rockDown.length && rockMed.source === 'notes',
+     `sparse Easy (the_entertainer rock, 12 easy notes in 58 s) uses its ${rockDown.length} downbeats; Medium keeps the notes`);
+  const popEasy = R.Rhythm.buildChart(B['the_entertainer/pop'], { level: 0, seed: 3 });
+  ok(popEasy.source === 'notes' && R.Rhythm.buildChart(B['main-theme'], { level: 0, seed: 3 }).source === 'notes',
+     'songs with enough Easy notes (the_entertainer pop, the main theme) keep their own Easy notes');
   const theme = B['main-theme'];
   const easy = R.Rhythm.buildChart(theme, { level: 0, seed: 3 });
   const med = R.Rhythm.buildChart(theme, { level: 1, seed: 3 });

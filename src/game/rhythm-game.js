@@ -27,7 +27,8 @@
       this.stop();
       const map = ST.BEATMAPS && ST.BEATMAPS[song.key];
       if (!map) return false;
-      const chart = ST.Rhythm.buildChart(map, { level: song.level, gentle: song.gentle, every: song.every, seed: hash(song.key) });
+      const chart = ST.Rhythm.buildChart(map, { level: song.level, gentle: song.gentle, every: song.every, seed: hash(song.key),
+        sparseGapSec: this.o.settings && this.o.settings.sparseGapSec });
       const goodSec = this.o.board && this.o.board.isLive && this.o.board.isLive() ? 0.22 : 0.18; // a little kinder on the board
       this.session = new ST.Rhythm.RhythmSession(chart, { goodSec });
       this.song = song;

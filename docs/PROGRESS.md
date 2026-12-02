@@ -433,3 +433,14 @@ Director after playing: "Bob is too much... the hallway needs to move, so the wi
 
 **Verified:** tests tag `hall1`: 167 passed, 0 failed (includes "every loaded path matches a real file", now with the two new pictures). `node --check` clean on the three edited files.
 **Not verified:** not seen in a browser mid-song; the 2.5x zoom may look soft (the pair was upscaled from 1280 x 720, per its README).
+
+## Start flow, menu, balance board help, Dec 2 music (Dec 2, director decisions A, C, F1 and the music update)
+
+- **Title:** the logo, six drifting wisps (still with reduced motion) and the Start plate. Nothing else. The old title buttons moved: touch, debug, GRAB hint and clear saved items to Settings; board connect to the new help screen. The Town placeholder is no longer reachable from the menu (it was a "not built" page; the Town is still a required feature).
+- **First launch:** Start fades into the 20 s tutorial clip (Skip button, Esc), which fades into the menu. Remembered on the device (`spiritTown.introSeen`), so later launches go straight to the menu; the clip stays under How to Play.
+- **Menu:** art buttons (Cart Ride, Rhythm Ride, How to Play, Balance Board, Settings) on `station-all-lit.png`, with the saved totals. Until the blank plates arrive, each button is `button-start.png` with its baked "Start" covered by a purple panel and the game's own text. The game picks up `assets/ui/spirit-town-logo.png`, `ghost-wisp.png`, `button-plate.png`, `button-plate-hover.png` and `button-plate-pressed.png` by itself when they appear. Every Back button and Esc now go to the menu.
+- **Balance board help** (Cat Girl on the board): pairing, connecting, two ways to ride, and what to do if it fails, with the Connect button. Generic "balance board" in the copy; the only brand name is the device name in the pairing list. Cat paw pictures not in yet.
+- **Music update** (`.kiro/steering/music-update-2026-12-02.md`): pulled the new ElevenLabs pop, rock, country and K-pop versions; `tools/build-beatmaps.js` now copies 22 versions (country for The Entertainer and Frog Legs Rag, K-pop for Maple Leaf Rag) and never reads pitch. The Style list only shows versions a song has; the Play button shows the real length. **Sparse Easy:** if a song's Easy notes average more than 2 s apart (`rhythm.sparseGapSec`), Easy uses its downbeats instead. That applies to the_entertainer rock (12 Easy notes in 58 s), frog_legs_rag country (13 in 58 s) and maple_leaf_rag pop (19 in 47 s). Checked that same-size mp3 pairs are different files (different SHA-256; same length at a constant bitrate). Disclosure updated.
+
+**Verified:** headless screenshots of the title, menu and help screen (1920 x 1080, `docs/review/build-02/`). Tests: see the tag below.
+**Not verified:** the intro fade and Skip, hover and pressed looks, the menu on a phone, and the new songs with their beat maps by ear.

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#141a33">
-  <title>Spirit Town - Build 03</title>
+  <title>Spirit Town</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -41,20 +41,48 @@
     <div class="chip hidden" id="hud-board" aria-live="polite"></div>
   </div>
 
-  <!-- Title / start screen -->
-  <section id="screen-title" class="screen">
-    <div class="panel">
-      <p class="eyebrow">2:14 AM &middot; moonlit station</p>
-      <h1>Spirit Town</h1>
-      <p class="sub">Build 03 &middot; Wii Balance Board</p>
-      <button id="btn-start" class="big" type="button">Start Cart Ride</button>
+  <!-- Fade between screens (title -> tutorial -> menu) -->
+  <div id="fade" aria-hidden="true"></div>
+
+  <!-- Title (Director, Dec 2): the logo, drifting wisps and one Start button. Nothing else.
+       The art loader (main.js) swaps in the cleaner assets/ui/ versions when they arrive. -->
+  <section id="screen-title" class="screen title">
+    <div class="wisps" aria-hidden="true">
+      <img class="wisp" alt="" src="assets/track-world/ghost-wisp.png"><img class="wisp" alt="" src="assets/track-world/ghost-wisp.png">
+      <img class="wisp" alt="" src="assets/track-world/ghost-wisp.png"><img class="wisp" alt="" src="assets/track-world/ghost-wisp.png">
+      <img class="wisp" alt="" src="assets/track-world/ghost-wisp.png"><img class="wisp" alt="" src="assets/track-world/ghost-wisp.png">
+    </div>
+    <div class="title-stack">
+      <h1 class="logo"><img id="logo-img" src="assets/ui/logo-original.png" alt="Spirit Town"></h1>
+      <button id="btn-start" class="start-plate" type="button" aria-label="Start"></button>
       <p class="loading" id="loading" aria-live="polite"></p>
-      <p class="saved" id="saved-totals"></p>
-      <p class="saved hidden" id="music-hint">&#9834; Click or tap anywhere to hear the music</p>
-      <div class="row">
-        <button id="btn-town" type="button">Town <small>(placeholder)</small></button>
-        <button id="btn-rhythm" type="button">Rhythm Ride <small>(placeholder)</small></button>
-      </div>
+    </div>
+  </section>
+
+  <!-- First launch only: the 20 s tutorial, then a fade into the menu. Later it lives under How to Play. -->
+  <section id="screen-intro" class="screen intro hidden">
+    <video id="intro-video" src="assets/tutorial/tutorial-20s.mp4" poster="assets/tutorial/still_intro.jpg" playsinline preload="none"></video>
+    <button id="btn-intro-skip" class="chip skip" type="button">Skip &#9654;&#9654;</button>
+  </section>
+
+  <!-- Menu (Director, Dec 2): art buttons over the lit station -->
+  <section id="screen-menu" class="screen menu hidden">
+    <div class="menu-stack">
+      <img class="menu-logo" id="menu-logo" src="assets/ui/logo-original.png" alt="Spirit Town">
+      <button id="btn-cart" class="plate" type="button"><span>Cart Ride</span></button>
+      <button id="btn-rhythm" class="plate" type="button"><span>Rhythm Ride</span></button>
+      <button id="btn-howto" class="plate" type="button"><span>How to Play</span></button>
+      <button id="btn-board-help" class="plate" type="button"><span>Balance Board</span></button>
+      <button id="btn-settings" class="plate" type="button"><span>Settings</span></button>
+      <p class="saved chip" id="saved-totals"></p>
+    </div>
+  </section>
+
+  <!-- Settings (Director, Dec 1): music, collection sounds, and re-centring the Balance Board.
+       Dec 2: the old title-screen switches (touch, debug, GRAB hint, clear) live here now. -->
+  <section id="screen-settings" class="screen hidden">
+    <div class="panel">
+      <h2>Settings</h2>
       <div class="row">
         <button id="btn-touch" type="button">Touch controls: auto</button>
         <button id="btn-debug" type="button">Debug: on</button>
@@ -63,23 +91,7 @@
         <button id="btn-grabhint" type="button">GRAB hint: on</button>
         <button id="btn-clear" type="button">Clear saved items</button>
       </div>
-      <div class="row hidden" id="board-row">
-        <button id="btn-board" type="button">Connect Balance Board</button>
-      </div>
-      <p class="saved hidden board-status" aria-live="polite"></p>
-      <div class="row">
-        <button id="btn-howto" type="button">&#9654; How to Play</button>
-        <button id="btn-settings" type="button">&#9881; Settings</button>
-      </div>
-      <p class="keys">Keys: W/&uarr; faster &middot; S/&darr; slower &middot; A/&larr; and D/&rarr; change lane &middot; Space grab &middot; Enter start &middot; Esc menu &middot; F3 debug</p>
-      <p class="note">Steer into a tunnel's lane to ride through the cave, or stay out for the moonlit waterfall route. No Balance Board needed; if you have one, connect it above (Chrome or Edge on a computer). &middot; <a href="board-lab.html">Board Lab (board test)</a></p>
-    </div>
-  </section>
 
-  <!-- Settings (Director, Dec 1): music, collection sounds, and re-centring the Balance Board -->
-  <section id="screen-settings" class="screen hidden">
-    <div class="panel">
-      <h2>Settings</h2>
       <div class="row hidden" id="music-row">
         <button id="btn-music" type="button">Music: on</button>
       </div>
@@ -94,7 +106,51 @@
       </div>
       <p class="saved hidden board-status" aria-live="polite"></p>
       <p class="note hidden" id="recentre-note">Re-centre any time, even mid-ride: press C, or the Re-centre button at the top of the ride. Sit comfortably for 3 seconds.</p>
-      <button class="back" type="button">&#9664; Back to title</button>
+      <p class="note">F3 shows the input readout. <a href="board-lab.html">Board Lab</a> tests a balance board on its own (close the game first).</p>
+      <button class="back" type="button">&#9664; Back to menu</button>
+    </div>
+  </section>
+
+  <!-- Balance board help (Director, Dec 2, item C): Cat Girl presents. Generic "balance board" in the copy;
+       the only brand name is the device name the player sees in the pairing list. Keys and touch stay the default. -->
+  <section id="screen-board" class="screen hidden">
+    <div class="panel board-help">
+      <h2>Ride with a balance board</h2>
+      <div class="bh-top">
+        <img class="bh-cat" src="assets/characters/cat-girl/cat-girl-on-board.png" alt="Cat Girl sitting on a balance board" onerror="this.remove()">
+        <p>Keys and touch always work. A balance board is an extra way to ride, and it's still being tried out.</p>
+      </div>
+      <h3>1. Pair it (once)</h3>
+      <ol>
+        <li>On Windows, open <b>Settings &rarr; Bluetooth &rarr; Add device</b>.</li>
+        <li>Open the battery cover under the board and press the small red <b>SYNC</b> button.</li>
+        <li>Choose <b>Nintendo RVL-CNT-01</b>. If it asks for a PIN, leave it blank and continue.</li>
+      </ol>
+      <h3>2. Connect it here</h3>
+      <ol start="4">
+        <li>Use <b>Chrome or Edge on a computer</b>. Phones, Firefox and Safari can't connect.</li>
+        <li>Close anything else using the board, such as Board Lab.</li>
+        <li>Press <b>Connect balance board</b> and pick <b>Nintendo RVL-CNT-01</b> from the list.</li>
+        <li>Sit still for 3 seconds while it learns your resting spot. <b>Board ready</b> means it's connected.</li>
+      </ol>
+      <div class="row hidden" id="board-row">
+        <button id="btn-board" type="button">Connect balance board</button>
+      </div>
+      <p class="saved hidden board-status" aria-live="polite"></p>
+      <p class="note hidden" id="board-unsupported">This browser can't connect a balance board. Use Chrome or Edge on a computer.</p>
+      <h3>3. Two ways to ride</h3>
+      <ul>
+        <li><b>Sitting on the board:</b> lean left or right to change lane. Lean forward to speed up, back to slow down.</li>
+        <li><b>Feet on the board, sitting in a chair:</b> press with your toes to speed up, your heels to slow down, and shift your weight left or right to change lane.</li>
+        <li>Lanterns, keys and gems in your lane are grabbed for you.</li>
+        <li><b>Rhythm Ride:</b> press a corner: left toes, left heel, right heel, right toes.</li>
+      </ul>
+      <h3>If it doesn't work</h3>
+      <ul>
+        <li>The list is empty: the board isn't paired. Do steps 1 to 3 again.</li>
+        <li>The cart steers on its own: press <b>C</b> or <b>Re-centre</b> and sit still for 3 seconds.</li>
+      </ul>
+      <button class="back" type="button">&#9664; Back to menu</button>
     </div>
   </section>
 
@@ -107,19 +163,8 @@
       <p class="note" id="howto-missing" hidden>The tutorial video could not load. Keys: W/S speed, A/D lanes, Space grab.</p>
       <div class="row">
         <button id="btn-howto-ride" type="button" class="big">Start Cart Ride</button>
-        <button class="back" type="button">&#9664; Back to title</button>
+        <button class="back" type="button">&#9664; Back to menu</button>
       </div>
-    </div>
-  </section>
-
-  <!-- Placeholder: Town -->
-  <section id="screen-town" class="screen hidden">
-    <div class="panel">
-      <p class="eyebrow">PLACEHOLDER &middot; not built in Build 01</p>
-      <h2>Spirit Town (the Town)</h2>
-      <p>Planned for Build 05: arrival square, Ghost Girl, noticeboard, a few residents.</p>
-      <p class="rule"><b>House access rule:</b> the player's house is enterable <b>immediately on arrival</b>, with persistent inventory. The chapter ending is a <b>return</b> home, never its first unlock.</p>
-      <button class="back" type="button">&#9664; Back to title</button>
     </div>
   </section>
 
@@ -128,7 +173,7 @@
     <div class="panel">
       <p class="eyebrow">the haunted hallway</p>
       <h2>Rhythm Ride</h2>
-      <p class="sub">Step on the glowing floorboards as the gems reach you. Nothing is lost if you miss.</p>
+      <p class="sub">Press each glowing floorboard as it reaches the line. Nothing is lost if you miss.</p>
       <div class="row">
         <button id="btn-rr-tutorial" type="button">Tutorial <small>(gentle, 1 min)</small></button>
         <button id="btn-rr-quick" type="button">Quick Play <small>(1 min)</small></button>
@@ -142,15 +187,16 @@
         <label>Style <select id="rr-style">
           <option value="piano">Piano</option><option value="organ">Organ</option><option value="swing">Swing</option>
           <option value="rock">Rock</option><option value="pop">Pop</option><option value="electro_swing">Electro swing</option>
+          <option value="country">Country</option><option value="kpop">K-pop</option>
         </select></label>
         <label>Level <select id="rr-level">
           <option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option>
         </select></label>
       </div>
-      <button id="btn-rr-song" type="button" class="big">Play this song <small>(about 4 min)</small></button>
+      <button id="btn-rr-song" type="button" class="big">Play this song <small id="rr-length"></small></button>
       <p class="loading" id="rr-loading" aria-live="polite"></p>
       <p class="keys">Keys: D F J K or the arrow keys &middot; Touch: tap the floorboard &middot; Balance Board: press a corner (left toes, left heel, right heel, right toes) &middot; Esc to stop</p>
-      <button class="back" type="button">&#9664; Back to title</button>
+      <button class="back" type="button">&#9664; Back to menu</button>
     </div>
   </section>
 
@@ -163,7 +209,7 @@
         <button id="btn-rr-again" type="button">Play again</button>
         <button id="btn-rr-menu" type="button">More songs</button>
       </div>
-      <button class="back" type="button">&#9664; Back to title</button>
+      <button class="back" type="button">&#9664; Back to menu</button>
     </div>
   </section>
 

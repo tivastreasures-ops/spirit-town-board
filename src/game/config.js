@@ -66,6 +66,10 @@
       offsetSec: 0,       // shift every note later (+) or earlier (-) if presses feel early or late on a device
       cornerOn: 0.25,     // board: lean this far from rest toward a corner to press that floorboard
       cornerOff: 0.12,    // board: come back inside this before the next corner press
+      // Music update, Dec 2: if a song's Easy notes are on average farther apart than this (seconds), Easy uses
+      // the song's downbeats instead. Catches the_entertainer rock (4.9 s), frog_legs_rag country (4.5 s) and
+      // maple_leaf_rag pop (2.5 s); every other song keeps its own Easy notes.
+      sparseGapSec: 2.0,
     },
 
     seed: 1,                // same seed = same tunnel lanes and scenery

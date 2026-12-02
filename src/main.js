@@ -6,14 +6,15 @@
  *   ?placeholder=1   Build 01 look (no art loaded)
  *   ?touch=1         show touch buttons on a desktop
  *   ?review=open|arch|cave|alt|exit|pickups   jump straight to one moment, for review screenshots
+ *   ?screen=menu|board|settings|...           open one screen directly, for review screenshots
  */
 (function (ST) {
   'use strict';
 
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const screens = { title: $('screen-title'), town: $('screen-town'), rhythm: $('screen-rhythm'), settings: $('screen-settings'), howto: $('screen-howto'),
-    rhythmDone: $('screen-rhythm-done') };
+  const screens = { title: $('screen-title'), intro: $('screen-intro'), menu: $('screen-menu'), board: $('screen-board'),
+    rhythm: $('screen-rhythm'), settings: $('screen-settings'), howto: $('screen-howto'), rhythmDone: $('screen-rhythm-done') };
   const hud = $('hud');
   const touchUi = $('touch');
   const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
@@ -41,7 +42,7 @@
   const ride = new ST.Ride();
   const idleInput = ST.neutralInput();
 
-  let mode = 'title';     // 'title' | 'ride' | 'town' | 'rhythm'
+  let mode = 'title';     // a screen name above, or 'ride' / 'rhythmPlay'
   let touchPref = 'auto'; // 'auto' | 'on' | 'off'
   if (params.get('touch') === '1') touchPref = 'on';
 
@@ -57,9 +58,21 @@
   });
   updateHintLabel();
 
-  // ---- Art loading (R7): core art before Start, the rest in the background ----
+  // ---- Cleaner title and menu art (Director, Dec 2): use the assets/ui/ versions as soon as they exist ----
+  // Each picture is tried quietly; if it is missing the current one stays. Names as the Director listed them.
+  function tryArt(src, ok) { const im = new Image(); im.onload = () => ok(src); im.src = src; }
+  tryArt('assets/ui/spirit-town-logo.png', (s) => { $('logo-img').src = s; $('menu-logo').src = s; });
+  tryArt('assets/ui/ghost-wisp.png', (s) => document.querySelectorAll('.wisp').forEach((w) => { w.src = s; }));
+  const rootStyle = document.documentElement.style;
+  tryArt('assets/ui/button-plate.png', (s) => { rootStyle.setProperty('--plate', `url("${s}")`); document.body.classList.add('plate-blank'); });
+  tryArt('assets/ui/button-plate-hover.png', (s) => rootStyle.setProperty('--plate-hover', `url("${s}")`));
+  tryArt('assets/ui/button-plate-pressed.png', (s) => rootStyle.setProperty('--plate-down', `url("${s}")`));
+
+  // ---- Art loading (R7): core art before the cart ride, the rest in the background ----
+  // Dec 2: the title's Start works straight away (it leads to the tutorial or the menu); the menu's
+  // Cart Ride button waits for the core art instead.
   let startReady = !artMode;
-  const startBtn = $('btn-start');
+  const startBtn = $('btn-cart');
   const loading = $('loading');
   function setStartReady(note) {
     if (startReady) return;
@@ -111,12 +124,8 @@
   });
   showSavedTotals();
 
-  // Browsers block sound until the first click, tap or key press: start the title music then.
-  // A small note on the title screen says so, and disappears after that first click.
-  const musicHint = $('music-hint');
-  if (ST.Audio.hasMusic() && ST.Audio.musicOn && !review) musicHint.classList.remove('hidden');
+  // Browsers block sound until the first click, tap or key press: start the music then (Start is a click).
   const firstGesture = () => {
-    musicHint.classList.add('hidden');
     ST.Audio.unlock();
     window.removeEventListener('pointerdown', firstGesture);
     window.removeEventListener('keydown', firstGesture);
@@ -147,10 +156,11 @@
   const hudBoard = $('hud-board');
   let hudBoardUntil = 0;
   function updateBoardUi() {
+    $('board-unsupported').classList.toggle('hidden', board.supported);
     if (!board.supported) return;
     const connected = board.status === 'ready' || board.status === 'centring';
     $('board-row').classList.remove('hidden');
-    $('btn-board').textContent = connected ? 'Reconnect board' : 'Connect Balance Board';
+    $('btn-board').textContent = connected ? 'Reconnect board' : 'Connect balance board';
     $('btn-board').disabled = board.status === 'connecting';
     // Re-centre: in Settings and as a button in the ride, whenever a board is connected.
     $('settings-board-row').classList.toggle('hidden', !connected);
@@ -197,6 +207,7 @@
     ST.Audio.musicFor(review ? 'review' : next); // main theme on title and settings, and in the ride if that switch is on
     for (const k in screens) screens[k].classList.toggle('hidden', k !== next);
     if (next !== 'howto') $('howto-video').pause(); // leaving How to Play (button, Esc or Start) stops the clip
+    if (next !== 'intro') $('intro-video').pause();
     if (next !== 'rhythmPlay' && rhythmGame.playing) rhythmGame.stop(); // leaving a song stops its music
     hud.classList.toggle('hidden', next !== 'ride');
     document.body.classList.toggle('riding', next === 'ride'); // drives the portrait "turn sideways" prompt
@@ -251,8 +262,41 @@
     if (params.get('debug') !== '1') debug.setVisible(false);
   }
 
+  // ---- Start flow (Director, Dec 2): title -> 20 s tutorial (first launch only) -> menu, with fades ----
+  const fade = $('fade');
+  let fading = false;
+  // Fade to black, switch screens, fade back in. `then` runs once the new screen is showing.
+  function fadeTo(next, then) {
+    if (fading) return;
+    if (reducedMotion) { show(next); if (then) then(); return; }
+    fading = true;
+    fade.classList.add('on');
+    setTimeout(() => {
+      show(next);
+      if (then) then();
+      fade.classList.remove('on');
+      fading = false;
+    }, 460);
+  }
+  const INTRO_KEY = 'spiritTown.introSeen';
+  function introSeen() { try { return localStorage.getItem(INTRO_KEY) === 'yes'; } catch (_) { return false; } }
+  const introVideo = $('intro-video');
+  function endIntro() { if (mode === 'intro') fadeTo('menu'); }
+  introVideo.addEventListener('ended', endIntro);
+  introVideo.addEventListener('error', endIntro); // no clip: straight on to the menu
+  $('btn-intro-skip').addEventListener('click', endIntro);
+  function pressStart() {
+    ST.Audio.unlock();
+    new Image().src = 'assets/station/station-all-lit.png'; // the menu background, fetched while the tutorial plays
+    if (introSeen()) { fadeTo('menu'); return; }
+    try { localStorage.setItem(INTRO_KEY, 'yes'); } catch (_) { /* storage blocked: it may show again next visit */ }
+    fadeTo('intro', () => {
+      try { introVideo.currentTime = 0; const p = introVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (_) { endIntro(); }
+    });
+  }
+  $('btn-start').addEventListener('click', pressStart);
   startBtn.addEventListener('click', startRide);
-  $('btn-town').addEventListener('click', () => show('town'));
+  $('btn-board-help').addEventListener('click', () => show('board'));
   // ---- Rhythm Ride (Build 04) ----
   const pads = new ST.RhythmPads({ target: $('game'), board, settings: ST.CONFIG.rhythm });
   const rhythmGame = new ST.RhythmGame({
@@ -278,6 +322,19 @@
     show('rhythmPlay');
   }
   const pickText = (id) => { const s = $(id); return s.options[s.selectedIndex].text; };
+  // Styles a song really has (music update, Dec 2: country for two songs, K-pop for Maple Leaf Rag), and the
+  // chosen version's length on the Play button (the new pop, rock, country and K-pop are about a minute).
+  function refreshSongPick() {
+    const song = $('rr-song').value, style = $('rr-style');
+    for (const o of style.options) o.hidden = !(ST.BEATMAPS && ST.BEATMAPS[song + '/' + o.value]);
+    if (style.selectedOptions[0] && style.selectedOptions[0].hidden) style.value = 'piano';
+    const map = ST.BEATMAPS && ST.BEATMAPS[song + '/' + style.value];
+    const sec = map ? Math.round(map.duration) : 0;
+    $('rr-length').textContent = !sec ? '' : sec < 90 ? `(${sec} s)` : `(about ${Math.round(sec / 60)} min)`;
+  }
+  $('rr-song').addEventListener('change', refreshSongPick);
+  $('rr-style').addEventListener('change', refreshSongPick);
+  refreshSongPick();
   const level = () => Number($('rr-level').value) || 0;
   // Director, Dec 1: the main theme plays in the Tutorial and Quick Play (one minute each).
   $('btn-rr-tutorial').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Tutorial: Spirit Town Rag', gentle: true }));
@@ -309,8 +366,8 @@
   });
   $('btn-howto-ride').addEventListener('click', () => { howtoVideo.pause(); startRide(); });
 
-  document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => show('title')));
-  $('btn-menu').addEventListener('click', () => show('title'));
+  document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => show('menu')));
+  $('btn-menu').addEventListener('click', () => show('menu'));
 
   function updateTouchLabel() { $('btn-touch').textContent = 'Touch controls: ' + touchPref; }
   $('btn-touch').addEventListener('click', () => {
@@ -328,8 +385,9 @@
   window.addEventListener('keydown', (e) => {
     if (e.code === 'F3') { e.preventDefault(); toggleDebug(); }
     else if (e.code === 'Escape' && mode === 'rhythmPlay') show('rhythm'); // stop the song, back to the song list
-    else if (e.code === 'Escape' && mode !== 'title') show('title');
-    else if (e.code === 'Enter' && mode === 'title') { e.preventDefault(); startRide(); }
+    else if (e.code === 'Escape' && mode === 'intro') endIntro();
+    else if (e.code === 'Escape' && mode !== 'title' && mode !== 'menu') show('menu');
+    else if (e.code === 'Enter' && mode === 'title') { e.preventDefault(); pressStart(); }
     else if (e.code === 'KeyC' && !e.repeat) board.recentre(); // re-centre the board any time (does nothing without one)
   });
 
@@ -394,7 +452,9 @@
     requestAnimationFrame(frame);
   }
 
-  show('title');
+  // ?screen=menu (or board, settings, ...) opens that screen directly, for review screenshots.
+  const firstScreen = params.get('screen');
+  show(firstScreen && screens[firstScreen] ? firstScreen : 'title');
   requestAnimationFrame(frame);
 
   ST.debugApi = { input, ride, renderer }; // for manual checks in the browser console

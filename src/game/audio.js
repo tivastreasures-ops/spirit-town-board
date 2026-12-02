@@ -88,11 +88,12 @@
       try { localStorage.setItem('spiritTown.music', on ? 'on' : 'off'); } catch (_) { /* this visit only */ }
       syncMusic();
     },
-    // Called by main.js when the screen changes: music on the title and settings screens, and during the ride
+    // Called by main.js when the screen changes: music on the title, menu and settings screens, and during the ride
     // while "Music during the ride" is on. Off elsewhere (Town and Rhythm placeholders, review screenshots).
     musicFor(screen) {
       currentScreen = screen;
-      wanted = screen === 'title' || screen === 'settings' || (screen === 'ride' && rideMusicOn);
+      // Dec 2: also the menu and the balance board help. Not the tutorial clips (they have their own sound).
+      wanted = ['title', 'menu', 'settings', 'board'].indexOf(screen) >= 0 || (screen === 'ride' && rideMusicOn);
       syncMusic();
     },
     get rideMusicOn() { return rideMusicOn; },
