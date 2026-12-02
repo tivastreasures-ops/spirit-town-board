@@ -265,3 +265,11 @@ The Director approved the requirements on Nov 28 ("use the art in the temp folde
   - For seated Balance Board play, Quick Play may need a gentler option, for example only the first beat of each bar (52 notes, about 1.15 s apart).
   - That would be the game **choosing which notes to use**, not editing the beat map (the music steering note forbids hand edits).
   - Director to decide when the Rhythm Ride is designed.
+
+## Landscape on phones (Director, Dec 1)
+
+- The Director asked for the game to turn sideways by itself on her phone. It already plays well in landscape when the phone is turned by hand.
+- **Added:** tapping Start Cart Ride on a touch device asks the browser for fullscreen and a landscape lock (`goLandscape()` in `src/main.js`). **Android Chrome** supports this. **iPhone Safari does not** allow an orientation lock on the web.
+- **Fallback:** while riding with the phone held upright, a "Turn your phone sideways to ride" screen covers the game (`#rotate`, CSS only). It never shows on the title screen, so Start can still be tapped.
+- Fullscreen stays on after the ride until the player leaves it or the browser does. The rhythm of the ride is unchanged.
+

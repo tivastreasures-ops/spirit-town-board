@@ -146,6 +146,7 @@
     ST.Audio.musicFor(review ? 'review' : next); // main theme on the title screen only (Director, Dec 1)
     for (const k in screens) screens[k].classList.toggle('hidden', k !== next);
     hud.classList.toggle('hidden', next !== 'ride');
+    document.body.classList.toggle('riding', next === 'ride'); // drives the portrait "turn sideways" prompt
     touchUi.classList.toggle('hidden', !touchVisible());
     if (next === 'ride') {
       // Plain ASCII separators so the hint never renders garbled.
@@ -154,8 +155,25 @@
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // Space must not re-click a button
   }
 
+  // ---- Landscape on phones ----
+  // Browsers only allow a screen-orientation lock while fullscreen, and only after a tap or key press,
+  // so it is asked for here, on Start. Android Chrome honours it. iPhone Safari does not (no orientation
+  // lock on the web), so the CSS "turn your phone sideways" prompt covers that case. Failure is silent.
+  function goLandscape() {
+    if (!isTouchDevice || review) return;
+    try {
+      const el = document.documentElement;
+      const fs = !document.fullscreenElement && el.requestFullscreen
+        ? el.requestFullscreen({ navigationUI: 'hide' }) : Promise.resolve();
+      Promise.resolve(fs)
+        .then(() => (screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : null))
+        .catch(() => {});
+    } catch (e) { /* not supported: the rotate prompt covers it */ }
+  }
+
   function startRide() {
     if (!startReady) return;
+    goLandscape();
     ST.Audio.unlock();
     ride.reset();
     input.resetLane(1); // every ride starts in the middle lane

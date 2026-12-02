@@ -74,3 +74,10 @@ button:disabled { opacity:.55; cursor:wait; }
 
 /* Short landscape phones */
 @media (max-height:420px) { .panel { padding:10px 16px; } .sub { margin-bottom:.4em; } .keys, .note { display:none; } }
+
+/* Phone held upright during a ride: ask for landscape (the game also requests a landscape lock on Start). */
+#rotate { display:none; position:fixed; inset:0; z-index:30; align-items:center; justify-content:center; text-align:center;
+  background:rgba(11,15,34,.94); color:var(--ink); font-size:1.15rem; padding:24px; }
+#rotate .turn-icon { font-size:3.2rem; display:inline-block; animation:turn 2.4s ease-in-out infinite; }
+@keyframes turn { 0%,25% { transform:rotate(0); } 60%,100% { transform:rotate(-90deg); } }
+@media (pointer:coarse) and (orientation:portrait) { body.riding #rotate { display:flex; } }
