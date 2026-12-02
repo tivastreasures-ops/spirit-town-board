@@ -1,4 +1,4 @@
-# Rhythm Ride floor tiles (optional, not decided)
+# Rhythm Ride art (optional, not decided)
 
 Answers items 6 of docs/ART_REQUEST_CHATGPT.md. Top-down wooden floorboards, 512 x 512, transparent PNG, four colours each in two states:
 
@@ -7,6 +7,10 @@ Answers items 6 of docs/ART_REQUEST_CHATGPT.md. Top-down wooden floorboards, 512
 
 Colours: amber, teal, pink, violet.
 
-How they were made: ChatGPT drew the first set (purple wood with coloured glow only). The lit tiles were then recoloured so the wood itself carries the colour (ElevenLabs image edit, then trimmed to 512 x 512). Violet was hue-shifted slightly from blue toward violet. The dim tiles are the lit tile darkened to about half brightness, so each pair matches exactly.
+Credits: the tiles were made by ChatGPT, recoloured in ElevenLabs, and rotated by the Director. (Claude trimmed them to 512 x 512, made the dim versions by darkening the lit ones, and hue-shifted violet from blue toward violet.) The tile files in `tiles/` may be replaced by the Director's rotated versions, with the planks running lengthwise like the hallway floor.
 
 Known quirks: plank counts and joints differ a little between colours (amber 8, teal 7, pink 6, violet 7 with staggered joints). The dim pink looks dusty. The haunted hallway (item 7) is not in yet.
+
+## hallway.png (item 7)
+
+Made by ChatGPT, scaled up by Claude from 1672 x 941 to 2400 x 1350 (16:9, opaque). Straight-on, symmetrical, moonlit window centred at the far end, centre of the floor plain for the tiles. Floor planks run lengthwise towards the window. The walls are bright and busy; consider darkening the edges slightly so the cart and gems stay readable. Still optional until the Rhythm Ride idea is decided.
