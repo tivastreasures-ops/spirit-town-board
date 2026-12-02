@@ -33,7 +33,7 @@ To get the rich look of those scenes, the game needs wide, separate **layers**: 
 
 ---
 
-## Optional, only if the haunted-house Rhythm Ride idea goes ahead (not decided)
+## Rhythm Ride art (DECIDED Dec 2, 2026: the Director wants it; items 6 and 7 are delivered in assets/rhythm-ride/)
 
 > **6. Four floorboard tiles (each 512 × 512, transparent PNG, top-down view):** cozy old wooden floorboards, one each in soft **teal, amber, pink and violet** glow. Please make **two versions of each**: dim, and brightly lit, as if stepped on.
 >

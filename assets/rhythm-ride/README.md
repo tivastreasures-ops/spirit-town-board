@@ -1,6 +1,6 @@
-# Rhythm Ride art (optional, not decided)
+# Rhythm Ride art (DECIDED: the Director wants the Rhythm Ride)
 
-Answers items 6 of docs/ART_REQUEST_CHATGPT.md. Top-down wooden floorboards, 512 x 512, transparent PNG, four colours each in two states:
+Answers item 6 of docs/ART_REQUEST_CHATGPT.md. The Director has decided the Rhythm Ride is going ahead (Dec 2, 2026); these are finished art for it, not optional extras. Top-down wooden floorboards, 512 x 512, transparent PNG, four colours each in two states:
 
 - `tiles/tile-<colour>-dim.png`: resting lane
 - `tiles/tile-<colour>-lit.png`: stepped on
@@ -13,4 +13,4 @@ Known quirks: plank counts and joints differ a little between colours (amber 8, 
 
 ## hallway.png (item 7)
 
-Made by ChatGPT, scaled up by Claude from 1672 x 941 to 2400 x 1350 (16:9, opaque). Straight-on, symmetrical, moonlit window centred at the far end, centre of the floor plain for the tiles. Floor planks run lengthwise towards the window. The walls are bright and busy; consider darkening the edges slightly so the cart and gems stay readable. Still optional until the Rhythm Ride idea is decided.
+Made by ChatGPT, scaled up by Claude from 1672 x 941 to 2400 x 1350 (16:9, opaque). Straight-on, symmetrical, moonlit window centred at the far end, centre of the floor plain for the tiles. Floor planks run lengthwise towards the window. The walls are bright and busy; consider darkening the edges slightly so the cart and gems stay readable.
