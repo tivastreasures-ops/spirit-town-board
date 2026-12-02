@@ -1,5 +1,7 @@
 # Build 03 — Wii Balance Board: Requirements (draft)
 
+**Update, Dec 1:** the gamepad path (B1.3) failed and the Director approved the WebHID path instead, which passed in `board-lab.html`. "Gamepad" in B2 below now reads "WebHID"; the adapter is `src/input/board.js`. The B2–B6 design is in `design.md` (DRAFT, awaiting the Director).
+
 **Status:** DRAFT, Nov 30, 2026.
 - **B1 (Input Lab):** approved by Kiro under the Director's standing instruction. The Director chose option **c** (submission prep first, then the board test).
 - **B2–B6:** awaiting the B1 gate and Director approval.

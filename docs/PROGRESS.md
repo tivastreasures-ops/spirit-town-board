@@ -309,7 +309,7 @@ Later the same evening: the phone-size screenshots (800x360) finished and were c
 
 ## First recorded Balance Board session (Director, Dec 1, 20:28 PT)
 
-The Director ran Board Lab from the GitHub Pages link on Janky (Chrome/Edge, secure context), with the transmitter closed. The recording is `docs/board-tests/2026-12-01-board-test.json` (kept on Janky, **not committed**: it holds the Director's weight readings; Director to decide). Summary by `tests/board-summary.js`.
+The Director ran Board Lab from the GitHub Pages link on Janky (Chrome/Edge, secure context), with the transmitter closed. The recording is `docs/board-tests/2026-12-01-board-test.json` (public in the repo: the Director agreed, Dec 1). The Director later explained the unclear left/right: the old transmitter was still running and she did not follow the prompts. A second recording is pending. The B2–B6 design is drafted in `.kiro/specs/build-03-balance-board/design.md` (Director said yes to writing it; the design itself awaits approval). Summary by `tests/board-summary.js`.
 
 **Verified, from the recording:**
 - The browser talks to the board **directly over WebHID**: no transmitter, receiver or driver. Windows offered it as "Nintendo RVL-CNT-01" (vendor 0x057e, product 0x0306).
