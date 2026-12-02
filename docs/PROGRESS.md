@@ -305,4 +305,20 @@ Later the same evening: the phone-size screenshots (800x360) finished and were c
   - Message layouts follow the public WiiBrew documentation of the Wii Remote and Balance Board.
 
 **Verified:** tests tag `bl1` (Dec 1 20:21): 110 passed, 0 failed (9 new checks of the message and kilogram helpers, using made-up numbers). `node --check` on both new scripts: no errors.
-**Not verified:** **nothing has run against the real board yet.** Unknowns: whether Windows offers the board to the browser at all, whether it accepts the board's messages, and which edge of the board is "top". No claim of board support until the Director's recorded test.
+**Not verified (at the time):** nothing had run against the real board yet.
+
+## First recorded Balance Board session (Director, Dec 1, 20:28 PT)
+
+The Director ran Board Lab from the GitHub Pages link on Janky (Chrome/Edge, secure context), with the transmitter closed. The recording is `docs/board-tests/2026-12-01-board-test.json` (kept on Janky, **not committed**: it holds the Director's weight readings; Director to decide). Summary by `tests/board-summary.js`.
+
+**Verified, from the recording:**
+- The browser talks to the board **directly over WebHID**: no transmitter, receiver or driver. Windows offered it as "Nintendo RVL-CNT-01" (vendor 0x057e, product 0x0306).
+- Every start-up step worked: sensors started, sensor id `00 00 a4 20 04 02` (balance board), factory calibration read.
+- **99 readings per second** for 15 s (1484 readings); largest gap 48 ms.
+- Seated weight on the board: 13 to 21 kg, well above the 3 kg "in use" threshold.
+- **Toes / heels is clear:** toes y = +0.78 on average, heels y = -0.68.
+
+**Not yet clear:**
+- **Left / right:** "lean left" gave x = +0.46 (the page calls + "right"), and "lean right" averaged +0.10 with a wide spread. Either the left-right direction is mirrored, or the leans were late or small. Needs a short second test.
+- **Resting position is not centred:** sitting still, y = -0.54 (more weight on the heels) and x wandered (spread 0.21). The game will need a "sit comfortably" calibration at the start, and a dead zone.
+- Not yet used by the game: no board adapter exists yet (Build 03, B2-B6 still unapproved).
