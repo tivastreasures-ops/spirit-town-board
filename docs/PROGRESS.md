@@ -422,3 +422,14 @@ Director: "It doesn't feel like someone walking, but it was fun! Maybe the tiles
 
 **Verified:** tests tag `walk1`: 167 passed, 0 failed. Headless screenshot shows the hallway and dimmed lanes behind the results card.
 **Not verified:** the moving planks, bob and sway have not been seen mid-song (the screenshot reached the results screen) or played by a person.
+
+## Rhythm Ride: walk down the long hallway to the window (Dec 2, director decision E)
+
+Director after playing: "Bob is too much... the hallway needs to move, so the window at the end is small and the end of the game is a close up of the window." Claude supplied `assets/rhythm-ride/hallway-long.png` and `window-closeup.png`. Changes in `rhythm-render.js` (drawing only):
+- **Step bob removed.** A tiny side sway remains (about a sixth of before; none with reduced motion).
+- **The long hallway grows toward you over the song**, zooming around the far window, slowly at first and faster near the end, like walking down a hall (1x to 2.5x by the last floorboard).
+- **After the last floorboard the window close-up fades in** and settles, so the song ends looking out at the moon and the town. The results screen sits over the close-up; the song list sits over the start of the long hallway.
+- The first `hallway.png` stays as the fallback if the long one is missing.
+
+**Verified:** tests tag `hall1`: 167 passed, 0 failed (includes "every loaded path matches a real file", now with the two new pictures). `node --check` clean on the three edited files.
+**Not verified:** not seen in a browser mid-song; the 2.5x zoom may look soft (the pair was upscaled from 1280 x 720, per its README).

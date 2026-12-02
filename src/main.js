@@ -364,7 +364,7 @@
       return;
     }
     if (mode === 'rhythm' || mode === 'rhythmDone') {
-      rhythmGame.view.drawIdle(); // the hallway behind the song list and the results
+      rhythmGame.view.drawIdle(mode === 'rhythmDone'); // the long hallway behind the song list; the window behind the results
       requestAnimationFrame(frame);
       return;
     }

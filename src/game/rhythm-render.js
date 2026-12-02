@@ -22,22 +22,32 @@
 
     img(k) { return this.assets ? this.assets.get(k) : null; }
 
+    // The hallway picture: the Dec 2 long hallway (window tiny and far), or the first hallway if it is missing.
+    // ay is how far down the picture the floor meets the window wall (measured by eye from each picture).
+    _hall() {
+      const long = this.img('rrHallwayLong');
+      if (long) return { img: long, ay: 0.566 };
+      const old = this.img('rrHallway');
+      return old ? { img: old, ay: 0.563 } : null;
+    }
+
     // Screen geometry for this frame: vanishing point (the window) and the floor band's bottom edges.
-    // walk = { zoom, bobY, swayX }: the walking feel (Director, Dec 2: "it doesn't feel like someone walking").
-    // The hallway slowly grows (walking toward the window), and the view dips and sways a little on each step.
+    // walk = { zoom, swayX }: walking toward the window (Director, Dec 2: the hallway moves, the window starts
+    // small, and the song ends on a close-up of the window). The zoom is around the window, so the far end stays
+    // put and the walls slide outward past you.
     _layout(walk) {
-      walk = walk || { zoom: 1, bobY: 0, swayX: 0 };
+      walk = walk || { zoom: 1, swayX: 0 };
       const { w, h } = this.r;
-      const bg = this.img('rrHallway');
-      let vx = w / 2 + walk.swayX, vy = h * 0.5 + walk.bobY, cover = null;
-      if (bg) {
-        const s = Math.max(w / bg.naturalWidth, h / bg.naturalHeight) * walk.zoom;
-        // Zoom around the window, so the far end stays put and the walls slide outward as you walk.
-        const ax = bg.naturalWidth * 0.5, ay = bg.naturalHeight * 0.563;
+      const hall = this._hall();
+      let vx = w / 2 + walk.swayX, vy = h * 0.5, cover = null;
+      if (hall) {
+        const bg = hall.img;
         const base = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+        const s = base * walk.zoom;
+        const ax = bg.naturalWidth * 0.5, ay = bg.naturalHeight * hall.ay;
         const cx = (w - bg.naturalWidth * base) / 2 + ax * base, cy = (h - bg.naturalHeight * base) / 2 + ay * base;
-        const dx = cx - ax * s + walk.swayX, dy = cy - ay * s + walk.bobY;
-        cover = { s, dx, dy };
+        const dx = cx - ax * s + walk.swayX, dy = cy - ay * s;
+        cover = { img: bg, s, dx, dy };
         vx = dx + ax * s;
         vy = dy + ay * s;   // where the floor meets the window wall
       }
@@ -45,16 +55,35 @@
       return { w, h, vx, vy, yb: h, edges: [0, 1, 2, 3, 4].map((i) => vx - hw + i * hw / 2), cover };
     }
 
-    // The walking motion at song time t. bpm sets the step rate (one step per beat).
-    _walk(t, bpm, duration) {
-      if (this.reducedMotion) return { zoom: 1, bobY: 0, swayX: 0 };
+    // The walk at song time t.
+    // zoom: grows like walking down a hall (slow at first, faster near the end), 1 to 2.5 by the last note.
+    // arrive: 0 to 1 over the quiet end of the song (after the last floorboard), fading in the window close-up.
+    // swayX: a tiny side-to-side sway, one per two beats (the step bob was too much, Director Dec 2).
+    _walk(t, session, bpm) {
+      const end = session.chart.duration || 60;
+      const last = session.notes.length ? session.notes[session.notes.length - 1].t : end;
+      const fadeStart = Math.max(1, Math.min(last + 0.4, end - 2.5));
+      const p = clamp01(t / fadeStart);
+      const a = clamp01((t - fadeStart) / Math.max(0.5, end - fadeStart));
+      const arrive = a * a * (3 - 2 * a);                           // smooth start and finish
       const beat = (Math.max(0, t) * (bpm || 100)) / 60;
-      const step = Math.abs(Math.sin(Math.PI * beat));            // 0 at each footfall, 1 mid-stride
       return {
-        zoom: 1 + 0.14 * clamp01(t / (duration || 60)),             // drift toward the window over the song
-        bobY: (1 - step) * this.r.h * 0.006,                        // a small dip on each footfall
-        swayX: Math.sin(Math.PI * beat / 2) * this.r.w * 0.004,     // gentle left-right sway, one per two steps
+        zoom: (1 / (1 - 0.6 * p)) * (1 + 1.5 * arrive),
+        arrive,
+        swayX: this.reducedMotion ? 0 : Math.sin(Math.PI * beat / 2) * this.r.w * 0.0015,
       };
+    }
+
+    // The window close-up, drawn over everything below the HUD with the given strength (0..1).
+    // It eases from slightly zoomed in to filling the screen, so it settles as you arrive.
+    _window(ctx, L, alpha, arrive) {
+      const win = this.img('rrWindow');
+      if (!win || alpha <= 0) return;
+      const s = Math.max(L.w / win.naturalWidth, L.h / win.naturalHeight) * (1.08 - 0.08 * arrive);
+      const ww = win.naturalWidth * s, hh = win.naturalHeight * s;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(win, (L.w - ww) / 2, (L.h - hh) / 2, ww, hh);
+      ctx.globalAlpha = 1;
     }
 
     // Plank joints across the floor band, sliding toward the player as they walk.
@@ -70,11 +99,14 @@
       ctx.globalAlpha = 1;
     }
 
-    // Behind the Rhythm Ride menu and results: the hallway, standing still.
-    drawIdle() {
-      const L = this._layout();
-      this._backdrop(this.r.ctx, L);
-      this._runners(this.r.ctx, L);
+    // Behind the Rhythm Ride menu: the long hallway, standing at its start.
+    // Behind the results (arrived = true): the window close-up, where the song ended.
+    drawIdle(arrived) {
+      const ctx = this.r.ctx;
+      const L = this._layout(arrived && !this.img('rrWindow') ? { zoom: 2.5, swayX: 0 } : null);
+      this._backdrop(ctx, L);
+      if (arrived && this.img('rrWindow')) this._window(ctx, L, 1, 1);
+      else this._runners(ctx, L);
     }
 
     // A point on lane edge e (0..4) at depth z.
@@ -87,21 +119,24 @@
     draw(session, t, pads, info) {
       const ctx = this.r.ctx;
       this.reducedMotion = this.r.reducedMotion;
-      const L = this._layout(this._walk(t, info.bpm, session.chart.duration));
+      const walk = this._walk(t, session, info.bpm);
+      const L = this._layout(walk);
       this._backdrop(ctx, L);
       this._runners(ctx, L);
       this._joints(ctx, L, t);
       this._pads(ctx, L, pads);
       this._notes(ctx, L, session, t);
       this._effects(ctx, L, session);
-      this._labels(ctx, L, info);
+      this._window(ctx, L, walk.arrive, walk.arrive);   // after the last board: arrive at the window
+      if (walk.arrive < 0.5) this._labels(ctx, L, info);
       this._hud(ctx, L, session, t, info);
     }
 
     _backdrop(ctx, L) {
-      const bg = this.img('rrHallway');
-      if (bg && L.cover) ctx.drawImage(bg, L.cover.dx, L.cover.dy, bg.naturalWidth * L.cover.s, bg.naturalHeight * L.cover.s);
-      else {
+      if (L.cover) {
+        const bg = L.cover.img;
+        ctx.drawImage(bg, L.cover.dx, L.cover.dy, bg.naturalWidth * L.cover.s, bg.naturalHeight * L.cover.s);
+      } else {
         const g = ctx.createLinearGradient(0, 0, 0, L.h);
         g.addColorStop(0, '#2a1458'); g.addColorStop(0.55, '#3d2178'); g.addColorStop(1, '#1d0f3e');
         ctx.fillStyle = g; ctx.fillRect(0, 0, L.w, L.h);
