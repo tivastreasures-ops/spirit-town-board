@@ -26,7 +26,8 @@ $shots = @(
   @{ name = 'pickups';           query = '?review=pickups' },
   @{ name = 'placeholder-pickups'; query = '?review=pickups&placeholder=1' },
   @{ name = 'input-lab';         query = ''; page = 'input-lab.html' },
-  @{ name = 'placeholder-open';  query = '?review=open&placeholder=1' }
+  @{ name = 'placeholder-open';  query = '?review=open&placeholder=1' },
+  @{ name = 'rhythm';            query = '?review=rhythm' }
 )
 $sizes = @(@{ w = 1920; h = 1080 }, @{ w = 800; h = 360 })
 

@@ -384,3 +384,14 @@ These two changes (moving scenery, wider spacing) were held back so the live gam
 - **Music during the ride:** new Settings switch, "Music during the ride", on by default (Director: "I wanted to hear music when I played... let that also be a toggle and we'll stick to the theme on a loop for now"). The main theme loops during the ride. The main Music switch still silences everything.
 - **Claude's board-test notes** (`docs/board-tests/README.md`, stills, a 40 s reel, the 20 s tutorial clip) merged. The Director reports leaning **left** is harder than right, and at about 0:23 the board acted as if leaned the wrong way until she re-seated. Recording 4 agrees: her left lean from rest was the weaker (about 0.34 against 0.43). **Lane step lowered from 0.22 to 0.18** (re-arm 0.10 to 0.08), still six times the 0.03 sitting-still wobble. A Board Lab recording made sitting ON the board would let this be tuned properly.
 - The 20 s tutorial script did not change from `docs/TUTORIAL_SCRIPT.md` (Director). Where the clip plays in the game is not decided yet.
+
+## Dec 1-2 night: How to Play, track art, Rhythm Ride (Build 04), side-view art request
+
+- **Pushed earlier:** `b038c24` (moving scenery, wider pickup spacing, ride music switch, easier lean) and `8ad3e00` (**How to Play** button: plays `assets/tutorial/tutorial-20s.mp4`, then Start Cart Ride; title music pauses during it).
+- **Track art (Director: "fix the tracks to match the art work"):** each lane is now drawn from `track-straight-large.png` itself. Rows 180-230 of the picture (one tie and its stones) repeat down the lane in perspective and scroll with the cart. Far away it fades to a plain bed so it doesn't shimmer. The drawn rails stay as the fallback. Checked in a headless Edge screenshot (800x360): the art and the approved cart show.
+- **Rhythm Ride, Build 04** (Director: "Let's get the rhythm game done"; design in `.kiro/specs/build-04-rhythm-ride/design.md`): Tutorial and Quick Play on the main theme, plus 18 rag songs at Easy/Medium/Hard; four floorboard lanes in the haunted hallway; keys D F J K / arrows, touch, Balance Board corners; kind results, no penalties.
+- **Side view:** `docs/ART_REQUEST_SIDE_VIEW.md` lists the six pieces ChatGPT should make at one scale, with seamless repeats and a fixed rail line, for the waterfall-and-bridge route seen from the side.
+- **Director's notes recorded:** in Claude's version grabbing used left, right and forward reaches at different heights (Director looking for the screenshot; not built). The story may become stills with speech bubbles (Director).
+
+**Verified:** tests tag `r4a` (Dec 2 01:12): 163 passed, 0 failed (new: all 19 songs copied with identical note times; chart rules; judging with no penalty; board corners). `node --check` on every `src` file: no errors.
+**Not verified:** the Rhythm Ride has not been played in a browser by anyone yet (screenshot pending); not tried on the board; music sync not checked by ear.

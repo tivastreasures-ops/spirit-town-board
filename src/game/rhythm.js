@@ -1,0 +1,99 @@
+/*
+ * Rhythm Ride logic (Build 04). Pure: no drawing, no sound, no devices. Tested in tests/ride-logic.test.js.
+ *
+ * A haunted-hallway walk with four coloured floorboards (amber, teal, pink, violet). Gems glide down the
+ * floorboards in time with the music; step on (press) the floorboard as a gem reaches you.
+ * Cozy rules (product.md): no fail state, no score penalty. A miss just passes by quietly.
+ *
+ * Note times come from the beat maps (src/game/beatmaps-data.js, copied unchanged from assets/music).
+ * Which floorboard a note uses is the game's choice (music.md: lanes are not in the files, and pitch must not
+ * be used), so lanes are picked by a seeded random that avoids awkward repeats.
+ */
+(function (ST) {
+  'use strict';
+
+  const LANES = 4;
+  const DEFAULTS = { perfectSec: 0.08, goodSec: 0.18, leadIn: 2.0 };
+
+  // Seeded random (same as rng.js, inlined so this file stands alone in tests).
+  function rng(seed) {
+    let a = seed >>> 0 || 1;
+    return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
+  // Build the list of notes to play.
+  //   map:  { notes: [[time, tier], ...], duration }   (tier 0 easy, 1 medium, 2 hard)
+  //   opts: { level: 0 | 1 | 2, gentle: boolean, seed }
+  //   gentle = Tutorial: easy notes only, and only every other one (about one note per 1.15 s on the main theme).
+  function buildChart(map, opts) {
+    opts = opts || {};
+    const level = opts.gentle ? 0 : Math.max(0, Math.min(2, opts.level == null ? 0 : opts.level));
+    let picked = map.notes.filter((n) => n[1] <= level).map((n) => n[0]);
+    if (opts.gentle) picked = picked.filter((_, i) => i % 2 === 0);
+    // Two notes closer than 0.12 s would feel like one press: keep the first.
+    const times = [];
+    for (const t of picked) if (!times.length || t - times[times.length - 1] >= 0.12) times.push(t);
+    const r = rng(opts.seed || 7);
+    const notes = [];
+    for (let i = 0; i < times.length; i++) {
+      let lane = Math.floor(r() * LANES);
+      const p1 = notes[i - 1], p2 = notes[i - 2];
+      // Never the same floorboard three times running.
+      if (p1 && p2 && p1.lane === lane && p2.lane === lane) lane = (lane + 1 + Math.floor(r() * 3)) % LANES;
+      // Quick notes (under 0.35 s apart) stay on a neighbouring floorboard, so a seated player is not stretched.
+      if (p1 && times[i] - p1.t < 0.35 && Math.abs(lane - p1.lane) > 1) lane = p1.lane + (lane > p1.lane ? 1 : -1);
+      notes.push({ t: times[i], lane, result: null });
+    }
+    return { notes, duration: map.duration, level };
+  }
+
+  // One play of a chart. Times are song seconds (the music's own clock).
+  class RhythmSession {
+    constructor(chart, opts) {
+      this.o = Object.assign({}, DEFAULTS, opts || {});
+      this.chart = chart;
+      this.notes = chart.notes;
+      this.next = 0;               // first note not yet passed
+      this.counts = { perfect: 0, good: 0, missed: 0 };
+      this.streak = 0;
+      this.best = 0;
+      this.events = [];            // this frame: { type: 'perfect'|'good'|'miss'|'tap', lane }
+      this.done = false;
+    }
+
+    get total() { return this.notes.length; }
+    get lit() { return this.counts.perfect + this.counts.good; }
+
+    // Advance to song time t: notes that slipped past the window are quietly marked missed.
+    update(t) {
+      this.events.length = 0;
+      while (this.next < this.notes.length) {
+        const n = this.notes[this.next];
+        if (n.result) { this.next++; continue; }
+        if (t - n.t > this.o.goodSec) { n.result = 'miss'; this.counts.missed++; this.streak = 0; this.events.push({ type: 'miss', lane: n.lane }); this.next++; }
+        else break;
+      }
+      if (t >= this.chart.duration) this.done = true;
+    }
+
+    // A press on floorboard `lane` at song time t. Returns 'perfect', 'good', or null (nothing near: no penalty).
+    press(lane, t) {
+      let best = null, bestGap = Infinity;
+      for (let i = this.next; i < this.notes.length; i++) {
+        const n = this.notes[i];
+        if (n.t - t > this.o.goodSec) break;
+        if (n.result || n.lane !== lane) continue;
+        const gap = Math.abs(n.t - t);
+        if (gap <= this.o.goodSec && gap < bestGap) { best = n; bestGap = gap; }
+      }
+      if (!best) { this.events.push({ type: 'tap', lane }); return null; }
+      best.result = bestGap <= this.o.perfectSec ? 'perfect' : 'good';
+      this.counts[best.result]++;
+      this.streak++; this.best = Math.max(this.best, this.streak);
+      this.events.push({ type: best.result, lane });
+      return best.result;
+    }
+  }
+
+  ST.Rhythm = { LANES, buildChart, RhythmSession, COLOURS: ['amber', 'teal', 'pink', 'violet'] };
+})(window.SpiritTown = window.SpiritTown || {});

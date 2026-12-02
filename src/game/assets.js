@@ -22,6 +22,8 @@
       bush: TW + 'bush-flowers.png',
       flowers: TW + 'flower-clump.png',
       rocks: TW + 'rocks-moss.png',
+      // Dec 2: the lanes are drawn from this picture (about 0.2 MB, so core stays under the 1 MB start budget).
+      trackArt: TW + 'track-straight-large.png',
     },
     // Loaded in the background after Start is ready (about 3.4 MB)
     tunnel: {
@@ -67,6 +69,15 @@
       horizonFar: 'assets/backgrounds/horizon-far.png',
       horizonNear: 'assets/backgrounds/horizon-near.png',
       ground: 'assets/backgrounds/ground-meadow.png',
+    },
+    // Rhythm Ride (Build 04, Director decided Dec 2): the haunted hallway and the four floorboard tiles.
+    // About 8 MB, so loaded only when the Rhythm Ride menu is first opened.
+    rhythm: {
+      rrHallway: 'assets/rhythm-ride/hallway.png',
+      rrTile_amber_dim: 'assets/rhythm-ride/tiles/tile-amber-dim.png', rrTile_amber_lit: 'assets/rhythm-ride/tiles/tile-amber-lit.png',
+      rrTile_teal_dim: 'assets/rhythm-ride/tiles/tile-teal-dim.png', rrTile_teal_lit: 'assets/rhythm-ride/tiles/tile-teal-lit.png',
+      rrTile_pink_dim: 'assets/rhythm-ride/tiles/tile-pink-dim.png', rrTile_pink_lit: 'assets/rhythm-ride/tiles/tile-pink-lit.png',
+      rrTile_violet_dim: 'assets/rhythm-ride/tiles/tile-violet-dim.png', rrTile_violet_lit: 'assets/rhythm-ride/tiles/tile-violet-lit.png',
     },
     // Music. Director, Dec 1: the main theme plays on the title screen (and, later, the Rhythm Ride tutorial).
     // It does not play during the cart ride. Recordings made by Claude from public-domain MIDI and sheet music.

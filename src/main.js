@@ -12,7 +12,8 @@
 
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const screens = { title: $('screen-title'), town: $('screen-town'), rhythm: $('screen-rhythm'), settings: $('screen-settings'), howto: $('screen-howto') };
+  const screens = { title: $('screen-title'), town: $('screen-town'), rhythm: $('screen-rhythm'), settings: $('screen-settings'), howto: $('screen-howto'),
+    rhythmDone: $('screen-rhythm-done') };
   const hud = $('hud');
   const touchUi = $('touch');
   const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
@@ -196,6 +197,7 @@
     ST.Audio.musicFor(review ? 'review' : next); // main theme on title and settings, and in the ride if that switch is on
     for (const k in screens) screens[k].classList.toggle('hidden', k !== next);
     if (next !== 'howto') $('howto-video').pause(); // leaving How to Play (button, Esc or Start) stops the clip
+    if (next !== 'rhythmPlay' && rhythmGame.playing) rhythmGame.stop(); // leaving a song stops its music
     hud.classList.toggle('hidden', next !== 'ride');
     document.body.classList.toggle('riding', next === 'ride'); // drives the portrait "turn sideways" prompt
     touchUi.classList.toggle('hidden', !touchVisible());
@@ -237,6 +239,11 @@
   // Review screenshots: jump straight to one moment, with menus and debug hidden (unless &debug=1).
   function beginReview() {
     startReady = true;
+    if (review === 'rhythm') { // ?review=rhythm: the Rhythm Ride, Quick Play, for screenshots
+      const go = () => { playSong({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0 }); if (params.get('debug') !== '1') debug.setVisible(false); };
+      if (artMode) ST.Assets.load('rhythm').then(go); else go();
+      return;
+    }
     ride.reset();
     input.resetLane(1);
     show('ride');
@@ -246,7 +253,46 @@
 
   startBtn.addEventListener('click', startRide);
   $('btn-town').addEventListener('click', () => show('town'));
-  $('btn-rhythm').addEventListener('click', () => show('rhythm'));
+  // ---- Rhythm Ride (Build 04) ----
+  const pads = new ST.RhythmPads({ target: $('game'), board, settings: ST.CONFIG.rhythm });
+  const rhythmGame = new ST.RhythmGame({
+    renderer, assets: artMode ? ST.Assets : null, pads, board, settings: ST.CONFIG.rhythm,
+    onDone: showRhythmResults,
+  });
+  let lastSong = null;
+  let rhythmArtAsked = false;
+  $('btn-rhythm').addEventListener('click', () => {
+    show('rhythm');
+    if (artMode && !rhythmArtAsked) {
+      rhythmArtAsked = true;
+      $('rr-loading').textContent = 'Loading the hallway...';
+      ST.Assets.load('rhythm').then((c) => { $('rr-loading').textContent = c.failed ? 'Some hallway art is missing; simple shapes fill in.' : ''; });
+    }
+  });
+  function playSong(song) {
+    ST.Audio.unlock();
+    if (!rhythmGame.start(song)) { $('rr-loading').textContent = 'That song is not available.'; return; }
+    lastSong = song;
+    show('rhythmPlay');
+  }
+  const pickText = (id) => { const s = $(id); return s.options[s.selectedIndex].text; };
+  const level = () => Number($('rr-level').value) || 0;
+  // Director, Dec 1: the main theme plays in the Tutorial and Quick Play (one minute each).
+  $('btn-rr-tutorial').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Tutorial: Spirit Town Rag', gentle: true }));
+  $('btn-rr-quick').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: Math.min(1, level()) }));
+  $('btn-rr-song').addEventListener('click', () => playSong({
+    key: $('rr-song').value + '/' + $('rr-style').value,
+    title: pickText('rr-song') + ' (' + pickText('rr-style') + ', ' + pickText('rr-level') + ')', level: level(),
+  }));
+  function showRhythmResults(r) {
+    const share = r.total ? r.lit / r.total : 0;
+    $('rr-done-title').textContent = share >= 0.8 ? 'Wonderful dancing!' : share >= 0.4 ? 'Lovely dancing!' : 'What a nice stroll!';
+    $('rr-done-text').textContent = `${r.title}: you caught ${r.lit} of ${r.total} gems` +
+      (r.perfect ? `, ${r.perfect} right on the beat` : '') + `. Longest run: ${r.best}.`;
+    show('rhythmDone');
+  }
+  $('btn-rr-again').addEventListener('click', () => { if (lastSong) playSong(lastSong); });
+  $('btn-rr-menu').addEventListener('click', () => show('rhythm'));
   $('btn-settings').addEventListener('click', () => show('settings'));
 
   // ---- How to Play: the 20 s tutorial clip. The title music pauses while it shows (it has its own voice). ----
@@ -276,6 +322,7 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'F3') { e.preventDefault(); toggleDebug(); }
+    else if (e.code === 'Escape' && mode === 'rhythmPlay') show('rhythm'); // stop the song, back to the song list
     else if (e.code === 'Escape' && mode !== 'title') show('title');
     else if (e.code === 'Enter' && mode === 'title') { e.preventDefault(); startRide(); }
     else if (e.code === 'KeyC' && !e.repeat) board.recentre(); // re-centre the board any time (does nothing without one)
@@ -306,6 +353,11 @@
     debug.update(state, input.sources, Object.assign({ art: artSummary(), route: ride.route, worstMs: worst }, boardDebug()));
     hudBoard.classList.toggle('hidden', mode !== 'ride' || now > hudBoardUntil);
 
+    if (mode === 'rhythmPlay') {
+      rhythmGame.frame(now);  // the Rhythm Ride draws its own scene
+      requestAnimationFrame(frame);
+      return;
+    }
     if (mode === 'ride') {
       ride.autoGrab = ST.CONFIG.board.autoGrab && board.wantsAutoGrab(); // board players collect by themselves
       ride.update(dt, state, true);

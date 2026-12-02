@@ -609,6 +609,64 @@ console.log('--- Build 03: auto-grab for board players ---');
   ok(o.collected === 0, 'auto-grab only collects in your own lane');
 }
 
+console.log('--- Build 04: Rhythm Ride ---');
+{
+  const R = sandbox(['src/game/beatmaps-data.js', 'src/game/rhythm.js', 'src/input/rhythm-pads.js']).ST;
+  const B = R.BEATMAPS;
+  // The copied note times match the beat maps exactly (no hand edits).
+  const keys = ['main-theme'].concat(...['the_entertainer', 'maple_leaf_rag', 'frog_legs_rag'].map((s) => ['piano', 'organ', 'swing', 'rock', 'pop', 'electro_swing'].map((v) => s + '/' + v)));
+  const wrong = keys.filter((k) => {
+    if (!B[k]) return true;
+    const dir = k === 'main-theme' ? 'assets/music/main-theme/spirit-town-rag-main-theme' : `assets/music/${k.split('/')[0]}/${k.split('/')[0]}_${k.split('/')[1]}`;
+    const src = JSON.parse(fs.readFileSync(path.join(ROOT, dir + '_beatmap.json'), 'utf8')).notes;
+    return src.length !== B[k].notes.length || src.some((n, i) => Math.abs(n.time - B[k].notes[i][0]) > 0.0006) || !fs.existsSync(path.join(ROOT, B[k].audio));
+  });
+  ok(wrong.length === 0, `all 19 songs copied with the same note times as their beat maps, and each audio file exists` + (wrong.length ? ' -> ' + wrong.join(', ') : ''));
+  const theme = B['main-theme'];
+  const easy = R.Rhythm.buildChart(theme, { level: 0, seed: 3 });
+  const med = R.Rhythm.buildChart(theme, { level: 1, seed: 3 });
+  const gentle = R.Rhythm.buildChart(theme, { gentle: true, seed: 3 });
+  ok(easy.notes.length === 97 && med.notes.length === 193, `main theme: easy uses the 97 easy notes, medium all 193 (got ${easy.notes.length}, ${med.notes.length})`);
+  ok(gentle.notes.length >= 45 && gentle.notes.length <= 52, `Tutorial is gentler: every other easy note (${gentle.notes.length} notes, about 1.15 s apart)`);
+  const again = R.Rhythm.buildChart(theme, { level: 0, seed: 3 });
+  ok(JSON.stringify(again.notes.map((n) => n.lane)) === JSON.stringify(easy.notes.map((n) => n.lane)), 'same song and seed -> same floorboards every time');
+  let triple = 0, stretch = 0;
+  const hard = R.Rhythm.buildChart(B['the_entertainer/piano'], { level: 2, seed: 5 });
+  for (const c of [easy, med, hard]) {
+    c.notes.forEach((n, i) => {
+      if (i >= 2 && c.notes[i - 1].lane === n.lane && c.notes[i - 2].lane === n.lane) triple++;
+      if (i >= 1 && n.t - c.notes[i - 1].t < 0.35 && Math.abs(n.lane - c.notes[i - 1].lane) > 1) stretch++;
+    });
+  }
+  ok(triple === 0 && stretch === 0, `never the same floorboard three times running; quick notes stay on a neighbour (${triple}, ${stretch})`);
+  ok(easy.notes.every((n) => n.lane >= 0 && n.lane <= 3), 'every note is on one of the four floorboards');
+
+  // Judging: press on time = caught; a miss costs nothing.
+  const chart = { notes: [{ t: 1, lane: 0 }, { t: 2, lane: 2 }, { t: 3, lane: 1 }].map((n) => Object.assign({ result: null }, n)), duration: 4 };
+  const s = new R.Rhythm.RhythmSession(chart);
+  s.update(0.95);
+  ok(s.press(0, 1.03) === 'perfect', 'pressing the right floorboard within 0.08 s = "Lovely!" (perfect)');
+  ok(s.press(3, 1.9) === null && s.lit === 1, 'pressing where no gem is: nothing happens (no penalty)');
+  ok(s.press(2, 2.15) === 'good', 'within 0.18 s = "Nice!" (good)');
+  s.update(3.5);
+  ok(s.counts.missed === 1 && s.lit === 2 && s.streak === 0, 'a gem that floats past is marked missed quietly; caught gems are kept');
+  s.update(4.1);
+  ok(s.done, 'the song ends at its duration');
+
+  // Board corners -> floorboards.
+  const c = R.rhythmCornerLane;
+  ok(c(-0.3, 0.3, 0.25) === 0 && c(-0.3, -0.3, 0.25) === 1 && c(0.3, -0.3, 0.25) === 2 && c(0.3, 0.3, 0.25) === 3 && c(0.1, 0.1, 0.25) === -1,
+     'board corners: left toes, left heel, right heel, right toes; small leans press nothing');
+  const fakeBoard = { isLive: () => true, onBoard: true, last: { out: { rx: 0, ry: 0 } } };
+  const pads = new R.RhythmPads({ board: fakeBoard });
+  pads.setActive(true);
+  fakeBoard.last.out = { rx: 0.35, ry: 0.3 }; const p1 = pads.poll();
+  const p2 = pads.poll();
+  fakeBoard.last.out = { rx: 0, ry: 0 }; pads.poll();
+  fakeBoard.last.out = { rx: -0.35, ry: -0.3 }; const p3 = pads.poll();
+  ok(p1.taps.join() === '3' && p2.taps.length === 0 && p3.taps.join() === '1', 'one press per corner lean; back to rest re-arms (right toes, then left heel)');
+}
+
 // A pretend board: answers the start-up messages like a real one and then streams readings.
 function fakeBoard() {
   const listeners = [];

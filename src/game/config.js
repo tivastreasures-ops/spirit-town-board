@@ -61,6 +61,13 @@
       autoGrabZ: 1.5,     // how close a pickup comes before it is collected automatically (inside the grab window)
     },
 
+    // Rhythm Ride (Build 04). Starting values, easy to change.
+    rhythm: {
+      offsetSec: 0,       // shift every note later (+) or earlier (-) if presses feel early or late on a device
+      cornerOn: 0.25,     // board: lean this far from rest toward a corner to press that floorboard
+      cornerOff: 0.12,    // board: come back inside this before the next corner press
+    },
+
     seed: 1,                // same seed = same tunnel lanes and scenery
   };
 
@@ -69,6 +76,7 @@
   cfg.grabWindow = Object.assign({}, DEFAULTS.grabWindow, user.grabWindow || {});
   cfg.fadeSec = Math.max(0.5, Number(cfg.fadeSec) || 0.5); // comfort floor (R8)
   cfg.board = Object.assign({}, DEFAULTS.board, user.board || {});
+  cfg.rhythm = Object.assign({}, DEFAULTS.rhythm, user.rhythm || {});
 
   // Pickups: merge, make the weights add up to 1, and keep pickups in one lane far enough apart
   // that two can never be in reach at once.

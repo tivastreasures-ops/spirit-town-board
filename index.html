@@ -123,13 +123,46 @@
     </div>
   </section>
 
-  <!-- Placeholder: separate Rhythm Ride -->
+  <!-- Rhythm Ride (Build 04): a separate ride through the haunted hallway. The cart ride stays. -->
   <section id="screen-rhythm" class="screen hidden">
     <div class="panel">
-      <p class="eyebrow">PLACEHOLDER &middot; not built in Build 01</p>
-      <h2>Rhythm Ride (separate activity)</h2>
-      <p>A separate, optional, replayable ride planned for Build 04. It does <b>not</b> replace the cart journey.</p>
-      <p>Planned: timed notes, hit/miss feedback, latency calibration, replay and difficulty. Board-corner note lanes only after physical validation.</p>
+      <p class="eyebrow">the haunted hallway</p>
+      <h2>Rhythm Ride</h2>
+      <p class="sub">Step on the glowing floorboards as the gems reach you. Nothing is lost if you miss.</p>
+      <div class="row">
+        <button id="btn-rr-tutorial" type="button">Tutorial <small>(gentle, 1 min)</small></button>
+        <button id="btn-rr-quick" type="button">Quick Play <small>(1 min)</small></button>
+      </div>
+      <div class="row rr-pick">
+        <label>Song <select id="rr-song">
+          <option value="the_entertainer">The Entertainer</option>
+          <option value="maple_leaf_rag">Maple Leaf Rag</option>
+          <option value="frog_legs_rag">Frog Legs Rag</option>
+        </select></label>
+        <label>Style <select id="rr-style">
+          <option value="piano">Piano</option><option value="organ">Organ</option><option value="swing">Swing</option>
+          <option value="rock">Rock</option><option value="pop">Pop</option><option value="electro_swing">Electro swing</option>
+        </select></label>
+        <label>Level <select id="rr-level">
+          <option value="0">Easy</option><option value="1">Medium</option><option value="2">Hard</option>
+        </select></label>
+      </div>
+      <button id="btn-rr-song" type="button" class="big">Play this song <small>(about 4 min)</small></button>
+      <p class="loading" id="rr-loading" aria-live="polite"></p>
+      <p class="keys">Keys: D F J K or the arrow keys &middot; Touch: tap the floorboard &middot; Balance Board: press a corner (left toes, left heel, right heel, right toes) &middot; Esc to stop</p>
+      <button class="back" type="button">&#9664; Back to title</button>
+    </div>
+  </section>
+
+  <!-- Rhythm Ride results: kind words only, no grades -->
+  <section id="screen-rhythm-done" class="screen hidden">
+    <div class="panel">
+      <h2 id="rr-done-title">Lovely dancing!</h2>
+      <p id="rr-done-text"></p>
+      <div class="row">
+        <button id="btn-rr-again" type="button">Play again</button>
+        <button id="btn-rr-menu" type="button">More songs</button>
+      </div>
       <button class="back" type="button">&#9664; Back to title</button>
     </div>
   </section>
@@ -155,6 +188,7 @@
   <script src="src/input/touch.js"></script>
   <script src="src/input/wii-board.js"></script>
   <script src="src/input/board.js"></script>
+  <script src="src/input/rhythm-pads.js"></script>
   <script src="src/game/config.js"></script>
   <script src="src/game/rng.js"></script>
   <script src="src/game/scenery.js"></script>
@@ -163,6 +197,10 @@
   <script src="src/game/ride.js"></script>
   <script src="src/game/render.js"></script>
   <script src="src/game/audio.js"></script>
+  <script src="src/game/beatmaps-data.js"></script>
+  <script src="src/game/rhythm.js"></script>
+  <script src="src/game/rhythm-render.js"></script>
+  <script src="src/game/rhythm-game.js"></script>
   <script src="src/ui/debug.js"></script>
   <script src="src/main.js"></script>
 </body>

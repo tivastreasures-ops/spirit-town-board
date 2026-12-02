@@ -76,6 +76,11 @@ button:disabled { opacity:.55; cursor:wait; }
 .howto video { display:block; margin:0 auto 6px; height:min(62vh, 640px); max-width:100%; border-radius:14px;
   border:2px solid var(--edge); background:#0b0f22; }
 
+/* Rhythm Ride song picker */
+.rr-pick { flex-wrap:wrap; }
+.rr-pick label { flex:1; min-width:120px; display:flex; flex-direction:column; gap:4px; font-size:.85rem; text-align:left; }
+.rr-pick select { font:inherit; color:var(--ink); background:#2a3270; border:2px solid var(--edge); border-radius:10px; padding:.45em .5em; min-height:44px; }
+
 /* Short landscape phones */
 @media (max-height:420px) { .panel { padding:10px 16px; } .sub { margin-bottom:.4em; } .keys, .note { display:none; } }
 

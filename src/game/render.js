@@ -490,6 +490,10 @@
         const nh = n.spacing * n.scale * half, fh = f.spacing * f.scale * half;
         ctx.beginPath(); ctx.moveTo(n.x - nh, n.y); ctx.lineTo(n.x + nh, n.y); ctx.lineTo(f.x + fh, f.y); ctx.lineTo(f.x - fh, f.y); ctx.closePath();
       };
+      // Dec 2 (Director: "fix the tracks to match the art work"): with the track picture loaded, each lane is
+      // drawn from the art itself and the drawn ties and rails below are skipped.
+      const trackArt = this.img('trackArt');
+      if (trackArt) { this._trackFromArt(ride, trackArt, zb); this._laneLabels(); return; }
       // Bed under each lane. Once the meadow picture is in, the bed turns mostly see-through so its
       // cobble path shows between the rails (the lanes stay readable).
       ctx.globalAlpha = 1 - 0.6 * this._bg('ground').a;
@@ -526,7 +530,12 @@
           ctx.beginPath(); ctx.moveTo(nx, n.y); ctx.lineTo(fx, f.y); ctx.stroke();
         }
       }
-      // Lane labels, kept above the cart so they never overlap it (R2.4).
+      this._laneLabels();
+    }
+
+    // Lane labels, kept above the cart so they never overlap it (R2.4).
+    _laneLabels() {
+      const { ctx } = this;
       const { ch } = this._cartSize();
       const cartTop = this.cartY - ch;
       ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = '600 13px Segoe UI, sans-serif'; ctx.textAlign = 'center';
@@ -534,6 +543,41 @@
         const p = this.proj(lane, 3);
         ctx.fillText(txt, p.x, Math.min(p.y - 4, cartTop - 6));
       });
+    }
+
+    // The three lanes drawn from the track picture (track-straight-large.png).
+    // Rows 180-230 of that picture are exactly one tie and its stones, nearly the same width top to bottom.
+    // That stretch repeats along each lane: every screen row takes the matching one-pixel row of it, scaled to
+    // the lane's width at that distance, so the ties scroll past at the cart's speed. Far away, where the ties
+    // would shimmer, the rows fade into the plain bed colour.
+    _trackFromArt(ride, img, zb) {
+      const { ctx, horizon, cartY, h } = this;
+      const SRC_X = 16, SRC_W = 307, SRC_TOP = 180, SRC_ROWS = 50;
+      const PERIOD = 2.4;     // world units per repeat (one tie), close to the drawn track's spacing
+      const WIDTH = 0.98;     // picture width in lane spacings, so the flowery edges of next lanes just touch
+      const STEP = 2;         // screen rows per slice
+      const span = cartY - horizon;
+      // Gold highlight under the current lane, so the player can see where they are.
+      const a = this.proj(ride.laneVis - 0.5, zb, zb), b = this.proj(ride.laneVis + 0.5, zb, zb);
+      const fa = this.proj(ride.laneVis - 0.5, FAR_Z), fb = this.proj(ride.laneVis + 0.5, FAR_Z);
+      for (let y = h; y > horizon + 1; y -= STEP) {
+        const s = (y - horizon) / span;
+        const z = (1 / s - 1) / 0.16;
+        if (z > FAR_Z) break;
+        const v = (((z + ride.distance) % PERIOD) + PERIOD) % PERIOD / PERIOD;
+        const row = SRC_TOP + Math.min(SRC_ROWS - 1, Math.floor(v * SRC_ROWS));
+        const far = clamp01((z - 30) / 30);          // 0 near, 1 at the horizon
+        for (let lane = 0; lane < ST.LANE_COUNT; lane++) {
+          const p = this.proj(lane, z, zb);
+          const ww = p.spacing * p.scale * WIDTH;
+          ctx.globalAlpha = 1 - far;
+          ctx.drawImage(img, SRC_X, row, SRC_W, 1, p.x - ww / 2, y - STEP, ww, STEP + 1);
+          if (far > 0) { ctx.globalAlpha = far; ctx.fillStyle = '#3a2470'; ctx.fillRect(p.x - ww / 2, y - STEP, ww, STEP + 1); }
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255,216,121,0.13)';
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(fb.x, fb.y); ctx.lineTo(fa.x, fa.y); ctx.fill();
     }
 
     // Side scenery and the alternate route, far to near (R4, R5.9).

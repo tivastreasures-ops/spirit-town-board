@@ -1,0 +1,92 @@
+/*
+ * Runs one Rhythm Ride song (Build 04): plays the music, keeps the song clock, feeds pad presses to the
+ * session and draws each frame. main.js only calls start(), frame() and stop().
+ *
+ * The clock follows the music: it runs on the browser's timer for smoothness and is nudged back to the
+ * music's own position whenever they drift more than 40 ms apart. If the song cannot play, the ride still runs
+ * silently on the timer, so nothing ever gets stuck.
+ */
+(function (ST) {
+  'use strict';
+
+  const LEAD_IN = 2.0; // seconds of "Get ready" before the music starts
+
+  class RhythmGame {
+    // opts: { renderer, assets, pads, board, settings: { offsetSec }, onDone(result) }
+    constructor(opts) {
+      this.o = opts;
+      this.view = new ST.RhythmRenderer(opts.renderer, opts.assets);
+      this.session = null;
+      this.audio = null;
+    }
+
+    get playing() { return !!this.session; }
+
+    // song: { key (into ST.BEATMAPS), title, level, gentle }
+    start(song) {
+      this.stop();
+      const map = ST.BEATMAPS && ST.BEATMAPS[song.key];
+      if (!map) return false;
+      const chart = ST.Rhythm.buildChart(map, { level: song.level, gentle: song.gentle, seed: hash(song.key) });
+      const goodSec = this.o.board && this.o.board.isLive && this.o.board.isLive() ? 0.22 : 0.18; // a little kinder on the board
+      this.session = new ST.Rhythm.RhythmSession(chart, { goodSec });
+      this.song = song;
+      this.offset = (this.o.settings && this.o.settings.offsetSec) || 0;
+      this.anchor = performance.now() + LEAD_IN * 1000;  // clock time at which song time is 0
+      this.started = false;
+      this.audioOk = true;
+      try {
+        this.audio = new Audio(map.audio);
+        this.audio.preload = 'auto';
+        this.audio.volume = 0.8;
+        this.audio.addEventListener('error', () => { this.audioOk = false; console.warn('[Spirit Town] rhythm song could not load: ' + map.audio); });
+      } catch (_) { this.audio = null; this.audioOk = false; }
+      this.o.pads.setActive(true);
+      return true;
+    }
+
+    stop() {
+      if (this.audio) { try { this.audio.pause(); } catch (_) { /* ignore */ } }
+      this.audio = null;
+      this.session = null;
+      if (this.o.pads) this.o.pads.setActive(false);
+    }
+
+    // Song time in seconds (negative during the lead-in).
+    songTime(now) {
+      let t = (now - this.anchor) / 1000;
+      if (!this.started && t >= 0 && this.audio && this.audioOk) {
+        this.started = true;
+        const p = this.audio.play();
+        if (p && p.catch) p.catch(() => { this.audioOk = false; });
+      }
+      const a = this.audio;
+      if (this.started && a && this.audioOk && !a.paused && a.currentTime > 0) {
+        const at = a.currentTime;
+        if (Math.abs(at - t) > 0.04) { this.anchor = now - at * 1000; t = at; }
+      }
+      return t - this.offset;
+    }
+
+    frame(now) {
+      const s = this.session;
+      if (!s) return;
+      const t = this.songTime(now);
+      const pads = this.o.pads.poll();
+      for (const lane of pads.taps) { s.press(lane, t); if (s.events.length) { const e = s.events[s.events.length - 1]; if (e.type !== 'tap') ST.Audio.play(e.type === 'perfect' ? 'gem' : 'lantern'); } }
+      this.view.draw(s, t, pads, { title: this.song.title, tutorial: !!this.song.gentle, board: this.o.board && this.o.board.isLive && this.o.board.isLive() });
+      s.update(t);
+      const ended = this.audio && this.audio.ended;
+      if (s.done || ended) {
+        const result = { title: this.song.title, lit: s.lit, total: s.total, perfect: s.counts.perfect, best: s.best, song: this.song };
+        this.stop();
+        if (this.o.onDone) this.o.onDone(result);
+      }
+    }
+  }
+
+  // Small stable number from a song key, so each song always gets the same floorboard pattern.
+  function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  ST.RhythmGame = RhythmGame;
+})(window.SpiritTown = window.SpiritTown || {});
