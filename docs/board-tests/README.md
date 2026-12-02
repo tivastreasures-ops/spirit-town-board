@@ -21,6 +21,12 @@ The Director sat on the board with the game on a pink laptop in front of her. A 
 | board-test_07_t100s | 1:40 | Weight shifting to one side; black cat beside the laptop. |
 | board-test_08_t118s | 1:58 | Arms raised in celebration. |
 | board-test_09_t122s | 2:02 | Hands together over her head. |
+| board-test_10_t23s | 0:23 | "Wrong way" moment, hands at head, shifting on the board. |
+| board-test_11_t23-5s | 0:23.5 | Re-seating. |
+| board-test_12_t24s | 0:24 | Settled again. |
+| board-test_13_t53s | 0:53 | Left-lean difficulty moment. |
+| board-test_14_t54s | 0:54 | Same. |
+| board-test_15_t55s | 0:55 | Same. |
 
 ## What Claude could not tell from the video
 The laptop is small in frame. It cannot be told from the stills whether each lean changed lane, or whether a lane change happened without a lean. If you want the stills that matter for tuning, the Director should note timestamps for: leaned but no lane change, or lane change when she did not lean. Add them below.
@@ -34,10 +40,3 @@ Two misses, from the Director's own notes (she is not giving exact timestamps; t
 | board-test_13 / 14 / 15 | about 0:53-0:55 | She says she does not know why she has such a hard time going to her **left**. | Camera has moved. She sits slightly turned, on the board. Cats on the shelf and behind the laptop. The video does not show whether the lean moved the lane. |
 
 Takeaways for tuning, from what she said: leaning to her left is harder than to her right, and at about 0:23 the board behaved as if leaned the wrong way until she changed her seating position. Compare the left and right thresholds and the calibration centre in the JSON files.
-
-| board-test_10_t23s | 0:23 | "Wrong way" moment, hands at head, shifting on the board. |
-| board-test_11_t23-5s | 0:23.5 | Re-seating. |
-| board-test_12_t24s | 0:24 | Settled again. |
-| board-test_13_t53s | 0:53 | Left-lean difficulty moment. |
-| board-test_14_t54s | 0:54 | Same. |
-| board-test_15_t55s | 0:55 | Same. |
