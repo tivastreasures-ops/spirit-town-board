@@ -9,7 +9,6 @@
 
   const COLOURS = ['amber', 'teal', 'pink', 'violet'];
   const FILL = ['#f0a640', '#3fc6c0', '#ff7fc4', '#a77bff'];
-  const GEMS = ['gemGold', 'gemBlue', 'gemPink', 'gemPurple'];
   const HIT_Z = 1.2;          // depth of the glowing line where gems should be pressed
   const FAR_Z = 60;
   const SPEED = 9;            // depth units per second: gems are visible about 6 s ahead, readable ~3 s
@@ -86,29 +85,33 @@
       ctx.globalAlpha = 1;
     }
 
-    // The floorboard pads near the bottom, drawn from the tile art row by row so they sit in perspective.
-    _pads(ctx, L, pads) {
-      const z0 = HIT_Z - 1.6, z1 = HIT_Z + 2.4; // pad depth: tall enough to read as a floorboard
-      for (let i = 0; i < 4; i++) {
-        const lit = pads && pads.held[i];
-        const flash = this.fx.some((f) => f.lane === i && f.age < 0.18);
-        const img = this.img('rrTile_' + COLOURS[i] + (lit || flash ? '_lit' : '_dim'));
-        const top = this._pt(L, i, z1), bot = this._pt(L, i, z0);
-        if (img) {
-          const rows = Math.max(1, Math.round(bot.y - top.y));
-          for (let k = 0; k < rows; k += 2) {
-            const y = top.y + k;
-            const f = (y - L.vy) / (L.yb - L.vy);
-            const xl = L.vx + (L.edges[i] - L.vx) * f, xr = L.vx + (L.edges[i + 1] - L.vx) * f;
-            const sy = Math.floor(k / rows * img.naturalHeight);
-            ctx.drawImage(img, 0, sy, img.naturalWidth, 1, xl + 1, y, xr - xl - 2, 3);
-          }
-        } else {
-          const tr = this._pt(L, i + 1, z1), br = this._pt(L, i + 1, z0);
-          ctx.fillStyle = FILL[i]; ctx.globalAlpha = lit || flash ? 0.9 : 0.45;
-          ctx.beginPath(); ctx.moveTo(bot.x, bot.y); ctx.lineTo(br.x, br.y); ctx.lineTo(tr.x, tr.y); ctx.lineTo(top.x, top.y); ctx.fill();
-          ctx.globalAlpha = 1;
+    // One floorboard tile on lane i between depths z0 (near) and z1 (far), drawn row by row in perspective.
+    _tile(ctx, L, i, z0, z1, lit, alpha) {
+      const img = this.img('rrTile_' + COLOURS[i] + (lit ? '_lit' : '_dim'));
+      const top = this._pt(L, i, z1), bot = this._pt(L, i, z0);
+      ctx.globalAlpha = alpha;
+      if (img) {
+        const rows = Math.max(1, Math.round(bot.y - top.y));
+        for (let k = 0; k < rows; k += 2) {
+          const y = top.y + k;
+          const f = (y - L.vy) / (L.yb - L.vy);
+          const xl = L.vx + (L.edges[i] - L.vx) * f, xr = L.vx + (L.edges[i + 1] - L.vx) * f;
+          const sy = Math.floor(k / rows * img.naturalHeight);
+          ctx.drawImage(img, 0, sy, img.naturalWidth, 1, xl + 1, y, xr - xl - 2, 3);
         }
+      } else {
+        const tr = this._pt(L, i + 1, z1), br = this._pt(L, i + 1, z0);
+        ctx.fillStyle = FILL[i]; ctx.globalAlpha = alpha * (lit ? 0.9 : 0.45);
+        ctx.beginPath(); ctx.moveTo(bot.x, bot.y); ctx.lineTo(br.x, br.y); ctx.lineTo(tr.x, tr.y); ctx.lineTo(top.x, top.y); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // The resting pads at the glowing line (dim tiles; lit while pressed).
+    _pads(ctx, L, pads) {
+      for (let i = 0; i < 4; i++) {
+        const lit = (pads && pads.held[i]) || this.fx.some((f) => f.lane === i && f.age < 0.18);
+        this._tile(ctx, L, i, HIT_Z - 1.6, HIT_Z + 1.6, lit, lit ? 1 : 0.55);
       }
       // The glowing line where a gem should be pressed.
       const a = this._pt(L, 0, HIT_Z), b = this._pt(L, 4, HIT_Z);
@@ -117,7 +120,8 @@
       ctx.shadowBlur = 0;
     }
 
-    // Gems still to come, far to near.
+    // Glowing floorboards still to come, far to near (Director, Dec 2: the boards themselves come toward you,
+    // so the colour shows which lane to press; no gems on the way in).
     _notes(ctx, L, session, t) {
       const list = [];
       for (let i = session.next; i < session.notes.length; i++) {
@@ -128,39 +132,54 @@
       }
       for (let k = list.length - 1; k >= 0; k--) {
         const { n, z } = list[k];
+        // A board about as long as the pad, with a soft glow around it.
         const l = this._pt(L, n.lane, z), r = this._pt(L, n.lane + 1, z);
-        const size = (r.x - l.x) * 0.42, x = (l.x + r.x) / 2, y = l.y - size * 0.45;
-        ctx.globalAlpha = clamp01((FAR_Z - z) / 12);
-        const g = ctx.createRadialGradient(x, y, 0, x, y, size);
-        g.addColorStop(0, 'rgba(255,240,200,0.5)'); g.addColorStop(1, 'rgba(255,240,200,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, size, 0, Math.PI * 2); ctx.fill();
-        const im = this.img(GEMS[n.lane]);
-        if (im) { const hh = size, ww = hh * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - ww / 2, y - hh / 2, ww, hh); }
-        else { ctx.fillStyle = FILL[n.lane]; ctx.beginPath(); ctx.arc(x, y, size * 0.35, 0, Math.PI * 2); ctx.fill(); }
+        const x = (l.x + r.x) / 2, rad = (r.x - l.x) * 0.9;
+        ctx.globalAlpha = clamp01((FAR_Z - z) / 12) * 0.6;
+        const g = ctx.createRadialGradient(x, l.y, 0, x, l.y, rad);
+        g.addColorStop(0, FILL[n.lane]); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, l.y, rad, 0, Math.PI * 2); ctx.fill();
+        this._tile(ctx, L, n.lane, z - 1.6, z + 1.6, true, clamp01((FAR_Z - z) / 12));
       }
       ctx.globalAlpha = 1;
     }
 
-    // Sparkles and kind words. A miss shows nothing (no penalty, no fuss).
+    // What a caught board gives: the gem or lantern rises from the pad; the rare star is bigger.
+    _rewardImg(rw) {
+      if (!rw) return null;
+      if (rw.type === 'lantern') return this.img('lan_' + rw.id) || this.img('lan_lit');
+      return this.img({ gold: 'gemGold', blue: 'gemBlue', pink: 'gemPink', purple: 'gemPurple', star: 'gemStar' }[rw.id]);
+    }
+
+    // Sparkles, the reward and kind words. A miss shows nothing (no penalty, no fuss).
     _effects(ctx, L, session) {
       for (const e of session.events) {
-        if (e.type === 'perfect' || e.type === 'good') this.fx.push({ lane: e.lane, text: e.type === 'perfect' ? 'Lovely!' : 'Nice!', age: 0 });
-        else if (e.type === 'tap') this.fx.push({ lane: e.lane, text: '', age: 0 });
+        if (e.type === 'perfect' || e.type === 'good') {
+          this.fx.push({ lane: e.lane, text: e.type === 'perfect' ? 'Lovely!' : 'Nice!', reward: e.reward, age: 0 });
+          if (e.bonus) this.fx.push({ lane: e.lane, text: 'Rare star gem!', reward: e.bonus, bonus: true, age: 0 });
+        } else if (e.type === 'tap') this.fx.push({ lane: e.lane, text: '', age: 0 });
       }
       const dt = 1 / 60;
       for (const f of this.fx) {
         f.age += dt;
         if (!f.text) continue;
+        const life = f.bonus ? 1.6 : 0.9;
         const l = this._pt(L, f.lane, HIT_Z), r = this._pt(L, f.lane + 1, HIT_Z);
-        const x = (l.x + r.x) / 2, y = l.y - 30 - f.age * 60;
-        ctx.globalAlpha = clamp01(1 - f.age / 0.8);
+        const lw = r.x - l.x;
+        const x = f.bonus ? L.w / 2 : (l.x + r.x) / 2;
+        const rise = f.age * (f.bonus ? 90 : 120);
+        ctx.globalAlpha = clamp01(1 - f.age / life);
         ctx.strokeStyle = FILL[f.lane]; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(x, l.y - (r.x - l.x) * 0.3, (r.x - l.x) * (0.3 + f.age), 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#fff6d8'; ctx.font = 'bold 22px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(f.text, x, y);
+        ctx.beginPath(); ctx.arc((l.x + r.x) / 2, l.y, lw * (0.3 + f.age), 0, Math.PI * 2); ctx.stroke();
+        const im = this._rewardImg(f.reward);
+        const size = lw * (f.bonus ? 0.9 : 0.5);
+        const iy = (f.bonus ? L.h * 0.45 : l.y - lw * 0.4) - rise;
+        if (im) { const ww = size * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - ww / 2, iy - size / 2, ww, size); }
+        ctx.fillStyle = '#fff6d8'; ctx.font = (f.bonus ? 'bold 30px' : 'bold 20px') + ' Segoe UI, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(f.text, x, iy - size / 2 - 8);
       }
       ctx.globalAlpha = 1;
-      this.fx = this.fx.filter((f) => f.age < 0.8);
+      this.fx = this.fx.filter((f) => f.age < (f.bonus ? 1.6 : 0.9));
     }
 
     // Key (and board corner) names under each pad.
@@ -183,14 +202,14 @@
       ctx.textAlign = 'left'; ctx.fillStyle = '#f3ecff'; ctx.font = '600 16px Segoe UI, sans-serif';
       ctx.fillText(info.title, 14, 30);
       ctx.textAlign = 'right'; ctx.fillStyle = '#ffd879'; ctx.font = 'bold 18px Segoe UI, sans-serif';
-      ctx.fillText(`Gems caught: ${session.lit} / ${session.total}`, w - 14, 30);
+      ctx.fillText(`Caught: ${session.lit} / ${session.total}` + (session.streak >= 2 ? `  \u00b7  ${session.streak} in a row` : ''), w - 14, 30);
       ctx.textAlign = 'center'; ctx.fillStyle = '#fff6d8';
       if (t < 0) { ctx.font = 'bold 34px Segoe UI, sans-serif'; ctx.fillText('Get ready...', w / 2, L.h * 0.3); }
       if (info.tutorial) {
-        const tips = [[0, 'Gems glide down the floorboards toward you.'],
-          [6, 'Press the floorboard just as a gem reaches the glowing line.'],
+        const tips = [[0, 'Glowing floorboards slide toward you. Their colour shows the lane.'],
+          [6, 'Press that lane as the board reaches the glowing line: it gives you a gem or a lantern.'],
           [12, info.board ? 'On the board: press a corner (toes or heels, left or right).' : 'Keys D F J K, the arrow keys, or tap the floorboard.'],
-          [18, 'Missed one? It just floats by. Nothing is lost.'],
+          [18, 'Catch 10 in a row for a rare star gem. Missed one? Nothing is lost.'],
           [24, '']];
         const tip = tips.filter((x) => t >= x[0]).pop();
         if (tip && tip[1]) { ctx.font = '600 20px Segoe UI, sans-serif'; ctx.fillText(tip[1], w / 2, L.h * 0.18); }

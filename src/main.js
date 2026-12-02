@@ -240,7 +240,7 @@
   function beginReview() {
     startReady = true;
     if (review === 'rhythm') { // ?review=rhythm: the Rhythm Ride, Quick Play, for screenshots
-      const go = () => { playSong({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0 }); if (params.get('debug') !== '1') debug.setVisible(false); };
+      const go = () => { playSong({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0, every: 4 }); if (params.get('debug') !== '1') debug.setVisible(false); };
       if (artMode) ST.Assets.load('rhythm').then(go); else go();
       return;
     }
@@ -258,6 +258,8 @@
   const rhythmGame = new ST.RhythmGame({
     renderer, assets: artMode ? ST.Assets : null, pads, board, settings: ST.CONFIG.rhythm,
     onDone: showRhythmResults,
+    // Gems and lanterns won in the Rhythm Ride go into the same saved collection as the cart ride's.
+    onReward: (rw) => { if (rw.type === 'gem') inventory.add('gem', rw.id); else inventory.add('lantern'); showSavedTotals(); },
   });
   let lastSong = null;
   let rhythmArtAsked = false;
@@ -279,7 +281,8 @@
   const level = () => Number($('rr-level').value) || 0;
   // Director, Dec 1: the main theme plays in the Tutorial and Quick Play (one minute each).
   $('btn-rr-tutorial').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Tutorial: Spirit Town Rag', gentle: true }));
-  $('btn-rr-quick').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: Math.min(1, level()) }));
+  // Dec 2 test (Director): Quick Play uses only a quarter of the beats (every 4th easy note, about 2.3 s apart).
+  $('btn-rr-quick').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0, every: 4 }));
   $('btn-rr-song').addEventListener('click', () => playSong({
     key: $('rr-song').value + '/' + $('rr-style').value,
     title: pickText('rr-song') + ' (' + pickText('rr-style') + ', ' + pickText('rr-level') + ')', level: level(),
@@ -287,8 +290,10 @@
   function showRhythmResults(r) {
     const share = r.total ? r.lit / r.total : 0;
     $('rr-done-title').textContent = share >= 0.8 ? 'Wonderful dancing!' : share >= 0.4 ? 'Lovely dancing!' : 'What a nice stroll!';
-    $('rr-done-text').textContent = `${r.title}: you caught ${r.lit} of ${r.total} gems` +
-      (r.perfect ? `, ${r.perfect} right on the beat` : '') + `. Longest run: ${r.best}.`;
+    $('rr-done-text').textContent = `${r.title}: you caught ${r.lit} of ${r.total} floorboards` +
+      (r.perfect ? ` (${r.perfect} right on the beat)` : '') + ` and won ${r.gems} gem${r.gems === 1 ? '' : 's'}, ` +
+      `${r.lanterns} lantern${r.lanterns === 1 ? '' : 's'}` + (r.stars ? ` and ${r.stars} rare star gem${r.stars === 1 ? '' : 's'}` : '') +
+      `. Longest run: ${r.best}. They are saved with your collection.`;
     show('rhythmDone');
   }
   $('btn-rr-again').addEventListener('click', () => { if (lastSong) playSong(lastSong); });

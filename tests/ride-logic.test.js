@@ -645,9 +645,19 @@ console.log('--- Build 04: Rhythm Ride ---');
   const chart = { notes: [{ t: 1, lane: 0 }, { t: 2, lane: 2 }, { t: 3, lane: 1 }].map((n) => Object.assign({ result: null }, n)), duration: 4 };
   const s = new R.Rhythm.RhythmSession(chart);
   s.update(0.95);
+  const quarter = R.Rhythm.buildChart(theme, { level: 0, every: 4, seed: 3 });
+  ok(quarter.notes.length === 25 && quarter.notes.every((n, i) => i === 0 || n.t - quarter.notes[i - 1].t > 2),
+     `Quick Play test (Dec 2): a quarter of the easy beats (${quarter.notes.length} boards, over 2 s apart)`);
   ok(s.press(0, 1.03) === 'perfect', 'pressing the right floorboard within 0.08 s = "Lovely!" (perfect)');
+  ok(s.rewards[0].type === 'gem' && s.rewards[0].id === 'gold', 'catching the amber board gives a gold gem');
   ok(s.press(3, 1.9) === null && s.lit === 1, 'pressing where no gem is: nothing happens (no penalty)');
   ok(s.press(2, 2.15) === 'good', 'within 0.18 s = "Nice!" (good)');
+  ok(s.rewards[1].type === 'lantern' && s.rewards[1].id === 'starPink', 'the next catch gives a lantern, in that board\'s colour (pink board -> pink star lantern)');
+  // Ten in a row gives the rare star gem; a miss resets the run but takes nothing away.
+  const ten = { notes: Array.from({ length: 12 }, (_, i) => ({ t: 1 + i, lane: i % 4, result: null })), duration: 14 };
+  const s10 = new R.Rhythm.RhythmSession(ten);
+  for (let i = 0; i < 10; i++) { s10.update(1 + i - 0.01); s10.press(i % 4, 1 + i); }
+  ok(s10.rewards.filter((r) => r.bonus && r.id === 'star').length === 1 && s10.rewards.length === 11, 'ten caught in a row: ten rewards plus one rare star gem');
   s.update(3.5);
   ok(s.counts.missed === 1 && s.lit === 2 && s.streak === 0, 'a gem that floats past is marked missed quietly; caught gems are kept');
   s.update(4.1);

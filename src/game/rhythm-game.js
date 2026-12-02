@@ -27,7 +27,7 @@
       this.stop();
       const map = ST.BEATMAPS && ST.BEATMAPS[song.key];
       if (!map) return false;
-      const chart = ST.Rhythm.buildChart(map, { level: song.level, gentle: song.gentle, seed: hash(song.key) });
+      const chart = ST.Rhythm.buildChart(map, { level: song.level, gentle: song.gentle, every: song.every, seed: hash(song.key) });
       const goodSec = this.o.board && this.o.board.isLive && this.o.board.isLive() ? 0.22 : 0.18; // a little kinder on the board
       this.session = new ST.Rhythm.RhythmSession(chart, { goodSec });
       this.song = song;
@@ -73,12 +73,20 @@
       if (!s) return;
       const t = this.songTime(now);
       const pads = this.o.pads.poll();
-      for (const lane of pads.taps) { s.press(lane, t); if (s.events.length) { const e = s.events[s.events.length - 1]; if (e.type !== 'tap') ST.Audio.play(e.type === 'perfect' ? 'gem' : 'lantern'); } }
+      for (const lane of pads.taps) {
+        if (!s.press(lane, t)) continue;
+        const e = s.events[s.events.length - 1];
+        ST.Audio.play(e.reward.type === 'gem' ? 'gem' : 'lantern');
+        if (e.bonus) ST.Audio.play('key'); // the special rising chime for the rare star
+        if (this.o.onReward) { this.o.onReward(e.reward); if (e.bonus) this.o.onReward(e.bonus); }
+      }
       this.view.draw(s, t, pads, { title: this.song.title, tutorial: !!this.song.gentle, board: this.o.board && this.o.board.isLive && this.o.board.isLive() });
       s.update(t);
       const ended = this.audio && this.audio.ended;
       if (s.done || ended) {
-        const result = { title: this.song.title, lit: s.lit, total: s.total, perfect: s.counts.perfect, best: s.best, song: this.song };
+        const gems = s.rewards.filter((r) => r.type === 'gem' && !r.bonus).length;
+        const result = { title: this.song.title, lit: s.lit, total: s.total, perfect: s.counts.perfect, best: s.best, song: this.song,
+          gems, lanterns: s.rewards.filter((r) => r.type === 'lantern').length, stars: s.rewards.filter((r) => r.bonus).length };
         this.stop();
         if (this.o.onDone) this.o.onDone(result);
       }

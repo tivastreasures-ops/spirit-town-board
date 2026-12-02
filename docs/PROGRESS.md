@@ -396,6 +396,18 @@ These two changes (moving scenery, wider spacing) were held back so the live gam
 **Verified:** tests tag `r4a` (Dec 2 01:12): 163 passed, 0 failed (new: all 19 songs copied with identical note times; chart rules; judging with no penalty; board corners). `node --check` on every `src` file: no errors.
 **Not verified:** the Rhythm Ride has not been played by a person yet; not tried on the board; music sync not checked by ear. A headless screenshot (`docs/review/build-02/rhythm-1920x1080.png`) shows the hallway, the four pads and gems coming down; gems were then made smaller and the pads taller (not re-shot). The top progress bar looked full in that screenshot, which may be the headless clock; check in a real browser.
 
+## Rhythm Ride: floorboards come to you, gems as rewards (Director, Dec 2)
+
+Director after playing: "the rhythm game is fun but HARD and that's just the easy version." Her idea, built:
+- **No gems on the way in.** The glowing floorboards themselves slide toward the player; their colour shows which lane to press.
+- **Catching a board gives a gem or a lantern of its colour**, in turn (amber: gold gem / gold star lantern; teal: blue gem / teal butterfly lantern; pink: pink heart gem / pink star lantern; violet: purple gem / purple star lantern). They are added to the saved collection, the same as the cart ride's. *(Kiro: the colour pairs and the gem-then-lantern order.)*
+- **Every 10 caught in a row also gives the rare star gem**, with the special chime.
+- **Quick Play test: a quarter of the beats** (every 4th easy note: 25 boards, about 2.3 s apart). Tutorial and songs unchanged.
+- Results say how many boards were caught and the gems, lanterns and stars won.
+
+**Verified:** tests tag `r4b`: 167 passed, 0 failed (new: quarter chart, colour rewards, gem-then-lantern, star after ten in a row). `node --check` clean.
+**Not verified:** not played by a person or shown in a browser since this change. The Director has more notes coming.
+
 ## Tunnel growth fixed (Dec 2)
 
 Director, with `docs/reference-screens/claude-build/`: frame 02 (huge close-up of the portal) is how Kiro's tunnel looked and is **not correct**; frames 01, 03, 04 are the target, where the tunnel grows larger gradually as the cart approaches. Change in `render.js`: the arch's width now grows by the same proportion every moment of the approach (a tenth of the screen when it appears, 1.3 lanes at the cart), instead of plain perspective plus a boost. The pass-through no longer swells to 2.4 screen widths; it grows to about one screen width and fades quickly into the cave. Not yet seen in a browser.
