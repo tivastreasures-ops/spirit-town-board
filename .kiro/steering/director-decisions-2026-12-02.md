@@ -29,3 +29,12 @@ Plan from your last reply stands: remove the bob, tiny sway at most, window star
 
 ## Art notes
 New art in assets/station, assets/side-view, assets/lamps. Station and side-view pieces were made by ChatGPT. Logo, wisps, button plates, lamp cut-outs, Cat Girl board images and the hallway pair are being made by Claude with ElevenLabs. Tell the Director if you need something that is not on this list.
+
+## F. Overall game flow (Director, Dec 2, approved)
+1. First launch: title (logo, wisps, Start) -> 20 s tutorial (first time ONLY; later it lives under "How to Play" in the menu) -> menu.
+2. The player starts with the cart ride (lantern choice inside Ride). When the cart ride ends, the Rhythm Ride tutorial plays (Honey Bunny, click-through; she points at the floorboards, art arriving in assets/characters/honey-bunny/).
+3. Station unlock: when the player has collected, in total across both rides, at least 10 gems, 10 lanterns, 5 keys and 3 stars, the station goes dark -> building lit -> all lit (assets/station/) and the mysterious First Visitor arrives (soft translucent silhouette, art coming). That unlocks the full game as it stands tonight.
+4. The ending screen says the game is still being built / more is coming. Keep this in the game screen only.
+5. Cart-ride music: the player chooses the song for the cart ride (the two ElevenLabs songs in assets/approved-2026-11-29/music/ are for this; more may be added). Show a simple song picker on the Ride screen; default stays the first song.
+6. Rhythm Ride: all songs get shorter, easier versions (new audio and beat maps are being made by Claude). Quick Play stays a quarter of the beats; the Director will test each level.
+Open questions for Kiro: none. Tell the Director if something cannot fit before the deadline.
