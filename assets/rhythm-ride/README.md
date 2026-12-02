@@ -14,3 +14,9 @@ Known quirks: plank counts and joints differ a little between colours (amber 8, 
 ## hallway.png (item 7)
 
 Made by ChatGPT, scaled up by Claude from 1672 x 941 to 2400 x 1350 (16:9, opaque). Straight-on, symmetrical, moonlit window centred at the far end, centre of the floor plain for the tiles. Floor planks run lengthwise towards the window. The walls are bright and busy; consider darkening the edges slightly so the cart and gems stay readable.
+
+## Hallway pair for the walking feel (Dec 2 2026)
+Made in ElevenLabs (gpt-image-2.5) from hallway.png, upscaled 1280x720 to 2400x1350 by Claude (a little soft; ask for a better upscale if it shows).
+- hallway-long.png: much longer hallway, window tiny and far away. Use at the START of a song.
+- window-closeup.png: the window with moon and town filling the frame. Fade/zoom to it as the song ENDS.
+Same style and wall decorations as hallway.png.
