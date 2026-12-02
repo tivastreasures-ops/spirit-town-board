@@ -621,11 +621,14 @@
       if (!im) { this._placeholderArch(ride); return; }
       const { ctx } = this;
       const p = this.proj(a.lane, a.z);
-      // Fixed Nov 29 (Director: "shows up small and doesn't grow until you are inside").
-      // Far away the arch is drawn up to 1.8x larger than plain perspective, so it reads from the start.
-      // The boost shrinks to 1.0 as it arrives, so at the cart it is still 1.3 lanes wide (spec D2).
-      const boost = 1 + 0.8 * (1 - p.scale);
-      const ww = 1.3 * p.spacing * p.scale * boost, hh = ww * im.naturalHeight / im.naturalWidth;
+      // Dec 2 (Director, with reference frames 01, 03, 04 from Claude's build): the tunnel must grow
+      // GRADUALLY as the cart approaches. Plain perspective keeps it tiny until the last moment and then it
+      // jumps to a huge close-up (frame 02, "not correct"). So its size follows the approach evenly instead:
+      // about a tenth of the screen wide when it appears, growing by the same proportion every second,
+      // to 1.3 lanes wide at the cart (spec D2).
+      const k = clamp01(1 - a.z / 70);
+      const startW = 0.1 * this.w, endW = 1.3 * p.spacing;
+      const ww = startW * Math.pow(endW / startW, k), hh = ww * im.naturalHeight / im.naturalWidth;
       ctx.globalAlpha = clamp01((70 - a.z) / 5);
       ctx.drawImage(im, p.x - ww / 2, p.y + 4 * p.scale - hh, ww, hh);
       ctx.globalAlpha = 1;
@@ -646,9 +649,11 @@
       const startW = 1.3 * base.spacing;
       let ww, cx, alpha;
       if (ap.route === 'cave') {
-        ww = startW + (w * 2.4 - startW) * ease;   // grows past the screen edges
+        // Dec 2: a gentle last step (to about the screen's width) that fades quickly into the cave,
+        // instead of a huge close-up of the portal (reference frame 02, "not correct").
+        ww = startW + (w * 1.1 - startW) * ease;
         cx = base.x + (this.proj(ride.laneVis, 0).x - base.x) * k;
-        alpha = 1 - smooth(k, 0.35, 1);
+        alpha = 1 - smooth(k, 0.1, 0.6);
       } else {
         ww = startW * (1 + 0.6 * ease);
         const cart = this.proj(ride.laneVis, 0).x;

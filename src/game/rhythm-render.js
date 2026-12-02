@@ -88,7 +88,7 @@
 
     // The floorboard pads near the bottom, drawn from the tile art row by row so they sit in perspective.
     _pads(ctx, L, pads) {
-      const z0 = HIT_Z - 1.0, z1 = HIT_Z + 1.0;
+      const z0 = HIT_Z - 1.6, z1 = HIT_Z + 2.4; // pad depth: tall enough to read as a floorboard
       for (let i = 0; i < 4; i++) {
         const lit = pads && pads.held[i];
         const flash = this.fx.some((f) => f.lane === i && f.age < 0.18);
@@ -129,7 +129,7 @@
       for (let k = list.length - 1; k >= 0; k--) {
         const { n, z } = list[k];
         const l = this._pt(L, n.lane, z), r = this._pt(L, n.lane + 1, z);
-        const size = (r.x - l.x) * 0.62, x = (l.x + r.x) / 2, y = l.y - size * 0.45;
+        const size = (r.x - l.x) * 0.42, x = (l.x + r.x) / 2, y = l.y - size * 0.45;
         ctx.globalAlpha = clamp01((FAR_Z - z) / 12);
         const g = ctx.createRadialGradient(x, y, 0, x, y, size);
         g.addColorStop(0, 'rgba(255,240,200,0.5)'); g.addColorStop(1, 'rgba(255,240,200,0)');
@@ -167,7 +167,7 @@
     _labels(ctx, L, info) {
       ctx.textAlign = 'center';
       for (let i = 0; i < 4; i++) {
-        const l = this._pt(L, i, HIT_Z - 0.85), r = this._pt(L, i + 1, HIT_Z - 0.85);
+        const l = this._pt(L, i, HIT_Z - 1.3), r = this._pt(L, i + 1, HIT_Z - 1.3);
         const x = (l.x + r.x) / 2;
         ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '600 14px Segoe UI, sans-serif';
         ctx.fillText(info.board ? BOARD_LABELS[i] : KEY_LABELS[i], x, l.y - 6);

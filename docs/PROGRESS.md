@@ -394,4 +394,8 @@ These two changes (moving scenery, wider spacing) were held back so the live gam
 - **Director's notes recorded:** in Claude's version grabbing used left, right and forward reaches at different heights (Director looking for the screenshot; not built). The story may become stills with speech bubbles (Director).
 
 **Verified:** tests tag `r4a` (Dec 2 01:12): 163 passed, 0 failed (new: all 19 songs copied with identical note times; chart rules; judging with no penalty; board corners). `node --check` on every `src` file: no errors.
-**Not verified:** the Rhythm Ride has not been played in a browser by anyone yet (screenshot pending); not tried on the board; music sync not checked by ear.
+**Not verified:** the Rhythm Ride has not been played by a person yet; not tried on the board; music sync not checked by ear. A headless screenshot (`docs/review/build-02/rhythm-1920x1080.png`) shows the hallway, the four pads and gems coming down; gems were then made smaller and the pads taller (not re-shot). The top progress bar looked full in that screenshot, which may be the headless clock; check in a real browser.
+
+## Tunnel growth fixed (Dec 2)
+
+Director, with `docs/reference-screens/claude-build/`: frame 02 (huge close-up of the portal) is how Kiro's tunnel looked and is **not correct**; frames 01, 03, 04 are the target, where the tunnel grows larger gradually as the cart approaches. Change in `render.js`: the arch's width now grows by the same proportion every moment of the approach (a tenth of the screen when it appears, 1.3 lanes at the cart), instead of plain perspective plus a boost. The pass-through no longer swells to 2.4 screen widths; it grows to about one screen width and fades quickly into the cave. Not yet seen in a browser.
