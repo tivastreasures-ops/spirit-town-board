@@ -244,3 +244,38 @@ title-800x360.png                  102357
 
 
 
+Retake of open, cave, alt, pickups (2026-12-01 19:19)
+--- open 1920x1080: exit 0, screenshot True
+--- cave 1920x1080: exit 0, screenshot True
+--- alt 1920x1080: exit 0, screenshot True
+--- pickups 1920x1080: exit 0, screenshot True
+--- open 800x360: exit 0, screenshot True
+--- cave 800x360: exit 0, screenshot True
+--- alt 800x360: exit 0, screenshot True
+--- pickups 800x360: exit 0, screenshot True
+
+Name                               Length
+----                               ------
+alt-1920x1080.png                 2810339
+alt-800x360.png                    536262
+arch-1920x1080.png                 734663
+arch-800x360.png                   171047
+cave-1920x1080.png                2301085
+cave-800x360.png                   427959
+exit-1920x1080.png                2578228
+exit-800x360.png                   469823
+input-lab-1920x1080.png             38161
+input-lab-800x360.png               30797
+open-1920x1080.png                2259119
+open-800x360.png                   521218
+pickups-1920x1080.png             2748795
+pickups-800x360.png                524941
+placeholder-open-1920x1080.png     138496
+placeholder-open-800x360.png        48826
+placeholder-pickups-1920x1080.png  162961
+placeholder-pickups-800x360.png     66406
+title-1920x1080.png                608023
+title-800x360.png                  102357
+
+
+

@@ -474,7 +474,7 @@ console.log('--- Paths match real file names exactly (for GitHub Pages) ---');
     if (group === 'cart') { if (v.body) paths.push(v.body); (v.passengers || []).forEach((p) => p && paths.push(p)); continue; }
     for (const p of Object.values(v)) if (typeof p === 'string') paths.push(p);
   }
-  for (const page of ['index.html', 'input-lab.html']) {
+  for (const page of ['index.html', 'input-lab.html', 'board-lab.html']) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
     for (const m of html.matchAll(/(?:src|href)="([^"#?:]+\.(?:js|css|png|mp3))"/g)) paths.push(m[1]);
   }
@@ -484,6 +484,33 @@ console.log('--- Paths match real file names exactly (for GitHub Pages) ---');
   const head = fs.readFileSync(theme).subarray(0, 3);
   const isMp3 = head.toString('latin1') === 'ID3' || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
   ok(isMp3 && fs.statSync(theme).size > 100000, `main theme is a real MP3 file (${fs.statSync(theme).size} bytes, starts with ${head.toString('hex')})`);
+}
+
+// ---------------------------------------------------------------------------
+// Board Lab (Build 03 investigation): the pure Wii Balance Board helpers, checked with made-up numbers.
+console.log('--- Board Lab: Wii Balance Board message helpers ---');
+{
+  const W = sandbox(['src/ui/wii-board.js']).ST.WiiBoard;
+  const wr = Array.from(W.writeReport(0xa400f0, [0x55]));
+  ok(wr.length === 21 && wr.slice(0, 6).join(',') === [4, 0xa4, 0x00, 0xf0, 1, 0x55].join(',') && wr.slice(6).every((b) => b === 0),
+     'write message: register flag, 3-byte address, size 1, the byte, then zero padding to 21 bytes');
+  ok(Array.from(W.readReport(0xa40024, 24)).join(',') === [4, 0xa4, 0x00, 0x24, 0, 24].join(','),
+     'read message: register flag, 3-byte address, 2-byte size');
+  const rd = W.parseRead(new Uint8Array([0, 0, 0xf0, 0x00, 0x24].concat(Array.from({ length: 16 }, (_, i) => i))));
+  ok(rd.size === 16 && rd.error === 0 && rd.offset === 0x24 && rd.bytes[15] === 15, 'read reply: size 16, no error, offset 0x24, data bytes');
+  // Calibration: every sensor reads 1000 at 0 kg, 3000 at 17 kg, 5000 at 34 kg.
+  const be = (n) => [n >> 8, n & 0xff];
+  const calBytes = [].concat(...[1000, 3000, 5000].map((v) => [].concat(be(v), be(v), be(v), be(v))));
+  const cal = W.parseCalibration(calBytes);
+  ok(cal.length === 3 && cal[0].every((v) => v === 1000) && cal[1][2] === 3000 && cal[2][3] === 5000, 'calibration bytes -> 0/17/34 kg rows of 4 sensors');
+  ok(Math.abs(W.sensorKg(1000, cal, 0)) < 1e-9 && Math.abs(W.sensorKg(2000, cal, 1) - 8.5) < 1e-9 && Math.abs(W.sensorKg(4000, cal, 2) - 25.5) < 1e-9,
+     'sensor kg: 1000 -> 0, 2000 -> 8.5 (between 0 and 17), 4000 -> 25.5 (between 17 and 34)');
+  ok(W.parseSensors([0x0b, 0xb8, 0, 1, 0x13, 0x88, 0xff, 0xff]).join(',') === '3000,1,5000,65535', 'sensor bytes are read big-endian in TR, BR, TL, BL order');
+  const right = W.balance([10, 10, 0, 0], 3), front = W.balance([10, 0, 10, 0], 3), empty = W.balance([0.5, 0.5, 0.5, 0.5], 3);
+  ok(right.x === 1 && right.y === 0 && front.y === 1 && front.x === 0 && right.total === 20,
+     'weight all on the right -> x = 1; all on the top -> y = 1; total adds the corners');
+  ok(!empty.inUse && empty.x === 0 && empty.y === 0, 'under 3 kg counts as nobody on the board (centre 0, 0)');
+  ok(W.sameId([0, 0, 0xa4, 0x20, 0x04, 0x02]) && !W.sameId([0, 0, 0xa4, 0x20, 0x01, 0x01]), 'balance board id recognised; another extension id is not');
 }
 
 console.log(`\n${passes} passed, ${fails} failed`);
