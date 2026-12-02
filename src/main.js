@@ -134,6 +134,11 @@
     const label = () => { $('btn-music').textContent = 'Music: ' + (ST.Audio.musicOn ? 'on' : 'off'); };
     $('btn-music').addEventListener('click', () => { ST.Audio.setMusic(!ST.Audio.musicOn); label(); });
     label();
+    // Music during the cart ride (Director, Dec 1): its own switch, the main theme on a loop.
+    $('ride-music-row').classList.remove('hidden');
+    const rideLabel = () => { $('btn-ride-music').textContent = 'Music during the ride: ' + (ST.Audio.rideMusicOn ? 'on' : 'off'); };
+    $('btn-ride-music').addEventListener('click', () => { ST.Audio.setRideMusic(!ST.Audio.rideMusicOn); rideLabel(); });
+    rideLabel();
   }
 
   // ---- Balance Board (Build 03): connect and re-centre on the title screen, a short note in the ride ----
@@ -188,7 +193,7 @@
 
   function show(next) {
     mode = next;
-    ST.Audio.musicFor(review ? 'review' : next); // main theme on the title screen only (Director, Dec 1)
+    ST.Audio.musicFor(review ? 'review' : next); // main theme on title and settings, and in the ride if that switch is on
     for (const k in screens) screens[k].classList.toggle('hidden', k !== next);
     hud.classList.toggle('hidden', next !== 'ride');
     document.body.classList.toggle('riding', next === 'ride'); // drives the portrait "turn sideways" prompt

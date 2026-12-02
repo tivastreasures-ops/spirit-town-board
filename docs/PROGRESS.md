@@ -366,3 +366,21 @@ Old transmitter off, prompts followed. The Director says this one (`spirit-town-
 
 **Verified:** see the test tag in the commit below. Tests include replays of recordings 3 and 4 through the real mapper (still = no lane change and cruise; left → left lane; right → back right; toes faster; heels slower), a pretend board answering the real start-up messages, re-centring mid-ride, disconnects, blocked storage, no-WebHID browsers, auto-grab, still scenery, and the cart paths.
 **Not verified:** **nobody has ridden the game with the real board yet.** Not yet seen in a browser: the Settings screen, the cart's size and Cat Girl's position, and the still scenery layout. **No claim of Balance Board support until the Director's recorded ride (B6).**
+
+**Pushed:** commit `941c74f`, confirmed on GitHub and on the live page.
+
+## Director's first rides with the board (Dec 1, late)
+
+Director's notes (screen recordings only so far; a recording of her and the screen together is next, for B6):
+- **Feet only is a little hard.** Even after re-centring, her feet were not always in the same place. **Sitting on the board is easier.** (So seated-on-the-board is a real way to play; no code change yet. The sensitivity numbers may need retuning from a seated recording.)
+- **The scenery needs to move after all** ("you were right and I didn't understand"). Kiro put the moving scenery back exactly as it was before Dec 1 (the Nov 28 spacing).
+- **Pickups were too close together in time.** Spawn gap raised from 1.4-2.2 s to **2.2-3.2 s** (`config.js`, `pickups.spawnEverySec`).
+- **Idea recalled (not decided):** one original idea was that the colour of lantern you choose changes what you see. Logged for a later design; not built.
+- The Director is checking on ChatGPT's Rhythm Ride work, and liked the 20-second tutorial; she will send it.
+
+These two changes (moving scenery, wider spacing) were held back so the live game did not change during her recording.
+
+**Later the same night:**
+- **Music during the ride:** new Settings switch, "Music during the ride", on by default (Director: "I wanted to hear music when I played... let that also be a toggle and we'll stick to the theme on a loop for now"). The main theme loops during the ride. The main Music switch still silences everything.
+- **Claude's board-test notes** (`docs/board-tests/README.md`, stills, a 40 s reel, the 20 s tutorial clip) merged. The Director reports leaning **left** is harder than right, and at about 0:23 the board acted as if leaned the wrong way until she re-seated. Recording 4 agrees: her left lean from rest was the weaker (about 0.34 against 0.43). **Lane step lowered from 0.22 to 0.18** (re-arm 0.10 to 0.08), still six times the 0.03 sitting-still wobble. A Board Lab recording made sitting ON the board would let this be tuned properly.
+- The 20 s tutorial script did not change from `docs/TUTORIAL_SCRIPT.md` (Director). Where the clip plays in the game is not decided yet.

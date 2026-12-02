@@ -41,7 +41,12 @@
   let music = null;
   let musicOn = true;
   let wanted = false;   // true while a screen that should have music is showing
+  let currentScreen = 'title';
   try { musicOn = localStorage.getItem('spiritTown.music') !== 'off'; } catch (_) { musicOn = true; }
+  // Music during the cart ride: the same main theme, looping. Director, Dec 1: "I wanted to hear music when
+  // I played", as its own toggle in Settings. On unless turned off. (The main Music switch still silences all music.)
+  let rideMusicOn = true;
+  try { rideMusicOn = localStorage.getItem('spiritTown.rideMusic') !== 'off'; } catch (_) { rideMusicOn = true; }
   // Collection sounds (lantern, key, gem chimes and the soft "whiff"). Director, Dec 1: can be turned off in Settings.
   let soundsOn = true;
   try { soundsOn = localStorage.getItem('spiritTown.sounds') !== 'off'; } catch (_) { soundsOn = true; }
@@ -83,8 +88,19 @@
       try { localStorage.setItem('spiritTown.music', on ? 'on' : 'off'); } catch (_) { /* this visit only */ }
       syncMusic();
     },
-    // Called by main.js when the screen changes: music on for the title and settings screens, off elsewhere.
-    musicFor(screen) { wanted = screen === 'title' || screen === 'settings'; syncMusic(); },
+    // Called by main.js when the screen changes: music on the title and settings screens, and during the ride
+    // while "Music during the ride" is on. Off elsewhere (Town and Rhythm placeholders, review screenshots).
+    musicFor(screen) {
+      currentScreen = screen;
+      wanted = screen === 'title' || screen === 'settings' || (screen === 'ride' && rideMusicOn);
+      syncMusic();
+    },
+    get rideMusicOn() { return rideMusicOn; },
+    setRideMusic(on) {
+      rideMusicOn = !!on;
+      try { localStorage.setItem('spiritTown.rideMusic', on ? 'on' : 'off'); } catch (_) { /* this visit only */ }
+      ST.Audio.musicFor(currentScreen);
+    },
     get soundsOn() { return soundsOn; },
     setSounds(on) {
       soundsOn = !!on;

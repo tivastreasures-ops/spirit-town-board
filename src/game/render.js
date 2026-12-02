@@ -543,11 +543,11 @@
       const mainA = 1 - Math.max(ride.caveBlend, ride.altBlend);
       const altA = ride.altBlend;
       const items = [];
-      // Still background pieces (Director, Dec 1): drawn at their fixed distance, never scrolled.
+      // Scenery moves past the cart with the track (Director, Dec 1: "the scenery needs to move").
       const collect = (list, alpha) => {
         if (alpha <= 0.01) return;
         for (const it of list) {
-          const z = it.z0;
+          const z = ((it.z0 - ride.distance) % S.period + S.period) % S.period;
           if (z > FAR_Z || z < -0.8) continue;
           items.push({ it, z, alpha });
         }

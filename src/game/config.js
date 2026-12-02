@@ -36,7 +36,7 @@
       routeKey: true,       // one guaranteed key on every cave AND every waterfall route
       routeKeyAt: 0.1,      // how far into the route the key appears (0..1); at cruise it reaches the cart about 80% of the way through
       minLaneGap: 10,       // world units: never two pickups in the same lane closer than this
-      spawnEverySec: [1.4, 2.2], // time between spawns
+      spawnEverySec: [2.2, 3.2], // time between spawns. Dec 1: was 1.4-2.2; Director found pickups too close together
       // Future uses, recorded here and NOT built in part 2:
       //   lantern -> lights and restores the railway at arrival (Build 05 ending)
       //   key     -> opens the house and secrets in Town (Build 05)
@@ -49,8 +49,8 @@
     // and sitting still varied by under 0.03.
     board: {
       onKg: 3,            // total weight above this = someone is on the board (same as the transmitter setting)
-      laneOn: 0.22,       // lean left/right this far to step one lane
-      laneOff: 0.10,      // come back inside this before the next step (holding a lean never skips two lanes)
+      laneOn: 0.18,       // lean left/right this far to step one lane. Dec 1: was 0.22; Director found leaning LEFT hard
+      laneOff: 0.08,      // come back inside this before the next step (holding a lean never skips two lanes)
       speedDead: 0.10,    // toes/heels inside this = cruise
       speedFull: 0.45,    // toes/heels this far = full faster/slower
       smoothSec: 0.1,     // smoothing, so a twitch does not jerk the cart

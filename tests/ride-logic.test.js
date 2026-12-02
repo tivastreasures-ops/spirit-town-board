@@ -581,11 +581,9 @@ for (const name of ['2026-12-01-board-test-3.json', '2026-12-01-board-test-4.jso
 
 console.log('--- Dec 1: still scenery and the approved cart ---');
 {
-  const S = sandbox(['src/game/rng.js', 'src/game/scenery.js']).ST.Scenery.build(1);
-  ok(S.main.length <= 12 && S.alt.length <= 8, `a few still pieces only ("fewer is better"): ${S.main.length} on the main track, ${S.alt.length} on the waterfall route`);
   const src = fs.readFileSync(path.join(ROOT, 'src/game/render.js'), 'utf8');
   const sceneryFn = src.slice(src.indexOf('_scenery(ride) {'), src.indexOf('// Tunnel arch approaching'));
-  ok(sceneryFn.length > 0 && !/ride\.distance/.test(sceneryFn), 'side scenery is drawn at fixed positions: the drawing code never uses the distance travelled');
+  ok(sceneryFn.length > 0 && /ride\.distance/.test(sceneryFn), 'side scenery moves past the cart with the track (Director, Dec 1: "the scenery needs to move")');
   const M = sandbox(['src/game/assets.js']).ST.MANIFEST;
   ok(M.cart.body === 'assets/approved-2026-11-29/cart/cart-rear-empty.png' && M.cart.passengers[0] === 'assets/track-world/librarian-v2/cat-rear-sit.png',
      'the approved rear-view cart is used, with Cat Girl behind the seat-back');
