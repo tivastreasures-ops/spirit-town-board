@@ -31,6 +31,7 @@
       const goodSec = this.o.board && this.o.board.isLive && this.o.board.isLive() ? 0.22 : 0.18; // a little kinder on the board
       this.session = new ST.Rhythm.RhythmSession(chart, { goodSec });
       this.song = song;
+      this.bpm = map.bpm; // step rate for the walking motion
       this.offset = (this.o.settings && this.o.settings.offsetSec) || 0;
       this.anchor = performance.now() + LEAD_IN * 1000;  // clock time at which song time is 0
       this.started = false;
@@ -80,7 +81,7 @@
         if (e.bonus) ST.Audio.play('key'); // the special rising chime for the rare star
         if (this.o.onReward) { this.o.onReward(e.reward); if (e.bonus) this.o.onReward(e.bonus); }
       }
-      this.view.draw(s, t, pads, { title: this.song.title, tutorial: !!this.song.gentle, board: this.o.board && this.o.board.isLive && this.o.board.isLive() });
+      this.view.draw(s, t, pads, { bpm: this.bpm, title: this.song.title, tutorial: !!this.song.gentle, board: this.o.board && this.o.board.isLive && this.o.board.isLive() });
       s.update(t);
       const ended = this.audio && this.audio.ended;
       if (s.done || ended) {

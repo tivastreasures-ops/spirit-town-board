@@ -11,7 +11,8 @@
   const FILL = ['#f0a640', '#3fc6c0', '#ff7fc4', '#a77bff'];
   const HIT_Z = 1.2;          // depth of the glowing line where gems should be pressed
   const FAR_Z = 60;
-  const SPEED = 9;            // depth units per second: gems are visible about 6 s ahead, readable ~3 s
+  const SPEED = 9;            // depth units per second: boards are visible about 6 s ahead, readable ~3 s
+  const BOARD_LEN = 7;        // depth of a sliding floorboard: long, like a real plank
   const KEY_LABELS = ['D / \u2190', 'F / \u2193', 'J / \u2191', 'K / \u2192'];
   const BOARD_LABELS = ['left toes', 'left heel', 'right heel', 'right toes'];
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -22,19 +23,58 @@
     img(k) { return this.assets ? this.assets.get(k) : null; }
 
     // Screen geometry for this frame: vanishing point (the window) and the floor band's bottom edges.
-    _layout() {
+    // walk = { zoom, bobY, swayX }: the walking feel (Director, Dec 2: "it doesn't feel like someone walking").
+    // The hallway slowly grows (walking toward the window), and the view dips and sways a little on each step.
+    _layout(walk) {
+      walk = walk || { zoom: 1, bobY: 0, swayX: 0 };
       const { w, h } = this.r;
       const bg = this.img('rrHallway');
-      let vx = w / 2, vy = h * 0.5, cover = null;
+      let vx = w / 2 + walk.swayX, vy = h * 0.5 + walk.bobY, cover = null;
       if (bg) {
-        const s = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
-        const dx = (w - bg.naturalWidth * s) / 2, dy = (h - bg.naturalHeight * s) / 2;
+        const s = Math.max(w / bg.naturalWidth, h / bg.naturalHeight) * walk.zoom;
+        // Zoom around the window, so the far end stays put and the walls slide outward as you walk.
+        const ax = bg.naturalWidth * 0.5, ay = bg.naturalHeight * 0.563;
+        const base = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+        const cx = (w - bg.naturalWidth * base) / 2 + ax * base, cy = (h - bg.naturalHeight * base) / 2 + ay * base;
+        const dx = cx - ax * s + walk.swayX, dy = cy - ay * s + walk.bobY;
         cover = { s, dx, dy };
-        vx = dx + bg.naturalWidth * 0.5 * s;
-        vy = dy + bg.naturalHeight * 0.563 * s;   // where the floor meets the window wall
+        vx = dx + ax * s;
+        vy = dy + ay * s;   // where the floor meets the window wall
       }
       const hw = Math.min(w * 0.38, h * 0.8);
       return { w, h, vx, vy, yb: h, edges: [0, 1, 2, 3, 4].map((i) => vx - hw + i * hw / 2), cover };
+    }
+
+    // The walking motion at song time t. bpm sets the step rate (one step per beat).
+    _walk(t, bpm, duration) {
+      if (this.reducedMotion) return { zoom: 1, bobY: 0, swayX: 0 };
+      const beat = (Math.max(0, t) * (bpm || 100)) / 60;
+      const step = Math.abs(Math.sin(Math.PI * beat));            // 0 at each footfall, 1 mid-stride
+      return {
+        zoom: 1 + 0.14 * clamp01(t / (duration || 60)),             // drift toward the window over the song
+        bobY: (1 - step) * this.r.h * 0.006,                        // a small dip on each footfall
+        swayX: Math.sin(Math.PI * beat / 2) * this.r.w * 0.004,     // gentle left-right sway, one per two steps
+      };
+    }
+
+    // Plank joints across the floor band, sliding toward the player as they walk.
+    _joints(ctx, L, t) {
+      const GAP = 3;   // depth units between joints
+      const off = ((Math.max(0, t) * SPEED) % GAP + GAP) % GAP;
+      ctx.strokeStyle = 'rgba(20,8,40,0.35)'; ctx.lineWidth = 1.5;
+      for (let z = GAP - off - 1; z < FAR_Z; z += GAP) {
+        const a = this._pt(L, 0, z), b = this._pt(L, 4, z);
+        ctx.globalAlpha = clamp01((FAR_Z - z) / 20) * 0.8;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Behind the Rhythm Ride menu and results: the hallway, standing still.
+    drawIdle() {
+      const L = this._layout();
+      this._backdrop(this.r.ctx, L);
+      this._runners(this.r.ctx, L);
     }
 
     // A point on lane edge e (0..4) at depth z.
@@ -46,9 +86,11 @@
     // session: RhythmSession; t: song time; pads: last poll; info: { title, tutorial, board, countdown }
     draw(session, t, pads, info) {
       const ctx = this.r.ctx;
-      const L = this._layout();
+      this.reducedMotion = this.r.reducedMotion;
+      const L = this._layout(this._walk(t, info.bpm, session.chart.duration));
       this._backdrop(ctx, L);
       this._runners(ctx, L);
+      this._joints(ctx, L, t);
       this._pads(ctx, L, pads);
       this._notes(ctx, L, session, t);
       this._effects(ctx, L, session);
@@ -139,7 +181,9 @@
         const g = ctx.createRadialGradient(x, l.y, 0, x, l.y, rad);
         g.addColorStop(0, FILL[n.lane]); g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, l.y, rad, 0, Math.PI * 2); ctx.fill();
-        this._tile(ctx, L, n.lane, z - 1.6, z + 1.6, true, clamp01((FAR_Z - z) / 12));
+        // A long plank lying along the lane (front edge reaches the glowing line on the beat), so it reads as a
+        // floorboard on the floor in perspective rather than a thin strip.
+        this._tile(ctx, L, n.lane, z, z + BOARD_LEN, true, clamp01((FAR_Z - z) / 12));
       }
       ctx.globalAlpha = 1;
     }

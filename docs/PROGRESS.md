@@ -411,3 +411,14 @@ Director after playing: "the rhythm game is fun but HARD and that's just the eas
 ## Tunnel growth fixed (Dec 2)
 
 Director, with `docs/reference-screens/claude-build/`: frame 02 (huge close-up of the portal) is how Kiro's tunnel looked and is **not correct**; frames 01, 03, 04 are the target, where the tunnel grows larger gradually as the cart approaches. Change in `render.js`: the arch's width now grows by the same proportion every moment of the approach (a tenth of the screen when it appears, 1.3 lanes at the cart), instead of plain perspective plus a boost. The pass-through no longer swells to 2.4 screen widths; it grows to about one screen width and fades quickly into the cave. Not yet seen in a browser.
+
+## Rhythm Ride: feels more like walking (Dec 2)
+
+Director: "It doesn't feel like someone walking, but it was fun! Maybe the tiles need to be angled a bit?" Changes in `rhythm-render.js` (drawing only; timing and rules unchanged):
+- **Longer, angled planks:** each floorboard is drawn as a long plank lying along the floor (7 depth units), so it narrows toward the window in perspective instead of a flat square.
+- **Walking motion:** a gentle step bob and side sway in time with the song's tempo, and the view drifts slowly toward the far window over the song (zoom up to 1.14). Off when the system asks for reduced motion.
+- **Plank joints** slide toward the player along every lane, so the floor itself seems to move under you.
+- **The hallway shows behind the menus** (song list and results) instead of a blank screen.
+
+**Verified:** tests tag `walk1`: 167 passed, 0 failed. Headless screenshot shows the hallway and dimmed lanes behind the results card.
+**Not verified:** the moving planks, bob and sway have not been seen mid-song (the screenshot reached the results screen) or played by a person.

@@ -363,6 +363,11 @@
       requestAnimationFrame(frame);
       return;
     }
+    if (mode === 'rhythm' || mode === 'rhythmDone') {
+      rhythmGame.view.drawIdle(); // the hallway behind the song list and the results
+      requestAnimationFrame(frame);
+      return;
+    }
     if (mode === 'ride') {
       ride.autoGrab = ST.CONFIG.board.autoGrab && board.wantsAutoGrab(); // board players collect by themselves
       ride.update(dt, state, true);
