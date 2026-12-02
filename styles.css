@@ -72,6 +72,10 @@ button:disabled { opacity:.55; cursor:wait; }
 .tbtn.grab { min-width:clamp(90px,24vmin,140px); min-height:clamp(90px,24vmin,140px); border-radius:50%;
   font-size:1.1rem; font-weight:bold; background:rgba(214,120,40,.8); border-color:var(--glow); }
 
+/* How to Play: the tutorial clip is portrait (1024x1536), so it is sized by height to fit any screen. */
+.howto video { display:block; margin:0 auto 6px; height:min(62vh, 640px); max-width:100%; border-radius:14px;
+  border:2px solid var(--edge); background:#0b0f22; }
+
 /* Short landscape phones */
 @media (max-height:420px) { .panel { padding:10px 16px; } .sub { margin-bottom:.4em; } .keys, .note { display:none; } }
 

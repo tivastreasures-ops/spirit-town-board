@@ -476,7 +476,7 @@ console.log('--- Paths match real file names exactly (for GitHub Pages) ---');
   }
   for (const page of ['index.html', 'input-lab.html', 'board-lab.html']) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
-    for (const m of html.matchAll(/(?:src|href)="([^"#?:]+\.(?:js|css|png|mp3))"/g)) paths.push(m[1]);
+    for (const m of html.matchAll(/(?:src|href|poster)="([^"#?:]+\.(?:js|css|png|jpg|mp3|mp4))"/g)) paths.push(m[1]);
   }
   const bad = [...new Set(paths)].filter((p) => !existsExact(p));
   ok(bad.length === 0, `all ${new Set(paths).size} loaded paths match a real file, letter for letter` + (bad.length ? ' -> ' + bad.join(', ') : ''));

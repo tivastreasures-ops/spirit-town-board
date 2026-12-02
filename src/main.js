@@ -12,7 +12,7 @@
 
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const screens = { title: $('screen-title'), town: $('screen-town'), rhythm: $('screen-rhythm'), settings: $('screen-settings') };
+  const screens = { title: $('screen-title'), town: $('screen-town'), rhythm: $('screen-rhythm'), settings: $('screen-settings'), howto: $('screen-howto') };
   const hud = $('hud');
   const touchUi = $('touch');
   const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
@@ -195,6 +195,7 @@
     mode = next;
     ST.Audio.musicFor(review ? 'review' : next); // main theme on title and settings, and in the ride if that switch is on
     for (const k in screens) screens[k].classList.toggle('hidden', k !== next);
+    if (next !== 'howto') $('howto-video').pause(); // leaving How to Play (button, Esc or Start) stops the clip
     hud.classList.toggle('hidden', next !== 'ride');
     document.body.classList.toggle('riding', next === 'ride'); // drives the portrait "turn sideways" prompt
     touchUi.classList.toggle('hidden', !touchVisible());
@@ -247,6 +248,16 @@
   $('btn-town').addEventListener('click', () => show('town'));
   $('btn-rhythm').addEventListener('click', () => show('rhythm'));
   $('btn-settings').addEventListener('click', () => show('settings'));
+
+  // ---- How to Play: the 20 s tutorial clip. The title music pauses while it shows (it has its own voice). ----
+  const howtoVideo = $('howto-video');
+  howtoVideo.addEventListener('error', () => { $('howto-missing').hidden = false; });
+  $('btn-howto').addEventListener('click', () => {
+    show('howto');
+    try { howtoVideo.currentTime = 0; const p = howtoVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* controls still work */ }
+  });
+  $('btn-howto-ride').addEventListener('click', () => { howtoVideo.pause(); startRide(); });
+
   document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => show('title')));
   $('btn-menu').addEventListener('click', () => show('title'));
 

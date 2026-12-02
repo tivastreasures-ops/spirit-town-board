@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#141a33">
-  <title>Spirit Town - Build 02 (part 2)</title>
+  <title>Spirit Town - Build 03</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -46,7 +46,7 @@
     <div class="panel">
       <p class="eyebrow">2:14 AM &middot; moonlit station</p>
       <h1>Spirit Town</h1>
-      <p class="sub">Build 02 &middot; part 2: lanterns, keys and gems</p>
+      <p class="sub">Build 03 &middot; Wii Balance Board</p>
       <button id="btn-start" class="big" type="button">Start Cart Ride</button>
       <p class="loading" id="loading" aria-live="polite"></p>
       <p class="saved" id="saved-totals"></p>
@@ -68,6 +68,7 @@
       </div>
       <p class="saved hidden board-status" aria-live="polite"></p>
       <div class="row">
+        <button id="btn-howto" type="button">&#9654; How to Play</button>
         <button id="btn-settings" type="button">&#9881; Settings</button>
       </div>
       <p class="keys">Keys: W/&uarr; faster &middot; S/&darr; slower &middot; A/&larr; and D/&rarr; change lane &middot; Space grab &middot; Enter start &middot; Esc menu &middot; F3 debug</p>
@@ -94,6 +95,20 @@
       <p class="saved hidden board-status" aria-live="polite"></p>
       <p class="note hidden" id="recentre-note">Re-centre any time, even mid-ride: press C, or the Re-centre button at the top of the ride. Sit comfortably for 3 seconds.</p>
       <button class="back" type="button">&#9664; Back to title</button>
+    </div>
+  </section>
+
+  <!-- How to Play: Ghost Girl's 20 s tutorial (assets/tutorial/tutorial-20s.mp4, portrait, with sound) -->
+  <section id="screen-howto" class="screen hidden">
+    <div class="panel howto">
+      <h2>How to Play</h2>
+      <video id="howto-video" src="assets/tutorial/tutorial-20s.mp4" poster="assets/tutorial/still_intro.jpg"
+             controls playsinline preload="none"></video>
+      <p class="note" id="howto-missing" hidden>The tutorial video could not load. Keys: W/S speed, A/D lanes, Space grab.</p>
+      <div class="row">
+        <button id="btn-howto-ride" type="button" class="big">Start Cart Ride</button>
+        <button class="back" type="button">&#9664; Back to title</button>
+      </div>
     </div>
   </section>
 
