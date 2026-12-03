@@ -810,6 +810,44 @@ console.log('--- Dec 3: Ghost Girl cheers, art button plates ---');
 }
 
 // ---------------------------------------------------------------------------
+console.log('--- Dec 3 plan, part A: station unlock ---');
+{
+  const { ST } = sandbox(['src/game/config.js', 'src/game/unlock.js']);
+  const need = ST.CONFIG.unlock, U = ST.Unlock;
+  ok(need.lantern === 10 && need.gem === 10 && need.key === 5 && need.star === 3, 'unlock numbers live in config.js: 10 lanterns, 10 gems, 5 keys, 3 stars');
+  ok(ST.CONFIG.cartRideSec === 90, 'the short cart ride lasts 90 s (decision B4)');
+  const t = (l, k, g, star) => ({ lantern: l, key: k, gem: { blue: g, gold: 0, pink: 0, purple: 0, star }, gemTotal: g + star });
+  ok(!U.reached(t(10, 5, 9, 3), need), '9 gems: not yet');
+  ok(!U.reached(t(10, 5, 7, 6), need), 'stars are not counted as gems (7 gems + 6 stars is not 10 gems)');
+  ok(U.reached(t(10, 5, 10, 3), need), '10 lanterns, 10 gems, 5 keys, 3 stars: unlocked');
+  ok(!U.reached(t(10, 4, 20, 9), need), 'one key short: not yet');
+  const p = U.progress(t(4, 7, 2, 1), need);
+  ok(p.map((x) => x.have + '/' + x.need).join(' ') === '4/10 2/10 5/5 1/3', 'menu hint counts never go past the target: ' + p.map((x) => x.have + '/' + x.need).join(' '));
+  const mem = new Map();
+  const store = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  const f = U.makeFlags(store);
+  ok(!f.unlocked && !f.cartDone, 'a new player: locked, no cart ride finished');
+  f.finishCart(); f.unlock();
+  const f2 = U.makeFlags(store);
+  ok(f2.unlocked && f2.cartDone, 'the unlock and the finished cart ride survive a reload');
+  f2.clear();
+  ok(!U.makeFlags(store).unlocked, 'Clear saved items resets the unlock');
+  const blocked = U.makeFlags({ getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } });
+  let threw = false; try { blocked.unlock(); } catch (_) { threw = true; }
+  ok(!threw && blocked.unlocked, 'blocked storage: no error, unlocked for this visit');
+
+  const { ST: S2 } = sandbox(['src/ui/station.js']);
+  const steps = S2.StationScene.STEPS;
+  const sounds = steps.filter((s) => s.sound).map((s) => s.sound).join(',');
+  ok(sounds === 'station,station,station,ending', 'a chime on each of the three lighting steps, the ending sting after: ' + sounds);
+  ok(steps[steps.length - 1].at <= 9000 && steps.map((s) => s.cls).filter(Boolean).join(',') === 's-off,s-building,s-all,s-visitor,s-card', 'off -> building -> all lit -> First Visitor -> card, about 8 s');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const pics = ['assets/station/station-lights-off.png', 'assets/station/station-building-lit.png', 'assets/station/station-all-lit.png', 'assets/characters/first-visitor/first-visitor.png'];
+  ok(pics.every((p) => html.includes(p) && fs.existsSync(path.join(ROOT, p))), 'the three station pictures and the First Visitor are used and exist');
+  ok(/still being built/i.test(html) && /id="btn-station"/.test(html), '"still being built" card, and a Station menu item to replay it');
+}
+
+// ---------------------------------------------------------------------------
 // Dec 2 sound effects (.kiro/steering/sfx-2026-12-02.md): files listed and present, file first,
 // code-made sound when a file fails, never an error; the Ghost Girl narration is not wired in yet.
 async function sfxTests() {

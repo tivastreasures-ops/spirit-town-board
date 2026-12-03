@@ -14,7 +14,8 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const screens = { title: $('screen-title'), intro: $('screen-intro'), menu: $('screen-menu'), board: $('screen-board'),
-    rhythm: $('screen-rhythm'), settings: $('screen-settings'), howto: $('screen-howto'), rhythmDone: $('screen-rhythm-done') };
+    rhythm: $('screen-rhythm'), settings: $('screen-settings'), howto: $('screen-howto'), rhythmDone: $('screen-rhythm-done'),
+    station: $('screen-station') };
   const hud = $('hud');
   const touchUi = $('touch');
   const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
@@ -71,6 +72,37 @@
   // Ghost Girl cheering in the corner during the cart ride (Director, Dec 3; src/ui/cheer.js).
   const cheer = new ST.Cheer($('cheer'));
 
+  // ---- Station unlock (Director's plan, Dec 3, part A; src/game/unlock.js, src/ui/station.js) ----
+  const unlock = ST.Unlock.flags;
+  const station = new ST.StationScene($('screen-station'), (name) => ST.Audio.play(name));
+  const KIND_NAMES = { lantern: 'lanterns', gem: 'gems', key: 'keys', star: 'stars' };
+  // Menu before the unlock: Cart Ride glows first, then Rhythm Ride; Station is locked, with a short hint.
+  function refreshMenu() {
+    const open = unlock.unlocked;
+    document.body.classList.toggle('locked', !open);
+    $('btn-cart').classList.toggle('next', !open && !unlock.cartDone);
+    $('btn-rhythm').classList.toggle('next', !open && unlock.cartDone);
+    $('btn-station').classList.toggle('locked', !open);
+    const p = ST.Unlock.progress(inventory.totals(), ST.CONFIG.unlock);
+    $('menu-hint').textContent = open ? '' : 'Light the station to open: ' +
+      p.map((x) => `${x.have}/${x.need} ${KIND_NAMES[x.kind]}`).join(' \u00b7 ');
+  }
+  // The lights-up sequence, then the menu with everything open. The unlock is saved first, so skipping loses nothing.
+  function playStation() {
+    unlock.unlock();
+    show('station');
+    station.start(() => { show('menu'); refreshMenu(); });
+  }
+  // After a ride: the station if the totals were just reached; otherwise `otherwise()`.
+  function afterRide(otherwise) {
+    if (!unlock.unlocked && ST.Unlock.reached(inventory.totals(), ST.CONFIG.unlock)) { playStation(); return; }
+    otherwise();
+  }
+  $('btn-station').addEventListener('click', () => {
+    if (unlock.unlocked) playStation();
+    else { $('menu-hint').classList.add('flash'); setTimeout(() => $('menu-hint').classList.remove('flash'), 600); }
+  });
+
   // ---- Art loading (R7): core art before the cart ride, the rest in the background ----
   // Dec 2: the title's Start works straight away (it leads to the tutorial or the menu); the menu's
   // Cart Ride button waits for the core art instead.
@@ -117,11 +149,13 @@
     const t = inventory.totals();
     const line = `Saved: ${t.lantern} lantern${t.lantern === 1 ? '' : 's'} · ${t.key} key${t.key === 1 ? '' : 's'} · ${t.gemTotal} gem${t.gemTotal === 1 ? '' : 's'}`;
     el.textContent = inventory.savedOk ? line : line + ' (this visit only)';
+    refreshMenu();
   }
   $('btn-clear').addEventListener('click', () => {
     // The browser's own confirm dialog: nothing is cleared unless the player says yes.
-    if (window.confirm('Clear all saved lanterns, keys and gems on this device?')) {
+    if (window.confirm('Clear all saved lanterns, keys and gems on this device? The station goes dark again too.')) {
       inventory.clear();
+      unlock.clear(); // Director's plan, Dec 3: clearing also resets the station unlock
       showSavedTotals();
     }
   });
@@ -217,6 +251,8 @@
     touchUi.classList.toggle('hidden', !touchVisible());
     document.body.classList.toggle('touch-on', touchVisible()); // Ghost Girl moves up above LEFT/RIGHT
     if (next !== 'ride') cheer.stop();
+    if (next !== 'station') station.stop();
+    if (next === 'menu') refreshMenu(); // which ride glows, what is locked
     if (next === 'ride') {
       // Plain ASCII separators so the hint never renders garbled.
       $('hud-hint').textContent = touchVisible() || review ? ''
@@ -242,12 +278,21 @@
     } catch (e) { /* not supported: the rotate prompt covers it */ }
   }
 
+  // ---- The short cart ride ends after CONFIG.cartRideSec of riding (decision B4, plan part A) ----
+  let rideTime = 0;
+  function endCartRide() {
+    ST.Audio.play('station'); // arriving at the station
+    unlock.finishCart();       // the menu now points to the Rhythm Ride
+    afterRide(() => { show('menu'); refreshMenu(); });
+  }
+
   function startRide() {
     if (!startReady) return;
     goLandscape();
     ST.Audio.unlock();
     ride.reset();
     input.resetLane(1); // every ride starts in the middle lane
+    rideTime = 0;
     updateHud();
     show('ride');
     cheer.start(); // Ghost Girl: "Grab the lanterns as they glide by!"
@@ -307,7 +352,7 @@
   const pads = new ST.RhythmPads({ target: $('game'), board, settings: ST.CONFIG.rhythm });
   const rhythmGame = new ST.RhythmGame({
     renderer, assets: artMode ? ST.Assets : null, pads, board, settings: ST.CONFIG.rhythm,
-    onDone: showRhythmResults,
+    onDone: (r) => afterRide(() => showRhythmResults(r)), // the station first, if this song reached the unlock
     // Gems and lanterns won in the Rhythm Ride go into the same saved collection as the cart ride's.
     onReward: (rw) => { if (rw.type === 'gem') inventory.add('gem', rw.id); else inventory.add('lantern'); showSavedTotals(); },
   });
@@ -448,6 +493,9 @@
         else if (ev.indexOf('collect:gem:') === 0) { inventory.add('gem', ev.slice(12)); collectedNow = true; }
       }
       if (collectedNow) { updateHud(); showSavedTotals(); }
+      // The short ride ends here (review screenshots never end).
+      rideTime += dt;
+      if (!review && ST.CONFIG.cartRideSec && rideTime >= ST.CONFIG.cartRideSec) endCartRide();
       // "Tunnel ahead" cue (R5.10): informational only.
       const chip = ride.arch ? 'Tunnel ahead: ' + LANE_NAMES[ride.arch.lane] + ' lane' : '';
       if (chip !== lastChip) {

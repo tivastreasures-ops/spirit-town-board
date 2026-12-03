@@ -69,13 +69,36 @@
   <section id="screen-menu" class="screen menu hidden">
     <div class="menu-stack">
       <img class="menu-logo" id="menu-logo" src="assets/ui/logo-original.png" alt="Spirit Town">
-      <button id="btn-cart" class="plate" type="button"><span>Cart Ride</span></button>
-      <button id="btn-rhythm" class="plate" type="button"><span>Rhythm Ride</span></button>
-      <button id="btn-howto" class="plate" type="button"><span>How to Play</span></button>
-      <button id="btn-board-help" class="plate" type="button"><span>Balance Board</span></button>
-      <button id="btn-settings" class="plate" type="button"><span>Settings</span></button>
+      <!-- The two rides, large. Before the unlock the next one to play glows (Director's plan, Dec 3). -->
+      <div class="menu-main">
+        <button id="btn-cart" class="plate" type="button"><span>Cart Ride</span></button>
+        <button id="btn-rhythm" class="plate" type="button"><span>Rhythm Ride</span></button>
+      </div>
+      <div class="menu-more">
+        <button id="btn-story" class="plate small" type="button"><span>Story</span></button>
+        <button id="btn-howto" class="plate small" type="button"><span>How to Play</span></button>
+        <button id="btn-board-help" class="plate small" type="button"><span>Balance Board</span></button>
+        <button id="btn-settings" class="plate small" type="button"><span>Settings</span></button>
+        <button id="btn-station" class="plate small" type="button"><span>Station</span></button>
+      </div>
+      <p class="menu-hint chip" id="menu-hint"></p>
       <p class="saved chip" id="saved-totals"></p>
     </div>
+  </section>
+
+  <!-- The station lights up (Director's plan, Dec 3, part A): src/ui/station.js switches the classes -->
+  <section id="screen-station" class="screen station hidden" aria-label="The station lights up">
+    <img class="st-pic st-pic-off" alt="" src="assets/station/station-lights-off.png">
+    <img class="st-pic st-pic-building" alt="" src="assets/station/station-building-lit.png">
+    <img class="st-pic st-pic-all" alt="The station, all lit up" src="assets/station/station-all-lit.png">
+    <img class="st-visitor" alt="The First Visitor" src="assets/characters/first-visitor/first-visitor.png">
+    <div class="st-card">
+      <h2>The station is lit!</h2>
+      <p>A first visitor has arrived in Spirit Town. Every ride, route and song is open now.</p>
+      <p class="st-more">Spirit Town is still being built. More is coming soon.</p>
+      <p class="note">Tap or press any key to go on.</p>
+    </div>
+    <p class="st-skip">Tap or press any key to skip</p>
   </section>
 
   <!-- Settings (Director, Dec 1): music, collection sounds, and re-centring the Balance Board.
@@ -194,6 +217,7 @@
         </select></label>
       </div>
       <button id="btn-rr-song" type="button" class="big">Play this song <small id="rr-length"></small></button>
+      <p class="note rr-locked" id="rr-locked">More songs open when you light the station.</p>
       <p class="loading" id="rr-loading" aria-live="polite"></p>
       <p class="keys">Keys: D F J K or the arrow keys &middot; Touch: tap the floorboard &middot; Balance Board: press a corner (left toes, left heel, right heel, right toes) &middot; Esc to stop</p>
       <button class="back" type="button">&#9664; Back to menu</button>
@@ -255,6 +279,8 @@
   <script src="src/game/rhythm-game.js"></script>
   <script src="src/ui/debug.js"></script>
   <script src="src/ui/cheer.js"></script>
+  <script src="src/game/unlock.js"></script>
+  <script src="src/ui/station.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>

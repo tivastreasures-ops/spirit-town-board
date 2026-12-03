@@ -459,6 +459,18 @@ Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `asset
 **Verified:** see the test tag below (new checks: all ten files listed and present, file plays instead of the code chime, both fallbacks, roll loop volume and speed cap, roll stops off the ride, the switch silences everything, narration not referenced in the code).
 **Not verified:** none of the sounds heard in a browser yet; the volumes are first guesses.
 
+## Dec 3 plan, part A: station ending and unlock (`.kiro/steering/director-plan-2026-12-03.md`)
+
+- **Unlock rule** (`src/game/unlock.js`, numbers in `config.js` `unlock`): saved totals across both rides reach 10 lanterns, 10 gems, 5 keys, 3 stars. Stars are the rare star gems and are not also counted as gems.
+- **Short cart ride:** ends after `cartRideSec` (90 s, decision B4) with the station chime. Then the station sequence if the totals were just reached, otherwise the menu, where Rhythm Ride now glows.
+- **Sequence** (`src/ui/station.js`, `#screen-station`): lights off, building lit, all lit (1.4 s cross-fades, a chime on each), the First Visitor fades in at 72% opacity on the platform, the ending sting, then the card "Spirit Town is still being built. More is coming soon." Any key or tap jumps to the card; another goes to the menu. The unlock is saved before the sequence starts, so skipping loses nothing. Runs once, at the end of whichever ride crosses the line; the menu's Station item replays it after that.
+- **Menu before the unlock:** Cart Ride glows, then Rhythm Ride after the first finished cart ride; Station is dimmed with the hint "Light the station to open: 4/10 lanterns · ..."; the Rhythm Ride offers only Tutorial and Quick Play ("More songs open when you light the station"). Story, How to Play, Balance Board and Settings stay open (help must always be reachable).
+- **Settings > Clear saved items** also resets the unlock and the finished-cart-ride flag.
+- **Not done:** routes are not locked before the unlock (the cave/waterfall choice works as before).
+
+**Verified:** new tests written (unlock numbers, stars not double-counted, hint caps, flags survive reload and clear, blocked storage, step order and sounds, pictures exist). Not run by Kiro: the Kiro shell stopped executing commands; the push script runs them before pushing.
+**Not verified:** not seen in a browser.
+
 ## Dec 3: blank plates, Ghost Girl cheers
 
 - **Plates:** Start and every menu button now use the same `.plate` rules: one picture per state (`button-plate.png`, `-hover`, `-pressed`, Claude, 672 x 225), the game's text on top, and every plain-button style (colour, border, rounded corners, minimum height) switched off. Start no longer has the original "Start" picture hard-wired. The purple panel that covered the baked text on the old plate is removed once the blank plate loads; with it, the plate's frame showed above and below the panel, which is what looked like stacked frames. The dark rounded panel behind the menu column is gone.

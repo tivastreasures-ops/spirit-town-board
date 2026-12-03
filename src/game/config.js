@@ -72,6 +72,13 @@
       sparseGapSec: 2.0,
     },
 
+    // Station unlock (Director's plan, Dec 3, part A): saved totals across both rides. Stars = rare star gems;
+    // "gem" counts the other colours.
+    unlock: { lantern: 10, gem: 10, key: 5, star: 3 },
+    // A short cart ride for judges (decision B4: about 90 s). The ride ends at this many seconds of riding,
+    // then the station lights up if the totals are reached, otherwise the menu points to the Rhythm Ride.
+    cartRideSec: 90,
+
     seed: 1,                // same seed = same tunnel lanes and scenery
   };
 
@@ -81,6 +88,7 @@
   cfg.fadeSec = Math.max(0.5, Number(cfg.fadeSec) || 0.5); // comfort floor (R8)
   cfg.board = Object.assign({}, DEFAULTS.board, user.board || {});
   cfg.rhythm = Object.assign({}, DEFAULTS.rhythm, user.rhythm || {});
+  cfg.unlock = Object.assign({}, DEFAULTS.unlock, user.unlock || {});
 
   // Pickups: merge, make the weights add up to 1, and keep pickups in one lane far enough apart
   // that two can never be in reach at once.
