@@ -118,9 +118,11 @@ button:disabled { opacity:.55; cursor:wait; }
 .plate { position:relative; display:block; width:min(300px,62vw,38vh * 3); aspect-ratio:224 / 75; min-height:0; padding:0;
   border:none; border-radius:0; box-shadow:none; outline-offset:4px;
   background-color:transparent; background-image:var(--plate); background-position:center; background-size:100% 100%; background-repeat:no-repeat;
-  transition:transform .12s ease, filter .12s ease; }
-.plate:hover { background-color:transparent; background-image:var(--plate-hover); filter:drop-shadow(0 0 10px rgba(255,216,121,.55)); transform:scale(1.03); }
-.plate:active { background-color:transparent; background-image:var(--plate-down); transform:translateY(2px) scale(.99); }
+  }
+/* Dec 3: hover and press only swap the picture. The earlier glow filter + zoom made Chrome redraw the plate in
+   pieces mid-animation (the Director saw a half-drawn plate and a "grid" on click), so both are gone. */
+.plate:hover { background-color:transparent; background-image:var(--plate-hover); }
+.plate:active { background-color:transparent; background-image:var(--plate-down); }
 .plate:disabled { filter:grayscale(.6) brightness(.8); }
 .start-plate { width:min(320px,48vw); }
 .plate span { position:absolute; inset:17% 7%; display:flex; align-items:center; justify-content:center; border-radius:6px;
