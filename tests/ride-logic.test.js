@@ -903,6 +903,17 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
        !/\.plate:hover \{[^}]*(filter|transform)/.test(css2), 'one plate picture per state; hover has no filter or zoom');
   }
 
+  // Part C: small fixes.
+  {
+    const rsrc = fs.readFileSync(path.join(ROOT, 'src/game/render.js'), 'utf8');
+    const msrc = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+    const h3 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const c3 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    ok(!/'MIDDLE'/.test(rsrc) && !/fillText\(txt/.test(rsrc) && !/Tunnel ahead: '/.test(msrc), 'C1: no LEFT / MIDDLE / RIGHT lane labels, and the tunnel chip uses an arrow');
+    ok(/id="debug" class="off"/.test(h3) && /Debug: off/.test(h3), 'C2: the debug panel is off by default');
+    ok(/function pressStart\(\) \{[\s\S]{0,200}goLandscape\(\)/.test(msrc) && /body\.started #rotate/.test(c3), 'C3: Start asks for fullscreen + landscape; a phone held upright then sees "turn sideways"');
+  }
+
   const { ST: S2 } = sandbox(['src/ui/station.js']);
   const steps = S2.StationScene.STEPS;
   const sounds = steps.filter((s) => s.sound).map((s) => s.sound).join(',');

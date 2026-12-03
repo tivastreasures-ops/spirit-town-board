@@ -23,7 +23,8 @@
   const reducedMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const artMode = params.get('placeholder') !== '1';
   const review = params.get('review');
-  const LANE_NAMES = ['LEFT', 'MIDDLE', 'RIGHT'];
+  const TUNNEL_ARROWS = ['\u25C0', '\u25B2', '\u25B6']; // left, middle, right
+  const LANE_NAMES = ['left', 'middle', 'right'];       // not shown on screen any more (plan part C1)
 
   // One adapter per device, all behind the same interface.
   const input = new ST.InputManager();
@@ -40,6 +41,7 @@
     scenery: ST.Scenery.build(ST.CONFIG.seed),
   });
   const debug = new ST.DebugPanel();
+  if (params.get('debug') === '1') debug.setVisible(true); // plan part C2: hidden by default; ?debug=1, F3 or Settings shows it
   const ride = new ST.Ride();
   const idleInput = ST.neutralInput();
 
@@ -341,6 +343,7 @@
   function pressStart() {
     ST.Audio.unlock();
     goLandscape();                                       // phones: fullscreen + landscape, asked on this tap
+    document.body.classList.add('started');              // from now on a phone held upright sees "turn sideways"
     new Image().src = 'assets/ui/menu-background.jpg';   // fetched while the story and tutorial play
     if (introSeen()) { fadeTo('menu'); return; }
     try { localStorage.setItem(INTRO_KEY, 'yes'); } catch (_) { /* storage blocked: it may show again next visit */ }
@@ -510,7 +513,8 @@
       rideTime += dt;
       if (!review && ST.CONFIG.cartRideSec && rideTime >= ST.CONFIG.cartRideSec) endCartRide();
       // "Tunnel ahead" cue (R5.10): informational only.
-      const chip = ride.arch ? 'Tunnel ahead: ' + LANE_NAMES[ride.arch.lane] + ' lane' : '';
+      // Plan part C1: no lane names; an arrow shows which lane the tunnel is in.
+      const chip = ride.arch ? 'Tunnel ahead ' + TUNNEL_ARROWS[ride.arch.lane] : '';
       if (chip !== lastChip) {
         tunnelChip.textContent = chip;
         tunnelChip.classList.toggle('hidden', !chip);

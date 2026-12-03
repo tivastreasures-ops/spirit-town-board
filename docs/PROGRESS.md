@@ -459,6 +459,14 @@ Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `asset
 **Verified:** see the test tag below (new checks: all ten files listed and present, file plays instead of the code chime, both fallbacks, roll loop volume and speed cap, roll stops off the ride, the switch silences everything, narration not referenced in the code).
 **Not verified:** none of the sounds heard in a browser yet; the volumes are first guesses.
 
+## Dec 3 plan, part C (small fixes)
+
+1. **Lane labels removed** everywhere (both drawing modes). The "Tunnel ahead" chip now shows an arrow (◀ ▲ ▶) instead of a lane name.
+2. **Debug panel off by default.** Settings, F3 or `?debug=1` shows it.
+3. **Android landscape:** Start (on the title) asks for fullscreen, then a landscape lock; Cart Ride asks again. If the lock fails or the phone is held upright, every screen after Start shows "Turn your phone sideways to play" (it was the ride only). **Not tested on Android Chrome by Kiro**; the Director's phone test is needed.
+4. Ghost Girl cheers unchanged (lanterns 1, 5, 10, 15...). 5. Cat Girl's size: left for part E.
+- Disclosure: the Director's tool answers (ElevenLabs image tools, by Claude) for the First Visitor, Honey Bunny, track tiles, side-view rail strip, cat paws, title and menu backgrounds, storybook edits; smaller logo noted.
+
 ## Dec 3 plan, part A follow-up (the funnel always reaches the unlock) and part B (title, menu, storybook)
 
 Director's answers on part A: keep help screens open, routes stay open, keep 10/10/5/3, and make the first runs always reach it.

@@ -11,7 +11,7 @@
   <canvas id="game" aria-label="Rail cart ride"></canvas>
 
   <!-- Input debug readout (toggle with F3 or the Debug button) -->
-  <div id="debug">
+  <div id="debug" class="off"><!-- plan part C2: off by default; Settings or F3 shows it -->
     <div class="dbg-title">INPUT DEBUG <span id="dbg-fps"></span></div>
     <div class="dbg-row"><span>speed</span><b id="dbg-speed">0.00</b></div>
     <div class="dbg-bar"><i id="dbg-speed-bar"></i></div>
@@ -27,7 +27,7 @@
   </div>
 
   <!-- Phones held upright during a ride: asks for landscape (shown by CSS only) -->
-  <div id="rotate" aria-live="polite"><div><div class="turn-icon" aria-hidden="true">&#128241;</div><p>Turn your phone sideways to ride</p></div></div>
+  <div id="rotate" aria-live="polite"><div><div class="turn-icon" aria-hidden="true">&#128241;</div><p>Turn your phone sideways to play</p></div></div>
 
   <!-- HUD during the ride -->
   <div id="hud" class="hidden">
@@ -120,7 +120,7 @@
       <h2>Settings</h2>
       <div class="row">
         <button id="btn-touch" type="button">Touch controls: auto</button>
-        <button id="btn-debug" type="button">Debug: on</button>
+        <button id="btn-debug" type="button">Debug: off</button>
       </div>
       <div class="row">
         <button id="btn-grabhint" type="button">GRAB hint: on</button>

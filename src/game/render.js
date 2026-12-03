@@ -216,11 +216,7 @@
           ctx.stroke();
         }
       }
-      ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = '600 13px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-      ['LEFT', 'MIDDLE', 'RIGHT'].forEach((txt, lane) => {
-        const p = this.proj(lane, 3);
-        ctx.fillText(txt, p.x, p.y - 4);
-      });
+      // Plan part C1 (Dec 3): no LEFT / MIDDLE / RIGHT lane labels.
     }
 
     _sidePosts(ride) {
@@ -533,17 +529,8 @@
       this._laneLabels();
     }
 
-    // Lane labels, kept above the cart so they never overlap it (R2.4).
-    _laneLabels() {
-      const { ctx } = this;
-      const { ch } = this._cartSize();
-      const cartTop = this.cartY - ch;
-      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = '600 13px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-      ['LEFT', 'MIDDLE', 'RIGHT'].forEach((txt, lane) => {
-        const p = this.proj(lane, 3);
-        ctx.fillText(txt, p.x, Math.min(p.y - 4, cartTop - 6));
-      });
-    }
+    // Plan part C1 (Dec 3): the LEFT / MIDDLE / RIGHT lane labels are removed everywhere.
+    _laneLabels() { /* intentionally empty */ }
 
     // The three lanes drawn from the track picture (track-straight-large.png).
     // Rows 180-230 of that picture are exactly one tie and its stones, nearly the same width top to bottom.
