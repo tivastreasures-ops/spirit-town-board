@@ -1,31 +1,33 @@
 # Spirit Town — The Railway Lights
 
-A cozy, whimsical rail-cart ride for **Kiroween 2026 (Resurrection category)**, built with **Kiro**.
+A cozy, whimsical game for **Kiroween 2026 (Resurrection category)**, built with **Kiro**.
 
-It's 2:14 AM at a moonlit station. You ride a little rail cart down a three-lane track toward Spirit Town, collecting lanterns, keys and gems. A tunnel arch appears in one lane: steer into it to ride through the crystal cave, or stay out for the moonlit waterfall route. Neither choice is wrong. Nothing in this game punishes you.
+It's 2:14 AM. Cat Girl can't sleep, and Ghost Girl drifts past her window: the lamp lights of Spirit Town are disappearing. You ride a little rail cart down a three-lane track, gathering lanterns, keys and gems, then dance down a haunted hallway in the Rhythm Ride. Gather enough and the railway station lights up again, and Spirit Town's First Visitor arrives. Nothing in this game punishes you: a missed lantern just floats by.
 
-**Resurrection:** the featured controller is the original **Nintendo Wii Balance Board (RVL-WBC-01)**, played seated. *Status: the board is paired and readable on Windows, but it is **not yet connected to the game**. Keyboard and touch work today.*
+**Play:** https://tivastreasures-ops.github.io/spirit-town-board/ (desktop Chrome or Edge, or Android Chrome in landscape)
 
-**Play:** https://tivastreasures-ops.github.io/spirit-town-board/ *(live once GitHub Pages is switched on)*
+**Resurrection:** the featured controller is the original **Nintendo Wii Balance Board (RVL-WBC-01)**, played seated. It is **optional and experimental**: it works in desktop Chrome or Edge only (WebHID), and keyboard and touch always work as the fallback.
+
+## How a first visit goes
+
+1. **Title**, then a three-page **storybook** (skip any time) and Ghost Girl's 20-second **tutorial**. Both play on the first visit only; later they are under Story and How to Play in the menu.
+2. **Cart Ride** (about 90 s): lanterns, keys and gems in three lanes. A tunnel arch appears in one lane: steer into it for the crystal cave, or stay out for the moonlit waterfall. Both routes are equal, and each has a key.
+3. **Rhythm Ride**, Quick Play (about 1 min): glowing floorboards slide toward you; press that floorboard as it reaches the line. Each catch gives a gem or a lantern in its colour, and catching many gives rare star gems.
+4. **The station lights up** once your saved totals reach 10 lanterns, 10 gems, 5 keys and 3 stars. A first cart ride plus a first Quick Play gets there when you catch most things. The station goes from dark to fully lit, the First Visitor arrives, and every song and menu item opens. Station in the menu replays it.
+
+Spirit Town is still being built. More is coming.
 
 ## Controls
 
-| Action | Keyboard | Touch (phone) |
-| --- | --- | --- |
-| Faster / slower | W / S or ↑ / ↓ | ▲ FASTER / ▼ SLOWER |
-| Change lane | A / D or ← / → | ◀ LEFT / ▶ RIGHT |
-| Grab | Space | GRAB |
-| Menu / debug | Esc / F3 | ◀ Menu |
+| Action | Keyboard | Touch (phone, landscape) | Balance Board (optional) |
+| --- | --- | --- | --- |
+| Cart: faster / slower | W / S or ↑ / ↓ | ▲ FASTER / ▼ SLOWER | toes / heels |
+| Cart: change lane | A / D or ← / → | ◀ LEFT / ▶ RIGHT | lean left / right |
+| Cart: grab | Space | GRAB | grabs by itself |
+| Rhythm: press a floorboard | D F J K, 1–4, or the arrow keys | tap the floorboard | press a corner (left toes, left heel, right heel, right toes) |
+| Menu | Esc | ◀ Menu | — |
 
-Phones: turn sideways; the touch buttons appear on their own.
-
-## What's in it now
-
-- Forward-facing ride with three lanes, track-world scenery, moon and drifting mist.
-- Lanterns, keys and gems, each with its own look, sound and count, saved on your device.
-- An optional one-lane tunnel: crystal cave or moonlit waterfall route, with no penalty either way.
-- Settings for the GRAB hint and touch controls, plus a live input readout (F3) that shows exactly what the game receives: `{speed, lane, grab}`.
-- Placeholders for the **Town** (your house is open the moment you arrive) and the separate **Rhythm Ride**. Both are planned, not built.
+The Balance Board help screen in the menu explains pairing (Windows Bluetooth, the red SYNC button) and connecting. Settings has music, sound effects, touch controls, re-centring the board, and a live input readout (also F3).
 
 ## Run it yourself
 
@@ -36,18 +38,24 @@ Tests (Node, no packages): `node tests/ride-logic.test.js`
 
 ## How it's built
 
-- Plain HTML, CSS and JavaScript with Canvas 2D. No build step and no dependencies.
-- **One input interface.** Each device (keyboard, touch, and later phone tilt and the Balance Board) is a separate adapter returning `{speed, lane, grab}`. The game never reads a device directly. The tests check that the input files stay unchanged as the game grows.
-- Art comes from one manifest. Any missing picture falls back to a drawn shape, so the game never breaks.
+- Plain HTML, CSS and JavaScript with Canvas 2D. No build step, no dependencies, no backend.
+- **One input interface.** Keyboard, touch and the Balance Board are separate adapters, all returning `{speed, lane, grab}`. The game never reads a device directly, and the tests check that the original input files stay byte-for-byte unchanged.
+- The Balance Board is read directly in the browser over WebHID: the game decodes the board's own sensor reports, learns your resting position ("sit comfortably" for 3 seconds) and turns leans into lanes and speed.
+- Rhythm Ride note times come from beat maps measured from each song's audio.
+- Art comes from one manifest. A missing picture falls back to a drawn shape and a missing sound to a small code-made one, so the game never breaks.
 
 ## Built with Kiro
 
-See [`docs/kiro-write-up.md`](docs/kiro-write-up.md). Specs, steering and the build records are in [`.kiro/`](.kiro) and [`docs/`](docs).
+See [`docs/kiro-write-up.md`](docs/kiro-write-up.md). Specs, steering and build records are in [`.kiro/`](.kiro) and [`docs/`](docs) (`docs/PROGRESS.md` lists what was verified and what was not, build by build).
 
 ## Disclosure
 
-The art is AI-generated (OpenAI ChatGPT image tools, under the creator's direction), and part of it predates this build. The main theme was generated with ElevenLabs; the rhythm tracks were made with Claude from public-domain ragtime (Joplin, James Scott). Sound effects are generated in code. See [`docs/ART_DISCLOSURE.md`](docs/ART_DISCLOSURE.md).
+- **Art:** AI-generated with OpenAI ChatGPT image tools and ElevenLabs image tools, under the creator's direction. Part of it predates this build.
+- **Music:** the main theme and the pop, rock, country and K-pop rhythm tracks were generated with ElevenLabs Music. The piano, organ, swing and electro-swing rhythm tracks are arrangements of public-domain ragtime (Scott Joplin, James Scott) made with Claude from MIDI and sheet music.
+- **Sound effects and voice:** generated with ElevenLabs. The tutorial video's lip sync was made with HeyGen. A few small sounds are made in code.
+
+Details: [`docs/ART_DISCLOSURE.md`](docs/ART_DISCLOSURE.md).
 
 ## Licence
 
-Code: MIT ([`LICENSE`](LICENSE)). For the art, see the disclosure above.
+Code: MIT ([`LICENSE`](LICENSE)). For the art, music and sound, see the disclosure above.
