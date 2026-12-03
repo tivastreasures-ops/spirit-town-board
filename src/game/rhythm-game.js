@@ -30,7 +30,7 @@
       const chart = ST.Rhythm.buildChart(map, { level: song.level, gentle: song.gentle, every: song.every, seed: hash(song.key),
         sparseGapSec: this.o.settings && this.o.settings.sparseGapSec });
       const goodSec = this.o.board && this.o.board.isLive && this.o.board.isLive() ? 0.22 : 0.18; // a little kinder on the board
-      this.session = new ST.Rhythm.RhythmSession(chart, { goodSec });
+      this.session = new ST.Rhythm.RhythmSession(chart, { goodSec, starEvery: song.starEvery || 0 });
       this.song = song;
       this.bpm = map.bpm; // step rate for the walking motion
       this.offset = (this.o.settings && this.o.settings.offsetSec) || 0;

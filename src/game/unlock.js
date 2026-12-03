@@ -10,6 +10,7 @@
 
   const KEY = 'spiritTown.unlocked';     // 'yes' once the station has lit up
   const CART_KEY = 'spiritTown.cartDone'; // 'yes' after the first finished cart ride (menu steers to the Rhythm Ride)
+  const QUICK_KEY = 'spiritTown.quickDone'; // 'yes' after the first finished Quick Play (first-run stars end)
 
   // What counts toward the unlock, from inventory totals.
   function counts(t) {
@@ -37,14 +38,16 @@
     return {
       get unlocked() { return get(KEY) === 'yes' || mem[KEY] === 'yes'; },
       get cartDone() { return get(CART_KEY) === 'yes' || mem[CART_KEY] === 'yes'; },
+      get quickDone() { return get(QUICK_KEY) === 'yes' || mem[QUICK_KEY] === 'yes'; },
       unlock() { set(KEY, 'yes'); },
       finishCart() { set(CART_KEY, 'yes'); },
-      clear() { del(KEY); del(CART_KEY); }, // Settings > "Clear saved items"
+      finishQuick() { set(QUICK_KEY, 'yes'); },
+      clear() { del(KEY); del(CART_KEY); del(QUICK_KEY); }, // Settings > "Clear saved items"
     };
   }
 
   let store = null;
   try { store = (typeof window !== 'undefined' && window.localStorage) || null; } catch (_) { store = null; }
 
-  ST.Unlock = { KEY, CART_KEY, counts, reached, progress, makeFlags, flags: makeFlags(store) };
+  ST.Unlock = { KEY, CART_KEY, QUICK_KEY, counts, reached, progress, makeFlags, flags: makeFlags(store) };
 })(window.SpiritTown = window.SpiritTown || {});

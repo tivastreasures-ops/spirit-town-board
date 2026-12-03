@@ -78,6 +78,13 @@
     // A short cart ride for judges (decision B4: about 90 s). The ride ends at this many seconds of riding,
     // then the station lights up if the totals are reached, otherwise the menu points to the Rhythm Ride.
     cartRideSec: 90,
+    // First runs only (Director, Dec 3): the first cart ride and the first Quick Play together always reach the
+    // unlock when the player catches most items. After the first run of each, the normal amounts apply.
+    firstRun: {
+      cartKeysAt: [12, 28, 44, 60, 76],                    // seconds of riding: extra guaranteed keys (on top of tunnel keys)
+      cartWeights: { lantern: 0.55, gem: 0.40, key: 0.05 }, // more gems on the first cart ride
+      quickStarEvery: 5,                                   // first Quick Play: a star for every 5 floorboards caught (no streak needed)
+    },
 
     seed: 1,                // same seed = same tunnel lanes and scenery
   };
@@ -89,6 +96,7 @@
   cfg.board = Object.assign({}, DEFAULTS.board, user.board || {});
   cfg.rhythm = Object.assign({}, DEFAULTS.rhythm, user.rhythm || {});
   cfg.unlock = Object.assign({}, DEFAULTS.unlock, user.unlock || {});
+  cfg.firstRun = Object.assign({}, DEFAULTS.firstRun, user.firstRun || {});
 
   // Pickups: merge, make the weights add up to 1, and keep pickups in one lane far enough apart
   // that two can never be in reach at once.

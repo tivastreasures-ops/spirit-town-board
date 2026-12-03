@@ -7,7 +7,7 @@
   <title>Spirit Town</title>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="plate-blank">
   <canvas id="game" aria-label="Rail cart ride"></canvas>
 
   <!-- Input debug readout (toggle with F3 or the Debug button) -->
@@ -47,16 +47,28 @@
   <!-- Title (Director, Dec 2): the logo, drifting wisps and one Start button. Nothing else.
        The art loader (main.js) swaps in the cleaner assets/ui/ versions when they arrive. -->
   <section id="screen-title" class="screen title">
+    <!-- Dec 3 plan, part B: the four new wisps drift over the night sky (title-background.jpg, in styles.css) -->
     <div class="wisps" aria-hidden="true">
-      <img class="wisp" alt="" src="assets/track-world/ghost-wisp.png"><img class="wisp" alt="" src="assets/track-world/ghost-wisp.png">
-      <img class="wisp" alt="" src="assets/track-world/ghost-wisp.png"><img class="wisp" alt="" src="assets/track-world/ghost-wisp.png">
-      <img class="wisp" alt="" src="assets/track-world/ghost-wisp.png"><img class="wisp" alt="" src="assets/track-world/ghost-wisp.png">
+      <img class="wisp" alt="" src="assets/ui/wisp-1.png"><img class="wisp" alt="" src="assets/ui/wisp-2.png">
+      <img class="wisp" alt="" src="assets/ui/wisp-3.png"><img class="wisp" alt="" src="assets/ui/wisp-4.png">
+      <img class="wisp" alt="" src="assets/ui/wisp-2.png"><img class="wisp" alt="" src="assets/ui/wisp-1.png">
     </div>
     <div class="title-stack">
-      <h1 class="logo"><img id="logo-img" src="assets/ui/logo-original.png" alt="Spirit Town"></h1>
+      <h1 class="logo"><img id="logo-img" src="assets/ui/spirit-town-logo.png" alt="Spirit Town"></h1>
       <button id="btn-start" class="plate start-plate" type="button"><span>&#9654; Start</span></button>
       <p class="loading" id="loading" aria-live="polite"></p>
     </div>
+  </section>
+
+  <!-- Storybook opening (Dec 3 plan, part B): 3 pages, fade-and-slide, captions drawn by the game (src/ui/storybook.js).
+       First launch: before the tutorial. Later: "Story" in the menu. -->
+  <section id="screen-story" class="screen story hidden" aria-label="Story">
+    <div class="sb-page" id="sb-page">
+      <img id="sb-img" alt="" src="assets/storybook/page-1.jpg">
+      <p class="sb-caption" id="sb-caption"></p>
+    </div>
+    <p class="sb-hint" id="sb-hint">Tap, click or press Space for the next page</p>
+    <button id="btn-story-skip" class="chip skip" type="button">Skip &#9654;&#9654;</button>
   </section>
 
   <!-- First launch only: the 20 s tutorial, then a fade into the menu. Later it lives under How to Play. -->
@@ -68,7 +80,7 @@
   <!-- Menu (Director, Dec 2): art buttons over the lit station -->
   <section id="screen-menu" class="screen menu hidden">
     <div class="menu-stack">
-      <img class="menu-logo" id="menu-logo" src="assets/ui/logo-original.png" alt="Spirit Town">
+      <img class="menu-logo" id="menu-logo" src="assets/ui/spirit-town-logo.png" alt="Spirit Town">
       <!-- The two rides, large. Before the unlock the next one to play glows (Director's plan, Dec 3). -->
       <div class="menu-main">
         <button id="btn-cart" class="plate" type="button"><span>Cart Ride</span></button>
@@ -281,6 +293,7 @@
   <script src="src/ui/cheer.js"></script>
   <script src="src/game/unlock.js"></script>
   <script src="src/ui/station.js"></script>
+  <script src="src/ui/storybook.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>

@@ -114,7 +114,9 @@
       const r = REWARDS[lane];
       const reward = this.lit % 2 === 1 ? { type: 'gem', id: r.gem } : { type: 'lantern', id: r.lantern };
       this.rewards.push(reward);
-      const bonus = this.streak % BONUS_EVERY === 0 ? { type: 'gem', id: 'star', bonus: true } : null;
+      // Normally a star for every 10 in a row. First Quick Play (Director, Dec 3): opts.starEvery caught, no streak needed.
+      const starNow = this.o.starEvery ? this.lit % this.o.starEvery === 0 : this.streak % BONUS_EVERY === 0;
+      const bonus = starNow ? { type: 'gem', id: 'star', bonus: true } : null;
       if (bonus) this.rewards.push(bonus);
       this.events.push({ type: best.result, lane, reward, bonus });
       return best.result;

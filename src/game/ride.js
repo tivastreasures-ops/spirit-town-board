@@ -75,6 +75,20 @@
       this.altBlend = 0;
       this.tunnelsDone = 0;
       this.reviewFrozen = false;
+      this.time = 0;           // seconds of riding (active only)
+      this.boost = null;       // first-ride extras, see setBoost()
+    }
+
+    // First cart ride only (Director, Dec 3): extra keys at set times and a different spawn mix.
+    // boost: { keysAt: [seconds...], weights: { lantern, gem, key } }. Call after reset(); reset() clears it.
+    setBoost(boost) {
+      if (!boost) { this.boost = null; return; }
+      const w = boost.weights || this.pcfg.weights;
+      const sum = (w.lantern || 0) + (w.gem || 0) + (w.key || 0) || 1;
+      this.boost = {
+        keysAt: (boost.keysAt || []).slice().sort((a, b) => a - b),
+        weights: { lantern: (w.lantern || 0) / sum, gem: (w.gem || 0) / sum, key: (w.key || 0) / sum },
+      };
     }
 
     // Build 01 compatibility: the nearest pickup still ahead of the cart.
@@ -120,6 +134,7 @@
         this.archPass.age += dt;
         if (this.archPass.age >= ARCH_PASS_SEC) this.archPass = null;
       }
+      if (active) this.time += dt;
       this._updateTunnel(step, active);
       this._updateBlends(dt);
       this._updatePickups(dt, step);
@@ -195,6 +210,11 @@
       if (this.routeKeyPending && this.route !== 'open' && this.routeProgress >= this.pcfg.routeKeyAt) {
         if (this._spawn('key', true)) { this.routeKeyPending = false; this.events.push('spawn:routeKey'); }
       }
+      // First ride: the extra guaranteed keys, each at its time (retried next frame if every lane is busy).
+      const b = this.boost;
+      if (b && b.keysAt.length && this.time >= b.keysAt[0]) {
+        if (this._spawn('key', false)) { b.keysAt.shift(); this.events.push('spawn:boostKey'); }
+      }
 
       // Regular spawns.
       this.respawnIn -= dt;
@@ -208,7 +228,7 @@
     }
 
     _pickType() {
-      const w = this.pcfg.weights, r = this.pickRng();
+      const w = (this.boost && this.boost.weights) || this.pcfg.weights, r = this.pickRng();
       if (r < w.lantern) return 'lantern';
       if (r < w.lantern + w.gem) return 'gem';
       return 'key';

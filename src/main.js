@@ -15,7 +15,7 @@
   const params = new URLSearchParams(location.search);
   const screens = { title: $('screen-title'), intro: $('screen-intro'), menu: $('screen-menu'), board: $('screen-board'),
     rhythm: $('screen-rhythm'), settings: $('screen-settings'), howto: $('screen-howto'), rhythmDone: $('screen-rhythm-done'),
-    station: $('screen-station') };
+    station: $('screen-station'), story: $('screen-story') };
   const hud = $('hud');
   const touchUi = $('touch');
   const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
@@ -59,15 +59,12 @@
   });
   updateHintLabel();
 
-  // ---- Cleaner title and menu art (Director, Dec 2): use the assets/ui/ versions as soon as they exist ----
-  // Each picture is tried quietly; if it is missing the current one stays. Names as the Director listed them.
-  function tryArt(src, ok) { const im = new Image(); im.onload = () => ok(src); im.src = src; }
-  tryArt('assets/ui/spirit-town-logo.png', (s) => { $('logo-img').src = s; $('menu-logo').src = s; });
-  tryArt('assets/ui/ghost-wisp.png', (s) => document.querySelectorAll('.wisp').forEach((w) => { w.src = s; }));
-  const rootStyle = document.documentElement.style;
-  tryArt('assets/ui/button-plate.png', (s) => { rootStyle.setProperty('--plate', `url("${s}")`); document.body.classList.add('plate-blank'); });
-  tryArt('assets/ui/button-plate-hover.png', (s) => rootStyle.setProperty('--plate-hover', `url("${s}")`));
-  tryArt('assets/ui/button-plate-pressed.png', (s) => rootStyle.setProperty('--plate-down', `url("${s}")`));
+  // Dec 3 plan, part B: the final logo, wisps and plates are named directly in index.html and styles.css
+  // (the old "try the cleaner art if it exists" step is gone; logo-original.png is retired).
+
+  // Storybook opening (part B; src/ui/storybook.js).
+  const storybook = new ST.Storybook({ screen: $('screen-story'), page: $('sb-page'), img: $('sb-img'),
+    caption: $('sb-caption'), skip: $('btn-story-skip') });
 
   // Ghost Girl cheering in the corner during the cart ride (Director, Dec 3; src/ui/cheer.js).
   const cheer = new ST.Cheer($('cheer'));
@@ -253,6 +250,7 @@
     if (next !== 'ride') cheer.stop();
     if (next !== 'station') station.stop();
     if (next === 'menu') refreshMenu(); // which ride glows, what is locked
+    if (next !== 'story') storybook.stop();
     if (next === 'ride') {
       // Plain ASCII separators so the hint never renders garbled.
       $('hud-hint').textContent = touchVisible() || review ? ''
@@ -293,6 +291,9 @@
     ride.reset();
     input.resetLane(1); // every ride starts in the middle lane
     rideTime = 0;
+    // First cart ride only: extra guaranteed keys and more gems (config.js firstRun), so the funnel reaches the unlock.
+    const fr = ST.CONFIG.firstRun;
+    if (!unlock.cartDone && fr) ride.setBoost({ keysAt: fr.cartKeysAt, weights: fr.cartWeights });
     updateHud();
     show('ride');
     cheer.start(); // Ghost Girl: "Grab the lanterns as they glide by!"
@@ -336,15 +337,20 @@
   introVideo.addEventListener('ended', endIntro);
   introVideo.addEventListener('error', endIntro); // no clip: straight on to the menu
   $('btn-intro-skip').addEventListener('click', endIntro);
+  // First launch (plan part B): Start -> storybook -> 20 s tutorial -> menu. Later launches: Start -> menu.
   function pressStart() {
     ST.Audio.unlock();
-    new Image().src = 'assets/station/station-all-lit.png'; // the menu background, fetched while the tutorial plays
+    goLandscape();                                       // phones: fullscreen + landscape, asked on this tap
+    new Image().src = 'assets/ui/menu-background.jpg';   // fetched while the story and tutorial play
     if (introSeen()) { fadeTo('menu'); return; }
     try { localStorage.setItem(INTRO_KEY, 'yes'); } catch (_) { /* storage blocked: it may show again next visit */ }
-    fadeTo('intro', () => {
+    ST.Storybook.preload();
+    fadeTo('story', () => storybook.start(() => fadeTo('intro', () => {
       try { introVideo.currentTime = 0; const p = introVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (_) { endIntro(); }
-    });
+    })));
   }
+  // "Story" in the menu: the same three pages, then back to the menu.
+  $('btn-story').addEventListener('click', () => { ST.Storybook.preload(); show('story'); storybook.start(() => show('menu')); });
   $('btn-start').addEventListener('click', pressStart);
   startBtn.addEventListener('click', startRide);
   $('btn-board-help').addEventListener('click', () => show('board'));
@@ -352,7 +358,10 @@
   const pads = new ST.RhythmPads({ target: $('game'), board, settings: ST.CONFIG.rhythm });
   const rhythmGame = new ST.RhythmGame({
     renderer, assets: artMode ? ST.Assets : null, pads, board, settings: ST.CONFIG.rhythm,
-    onDone: (r) => afterRide(() => showRhythmResults(r)), // the station first, if this song reached the unlock
+    onDone: (r) => {
+      if (r.song && r.song.quick) unlock.finishQuick(); // first-run stars end after one finished Quick Play
+      afterRide(() => showRhythmResults(r));            // the station first, if this song reached the unlock
+    },
     // Gems and lanterns won in the Rhythm Ride go into the same saved collection as the cart ride's.
     onReward: (rw) => { if (rw.type === 'gem') inventory.add('gem', rw.id); else inventory.add('lantern'); showSavedTotals(); },
   });
@@ -390,7 +399,9 @@
   // Director, Dec 1: the main theme plays in the Tutorial and Quick Play (one minute each).
   $('btn-rr-tutorial').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Tutorial: Spirit Town Rag', gentle: true }));
   // Dec 2 test (Director): Quick Play uses only a quarter of the beats (every 4th easy note, about 2.3 s apart).
-  $('btn-rr-quick').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0, every: 4 }));
+  // Dec 3: the first Quick Play gives a star for every 5 caught (config.js firstRun), so the funnel reaches the unlock.
+  $('btn-rr-quick').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0, every: 4,
+    quick: true, starEvery: unlock.quickDone ? 0 : (ST.CONFIG.firstRun && ST.CONFIG.firstRun.quickStarEvery) || 0 }));
   $('btn-rr-song').addEventListener('click', () => playSong({
     key: $('rr-song').value + '/' + $('rr-style').value,
     title: pickText('rr-song') + ' (' + pickText('rr-style') + ', ' + pickText('rr-level') + ')', level: level(),
@@ -435,6 +446,7 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'F3') { e.preventDefault(); toggleDebug(); }
+    else if (mode === 'story' || mode === 'station') return; // those screens handle their own keys (Esc skips)
     else if (e.code === 'Escape' && mode === 'rhythmPlay') show('rhythm'); // stop the song, back to the song list
     else if (e.code === 'Escape' && mode === 'intro') endIntro();
     else if (e.code === 'Escape' && mode !== 'title' && mode !== 'menu') show('menu');
@@ -453,6 +465,7 @@
   }
 
   // ---- Main loop ----
+  const OPAQUE_SCREENS = new Set(['title', 'menu', 'story', 'station', 'intro']);
   const tunnelChip = $('hud-tunnel');
   let lastChip = '';
   let last = performance.now();
@@ -506,7 +519,9 @@
     } else {
       ride.update(dt, idleInput, false); // gentle idle drift behind menus, no tunnels
     }
-    renderer.draw(ride, now / 1000, { grabHint });
+    // Plan part B: the title, menu, story, station and tutorial cover the whole screen with their own pictures,
+    // so the ride is not drawn behind them (no rails or lane labels behind the title).
+    if (!OPAQUE_SCREENS.has(mode)) renderer.draw(ride, now / 1000, { grabHint });
     requestAnimationFrame(frame);
   }
 

@@ -459,6 +459,19 @@ Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `asset
 **Verified:** see the test tag below (new checks: all ten files listed and present, file plays instead of the code chime, both fallbacks, roll loop volume and speed cap, roll stops off the ride, the switch silences everything, narration not referenced in the code).
 **Not verified:** none of the sounds heard in a browser yet; the volumes are first guesses.
 
+## Dec 3 plan, part A follow-up (the funnel always reaches the unlock) and part B (title, menu, storybook)
+
+Director's answers on part A: keep help screens open, routes stay open, keep 10/10/5/3, and make the first runs always reach it.
+- **First cart ride** (`config.js` `firstRun`, `Ride.setBoost`): five extra guaranteed keys at 12, 28, 44, 60 and 76 s of riding, on top of the tunnel keys, and a spawn mix of 55% lanterns, 40% gems, 5% keys. Normal amounts once a cart ride has finished.
+- **First Quick Play:** a star for every 5 floorboards caught (no streak needed). Normal rule (10 in a row) after one finished Quick Play. New saved flag `spiritTown.quickDone`, cleared with Clear saved items.
+- **Test:** a pretend player who lets every 5th item go by plays a first cart ride and a first Quick Play; the totals must reach the unlock, and the same player without the first-run extras gets fewer keys and stars.
+- **Part B:** the new logo (`assets/ui/spirit-town-logo.png`) on the title and menu; `logo-original.png` retired. The four new wisps. Title background `title-background.jpg`; the ride is no longer drawn behind the title, menu, story, station or tutorial. Menu background `menu-background.jpg`. Plates named directly in CSS (the Director's final ElevenLabs plates), one picture per state. The menu now has Story and Station; the two rides are large, the rest smaller in a grid so seven buttons fit a laptop screen.
+- **Storybook** (`src/ui/storybook.js`): three pages with the Director's captions in a band at the bottom; tap, click, Space, Enter or the right arrow for the next page (fade and slide); Skip and Esc leave at once. First launch: Start, storybook, the 20 s tutorial, then the menu. Later: Story in the menu. The main theme plays under it.
+- Start now also asks phones for fullscreen and landscape (part C3, started early).
+
+**Verified:** see the push result (tests run by the push script; the Kiro shell is not running commands).
+**Not verified:** none of it seen in a browser. The new logo file is 3.5 MB, so the title may take a moment on a phone.
+
 ## Dec 3 plan, part A: station ending and unlock (`.kiro/steering/director-plan-2026-12-03.md`)
 
 - **Unlock rule** (`src/game/unlock.js`, numbers in `config.js` `unlock`): saved totals across both rides reach 10 lanterns, 10 gems, 5 keys, 3 stars. Stars are the rare star gems and are not also counted as gems.

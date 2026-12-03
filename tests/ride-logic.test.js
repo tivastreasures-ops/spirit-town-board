@@ -836,6 +836,73 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
   let threw = false; try { blocked.unlock(); } catch (_) { threw = true; }
   ok(!threw && blocked.unlocked, 'blocked storage: no error, unlocked for this visit');
 
+  // The judge funnel (Director, Dec 3): a first cart ride plus a first Quick Play, catching most items
+  // (4 of every 5), always reaches the unlock. Played by a simple pretend player, frame by frame.
+  const F = sandbox(GAME_FILES.concat(['src/game/beatmaps-data.js', 'src/game/rhythm.js', 'src/game/unlock.js'])).ST;
+  const fr = F.CONFIG.firstRun;
+  function firstCartRide(boost) {
+    const r = new F.Ride(F.CONFIG);
+    if (boost) r.setBoost({ keysAt: fr.cartKeysAt, weights: fr.cartWeights });
+    const input = { speed: 0, lane: 1, grab: false };
+    let seen = 0, frameNo = 0;
+    for (let t = 0; t < F.CONFIG.cartRideSec; t += 1 / 60) {
+      // Head for the nearest pickup not yet passed; let every 5th one go by.
+      let target = null;
+      for (const p of r.pickups) {
+        if (p._skip === undefined) p._skip = (++seen % 5 === 0);
+        if (!p._skip && p.z >= r.cfg.grabWindow.near && (!target || p.z < target.z)) target = p;
+      }
+      if (target) input.lane = target.lane;
+      input.grab = !!target && r.inWindow(target) && (frameNo++ % 2 === 0);
+      r.update(1 / 60, input, true);
+    }
+    return r.counts;
+  }
+  function firstQuickPlay(starEvery) {
+    const chart = F.Rhythm.buildChart(F.BEATMAPS['main-theme'], { level: 0, every: 4, seed: 7 });
+    const s = new F.Rhythm.RhythmSession(chart, { starEvery });
+    chart.notes.forEach((n, i) => { if (i % 5 !== 4) s.press(n.lane, n.t); s.update(n.t + 0.01); });
+    return s.rewards;
+  }
+  function funnelTotals(boost, starEvery) {
+    const c = firstCartRide(boost), rw = firstQuickPlay(starEvery);
+    const gem = Object.assign({}, c.gem);
+    let lantern = c.lantern;
+    for (const x of rw) { if (x.type === 'gem') gem[x.id] = (gem[x.id] || 0) + 1; else lantern++; }
+    const gemTotal = Object.values(gem).reduce((a, b) => a + b, 0);
+    return { lantern, key: c.key, gem, gemTotal };
+  }
+  const tot = funnelTotals(true, fr.quickStarEvery);
+  const got = F.Unlock.counts(tot);
+  ok(F.Unlock.reached(tot, F.CONFIG.unlock), `first cart ride + first Quick Play, catching 4 of 5: reaches the unlock (${got.lantern} lanterns, ${got.gem} gems, ${got.key} keys, ${got.star} stars)`);
+  ok(fr.cartKeysAt.length >= 5 && fr.cartKeysAt.every((s) => s > 0 && s < F.CONFIG.cartRideSec), 'first ride: at least 5 extra keys, spread through the 90 s');
+  const plain = funnelTotals(false, 0);
+  const pc = F.Unlock.counts(plain);
+  ok(pc.key < got.key && pc.star < got.star, `later runs use the normal amounts (same player: ${pc.key} keys, ${pc.star} stars)`);
+
+  // Part B: title, menu, storybook.
+  {
+    const SB = sandbox(['src/ui/storybook.js']).ST.Storybook.PAGES;
+    const want = [
+      'At 2:14 in the morning, Cat Girl could not sleep. Then a soft shimmer drifted past her window. It was Ghost Girl, smiling in the moonlight.',
+      "Ghost Girl led Cat Girl into Spirit Town. 'The lamp lights are disappearing,' she whispered. 'If we do not find out why, the town will stay dim and sleepy.'",
+      'Cat Girl and Ghost Girl hurried to the railway. They rode a little cart beneath the moon, gathering dropped gems and lantern pieces.',
+    ];
+    ok(SB.length === 3 && SB.every((p, i) => p.text === want[i] && p.src === `assets/storybook/page-${i + 1}.jpg` && fs.existsSync(path.join(ROOT, p.src))),
+       'storybook: 3 pages, the Director\'s captions word for word, pictures exist');
+    const html2 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const css2 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const main2 = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+    ok(/id="btn-story-skip"/.test(html2) && /id="btn-story"/.test(html2), 'storybook has a Skip button, and "Story" is in the menu');
+    ok(!/logo-original\.png/.test(html2) && (html2.match(/assets\/ui\/spirit-town-logo\.png/g) || []).length === 2, 'the new logo on the title and the menu; logo-original.png retired');
+    ok([1, 2, 3, 4].every((n) => html2.includes(`assets/ui/wisp-${n}.png`)), 'the four new wisps drift on the title');
+    ok(/\.screen\.title \{[^}]*assets\/ui\/title-background\.jpg/.test(css2) && /\.screen\.menu \{[^}]*assets\/ui\/menu-background\.jpg/.test(css2),
+       'title uses title-background.jpg, menu uses menu-background.jpg');
+    ok(/OPAQUE_SCREENS = new Set\(\[[^\]]*'title'/.test(main2), 'the ride is not drawn behind the title (no rails or lane labels)');
+    ok(/--plate:url\("assets\/ui\/button-plate\.png"\)[^}]*--plate-hover:url\("assets\/ui\/button-plate-hover\.png"\)[^}]*--plate-down:url\("assets\/ui\/button-plate-pressed\.png"\)/.test(css2) &&
+       !/\.plate:hover \{[^}]*(filter|transform)/.test(css2), 'one plate picture per state; hover has no filter or zoom');
+  }
+
   const { ST: S2 } = sandbox(['src/ui/station.js']);
   const steps = S2.StationScene.STEPS;
   const sounds = steps.filter((s) => s.sound).map((s) => s.sound).join(',');
