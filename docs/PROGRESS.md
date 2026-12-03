@@ -458,3 +458,14 @@ Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `asset
 
 **Verified:** see the test tag below (new checks: all ten files listed and present, file plays instead of the code chime, both fallbacks, roll loop volume and speed cap, roll stops off the ride, the switch silences everything, narration not referenced in the code).
 **Not verified:** none of the sounds heard in a browser yet; the volumes are first guesses.
+
+## Dec 3: blank plates, Ghost Girl cheers
+
+- **Plates:** Start and every menu button now use the same `.plate` rules: one picture per state (`button-plate.png`, `-hover`, `-pressed`, Claude, 672 x 225), the game's text on top, and every plain-button style (colour, border, rounded corners, minimum height) switched off. Start no longer has the original "Start" picture hard-wired. The purple panel that covered the baked text on the old plate is removed once the blank plate loads; with it, the plate's frame showed above and below the panel, which is what looked like stacked frames. The dark rounded panel behind the menu column is gone.
+- **Ghost Girl cheers** (`src/ui/cheer.js`): lower-left corner during the cart ride; welcome line at the start, "First light! Keep rolling." on the first lantern, then a rotating cheer on lanterns 5, 10, 15 ... Each line about 3 s, then fades. Bubble above her, never beside, so it stays off the left lane; on touch screens she sits above LEFT/RIGHT. She never catches taps.
+- **Not found:** the "grid" the Director saw when pressing Start. Not reproduced in the code or the headless screenshots; waiting for her phone photos.
+
+**Verified:** tests 188 passed, 0 failed (new: cheer lines and order, sprites exist, plate rules, Start uses the plate rules, cheer placement rules).
+**Not verified:** none of this seen in a browser or on a phone yet.
+
+**Music quieter (Dec 2, later):** Director, playing on her phone: the music was louder than the sounds. Main theme 0.35 -> 0.22, Rhythm Ride songs 0.8 -> 0.55. Sound effect volumes unchanged. Not yet heard on the phone.

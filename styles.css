@@ -109,26 +109,43 @@ button:disabled { opacity:.55; cursor:wait; }
 }
 @media (prefers-reduced-motion: reduce) { .wisp { animation:none; opacity:.6; } }
 
-/* Art buttons: a plate picture with the game's own text. --plate is set by main.js (the blank plate once it
-   arrives in assets/ui/; until then button-start.png, whose baked "Start" is covered by the span's panel). */
+/* Art buttons (Start and the menu): ONE plate picture per state, with the game's own text on top.
+   main.js points --plate, --plate-hover and --plate-down at the blank assets/ui/button-plate*.png (672 x 225,
+   same 224:75 shape as the original) once they load. Until then the original plate is used, and the span's
+   purple panel covers its baked-in "Start". Everything a plain <button> draws (colour, border, rounded corners,
+   padding, minimum height) is switched off, so nothing shows behind or around the plate. */
 :root { --plate:url("assets/ui/button-plate-original.png"); --plate-hover:var(--plate); --plate-down:var(--plate); }
-.start-plate, .plate { background:var(--plate) center / 100% 100% no-repeat; border:none; border-radius:0; padding:0;
-  aspect-ratio:224 / 75; transition:transform .12s ease, filter .12s ease; }
-.start-plate { width:min(320px,48vw); background-image:url("assets/ui/button-plate-original.png"); }
-.start-plate:hover, .plate:hover { background-color:transparent; background-image:var(--plate-hover); filter:brightness(1.15) drop-shadow(0 0 10px rgba(255,216,121,.6)); transform:scale(1.03); }
-.start-plate:hover { background-image:url("assets/ui/button-plate-original.png"); }
-.start-plate:active, .plate:active { background-image:var(--plate-down); filter:brightness(.92); transform:translateY(2px) scale(.99); }
-.start-plate:active { background-image:url("assets/ui/button-plate-original.png"); }
-.start-plate:disabled { filter:grayscale(.6) brightness(.8); }
-.plate { position:relative; width:min(300px,62vw,38vh * 3); display:block; }
+.plate { position:relative; display:block; width:min(300px,62vw,38vh * 3); aspect-ratio:224 / 75; min-height:0; padding:0;
+  border:none; border-radius:0; box-shadow:none; outline-offset:4px;
+  background-color:transparent; background-image:var(--plate); background-position:center; background-size:100% 100%; background-repeat:no-repeat;
+  transition:transform .12s ease, filter .12s ease; }
+.plate:hover { background-color:transparent; background-image:var(--plate-hover); filter:drop-shadow(0 0 10px rgba(255,216,121,.55)); transform:scale(1.03); }
+.plate:active { background-color:transparent; background-image:var(--plate-down); transform:translateY(2px) scale(.99); }
+.plate:disabled { filter:grayscale(.6) brightness(.8); }
+.start-plate { width:min(320px,48vw); }
 .plate span { position:absolute; inset:17% 7%; display:flex; align-items:center; justify-content:center; border-radius:6px;
   background:radial-gradient(ellipse at 50% 40%, #6c3a9e, #4a1f78); color:#fff1c9; font-weight:700;
   font-size:clamp(.95rem,2.6vh,1.35rem); letter-spacing:.02em; text-shadow:0 1px 2px rgba(0,0,0,.6); }
 body.plate-blank .plate span { background:none; }
+.start-plate span { font-size:clamp(1.2rem,3.6vh,1.9rem); }
+
+/* Ghost Girl cheering during the cart ride (Director, Dec 3). Lower-left, against the screen edge, where the
+   meadow is: the track is narrower than the screen at this height, so she stays off the lanes. The bubble sits
+   ABOVE her (not beside), so it never reaches the left lane. On touch screens she moves up above LEFT/RIGHT. */
+#cheer { position:fixed; left:max(10px, env(safe-area-inset-left)); bottom:16vh; z-index:6; pointer-events:none;
+  display:flex; flex-direction:column; align-items:flex-start; gap:4px; opacity:0; transition:opacity .5s ease; }
+#cheer.on { opacity:1; }
+#cheer img { height:clamp(64px,15vh,140px); width:auto; filter:drop-shadow(0 0 10px rgba(190,160,255,.55)); }
+#cheer .bubble { margin:0; max-width:min(240px,20vw); padding:.45em .75em; border-radius:14px 14px 14px 4px;
+  background:rgba(255,248,232,.95); color:#3b2266; font-weight:700; font-size:clamp(.8rem,2.2vh,1.05rem); line-height:1.25;
+  box-shadow:0 2px 10px rgba(0,0,0,.35); }
+body.touch-on #cheer { bottom:calc(clamp(56px,14vmin,84px) + max(10px, env(safe-area-inset-bottom)) + 16px); }
+body.touch-on #cheer .bubble { max-width:min(200px,28vw); }
+@media (prefers-reduced-motion: reduce) { #cheer { transition:none; } }
 
 .screen.menu { background:#140c2e url("assets/station/station-all-lit.png") center / cover no-repeat; }
 .menu-stack { display:flex; flex-direction:column; align-items:center; gap:clamp(4px,1.4vh,12px);
-  padding:clamp(10px,2vh,20px) clamp(16px,3vw,28px); border-radius:22px; background:rgba(14,10,40,.42); }
+  padding:clamp(10px,2vh,20px) clamp(16px,3vw,28px); } /* Dec 3: no dark panel behind the plates */
 .menu-logo { width:min(260px,40vw,28vh * 1.9); height:auto; margin-bottom:4px; filter:drop-shadow(0 0 14px rgba(190,160,255,.5)); }
 .menu-stack .saved { margin:6px 0 0; }
 

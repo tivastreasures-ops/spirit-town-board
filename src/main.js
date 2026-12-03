@@ -68,6 +68,9 @@
   tryArt('assets/ui/button-plate-hover.png', (s) => rootStyle.setProperty('--plate-hover', `url("${s}")`));
   tryArt('assets/ui/button-plate-pressed.png', (s) => rootStyle.setProperty('--plate-down', `url("${s}")`));
 
+  // Ghost Girl cheering in the corner during the cart ride (Director, Dec 3; src/ui/cheer.js).
+  const cheer = new ST.Cheer($('cheer'));
+
   // ---- Art loading (R7): core art before the cart ride, the rest in the background ----
   // Dec 2: the title's Start works straight away (it leads to the tutorial or the menu); the menu's
   // Cart Ride button waits for the core art instead.
@@ -212,6 +215,8 @@
     hud.classList.toggle('hidden', next !== 'ride');
     document.body.classList.toggle('riding', next === 'ride'); // drives the portrait "turn sideways" prompt
     touchUi.classList.toggle('hidden', !touchVisible());
+    document.body.classList.toggle('touch-on', touchVisible()); // Ghost Girl moves up above LEFT/RIGHT
+    if (next !== 'ride') cheer.stop();
     if (next === 'ride') {
       // Plain ASCII separators so the hint never renders garbled.
       $('hud-hint').textContent = touchVisible() || review ? ''
@@ -245,6 +250,7 @@
     input.resetLane(1); // every ride starts in the middle lane
     updateHud();
     show('ride');
+    cheer.start(); // Ghost Girl: "Grab the lanterns as they glide by!"
   }
 
   // Review screenshots: jump straight to one moment, with menus and debug hidden (unless &debug=1).
@@ -436,7 +442,7 @@
       for (const ev of ride.events) {
         if (ev === 'whiff') ST.Audio.play('whiff');
         else if (ev === 'route:cave' || (ev === 'route:open' && routeBefore === 'cave')) ST.Audio.play('whoosh'); // into or out of the cave
-        else if (ev === 'collect:lantern') { ST.Audio.play('lantern'); inventory.add('lantern'); collectedNow = true; }
+        else if (ev === 'collect:lantern') { ST.Audio.play('lantern'); inventory.add('lantern'); collectedNow = true; cheer.lantern(); }
         else if (ev === 'collect:key') { ST.Audio.play('key'); inventory.add('key'); collectedNow = true; }
         else if (ev === 'collect:gem') ST.Audio.play('gem');
         else if (ev.indexOf('collect:gem:') === 0) { inventory.add('gem', ev.slice(12)); collectedNow = true; }

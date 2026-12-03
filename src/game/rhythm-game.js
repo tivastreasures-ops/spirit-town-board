@@ -41,7 +41,7 @@
       try {
         this.audio = new Audio(map.audio);
         this.audio.preload = 'auto';
-        this.audio.volume = 0.8;
+        this.audio.volume = 0.55; // Dec 2: was 0.8; music sat over the sound effects on the Director's phone
         this.audio.addEventListener('error', () => { this.audioOk = false; console.warn('[Spirit Town] rhythm song could not load: ' + map.audio); });
       } catch (_) { this.audio = null; this.audioOk = false; }
       this.o.pads.setActive(true);

@@ -790,6 +790,26 @@ async function boardAdapterTests() {
 }
 
 // ---------------------------------------------------------------------------
+console.log('--- Dec 3: Ghost Girl cheers, art button plates ---');
+{
+  const { ST } = sandbox(['src/ui/cheer.js']);
+  const C = ST.Cheer, L = C.LINES;
+  ok(L.WELCOME === 'Grab the lanterns as they glide by!' && L.FIRST === 'First light! Keep rolling.', 'welcome and first-lantern lines as the Director wrote them');
+  const said = [];
+  let turn = 0;
+  for (let n = 1; n <= 31; n++) { const l = C.lineFor(n, turn); if (l) { said.push(n + ':' + l.sprite + ':' + l.text); if (n > 1) turn++; } }
+  ok(said.length === 7 && said[0] === '1:excited:First light! Keep rolling.', 'first lantern, then only every 5th (5, 10 ... 30): ' + said.map((s) => s.split(':')[0]).join(','));
+  ok(said.slice(1, 6).map((s) => s.split(':')[2]).join('|') === L.CHEERS.join('|') && said[6].endsWith(L.CHEERS[0]), 'the five cheers come in order, then start again');
+  ok(said.every((s) => s.split(':')[1] === 'excited'), 'lantern cheers use conductor-excited');
+  ok(['conductor-welcome.png', 'conductor-excited.png'].every((f) => fs.existsSync(path.join(ROOT, 'assets/temp/spirit-town-sprites/ghost-girl-conductor', f))), 'both Ghost Girl sprites exist');
+  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  ok(/\.plate \{[^}]*border:none[^}]*border-radius:0[^}]*min-height:0|\.plate \{[^}]*min-height:0[^}]*border:none[^}]*border-radius:0/.test(css), 'plates switch off the plain button border, corners and minimum height');
+  ok(!/start-plate[^{]*\{[^}]*button-plate-original/.test(css) && /id="btn-start" class="plate start-plate"/.test(html), 'Start uses the same plate rules as the menu (blank plate once loaded), not a fixed picture');
+  ok(/#cheer \{[^}]*pointer-events:none/.test(css) && /body\.touch-on #cheer/.test(css), 'Ghost Girl never blocks taps, and moves above LEFT/RIGHT on touch screens');
+}
+
+// ---------------------------------------------------------------------------
 // Dec 2 sound effects (.kiro/steering/sfx-2026-12-02.md): files listed and present, file first,
 // code-made sound when a file fails, never an error; the Ghost Girl narration is not wired in yet.
 async function sfxTests() {

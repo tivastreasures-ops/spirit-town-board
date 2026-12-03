@@ -62,7 +62,7 @@
         if (!music) {
           music = new Audio(src);
           music.loop = true;
-          music.volume = 0.35;
+          music.volume = 0.22; // Dec 2: was 0.35; the Director heard the music over the sound effects on her phone
           // Short notes in the browser console (F12), so it's easy to see why there is or isn't music.
           music.addEventListener('playing', () => console.info('[Spirit Town] music playing: ' + src));
           music.addEventListener('error', () => {

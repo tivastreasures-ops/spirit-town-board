@@ -54,7 +54,7 @@
     </div>
     <div class="title-stack">
       <h1 class="logo"><img id="logo-img" src="assets/ui/logo-original.png" alt="Spirit Town"></h1>
-      <button id="btn-start" class="start-plate" type="button" aria-label="Start"></button>
+      <button id="btn-start" class="plate start-plate" type="button"><span>&#9654; Start</span></button>
       <p class="loading" id="loading" aria-live="polite"></p>
     </div>
   </section>
@@ -99,7 +99,7 @@
         <button id="btn-ride-music" type="button">Music during the ride: on</button>
       </div>
       <div class="row">
-        <button id="btn-sounds" type="button">Collection sounds: on</button>
+        <button id="btn-sounds" type="button">Sound effects: on</button>
       </div>
       <div class="row hidden" id="settings-board-row">
         <button id="btn-recentre" type="button">Re-centre Balance Board</button>
@@ -213,6 +213,12 @@
     </div>
   </section>
 
+  <!-- Ghost Girl cheering during the cart ride (Director, Dec 3): lower-left, clear of the lanes and touch buttons -->
+  <div id="cheer" class="hidden" aria-live="polite">
+    <p class="bubble"></p>
+    <img alt="Ghost Girl" src="assets/temp/spirit-town-sprites/ghost-girl-conductor/conductor-welcome.png">
+  </div>
+
   <!-- On-screen touch controls (shown during the ride on touch devices) -->
   <div id="touch" class="hidden">
     <div class="cluster">
@@ -248,6 +254,7 @@
   <script src="src/game/rhythm-render.js"></script>
   <script src="src/game/rhythm-game.js"></script>
   <script src="src/ui/debug.js"></script>
+  <script src="src/ui/cheer.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>
