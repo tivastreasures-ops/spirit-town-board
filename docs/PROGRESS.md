@@ -438,9 +438,23 @@ Director after playing: "Bob is too much... the hallway needs to move, so the wi
 
 - **Title:** the logo, six drifting wisps (still with reduced motion) and the Start plate. Nothing else. The old title buttons moved: touch, debug, GRAB hint and clear saved items to Settings; board connect to the new help screen. The Town placeholder is no longer reachable from the menu (it was a "not built" page; the Town is still a required feature).
 - **First launch:** Start fades into the 20 s tutorial clip (Skip button, Esc), which fades into the menu. Remembered on the device (`spiritTown.introSeen`), so later launches go straight to the menu; the clip stays under How to Play.
-- **Menu:** art buttons (Cart Ride, Rhythm Ride, How to Play, Balance Board, Settings) on `station-all-lit.png`, with the saved totals. Until the blank plates arrive, each button is `button-start.png` with its baked "Start" covered by a purple panel and the game's own text. The game picks up `assets/ui/spirit-town-logo.png`, `ghost-wisp.png`, `button-plate.png`, `button-plate-hover.png` and `button-plate-pressed.png` by itself when they appear. Every Back button and Esc now go to the menu.
+- **Menu:** art buttons (Cart Ride, Rhythm Ride, How to Play, Balance Board, Settings) on `station-all-lit.png`, with the saved totals. Until the blank plates arrive, each button is `assets/ui/button-plate-original.png` (corrected Dec 2: an earlier version of this note said `button-start.png`) with its baked "Start" covered by a purple panel and the game's own text. The game picks up `assets/ui/spirit-town-logo.png`, `ghost-wisp.png`, `button-plate.png`, `button-plate-hover.png` and `button-plate-pressed.png` by itself when they appear. Every Back button and Esc now go to the menu.
 - **Balance board help** (Cat Girl on the board): pairing, connecting, two ways to ride, and what to do if it fails, with the Connect button. Generic "balance board" in the copy; the only brand name is the device name in the pairing list. Cat paw pictures not in yet.
 - **Music update** (`.kiro/steering/music-update-2026-12-02.md`): pulled the new ElevenLabs pop, rock, country and K-pop versions; `tools/build-beatmaps.js` now copies 22 versions (country for The Entertainer and Frog Legs Rag, K-pop for Maple Leaf Rag) and never reads pitch. The Style list only shows versions a song has; the Play button shows the real length. **Sparse Easy:** if a song's Easy notes average more than 2 s apart (`rhythm.sparseGapSec`), Easy uses its downbeats instead. That applies to the_entertainer rock (12 Easy notes in 58 s), frog_legs_rag country (13 in 58 s) and maple_leaf_rag pop (19 in 47 s). Checked that same-size mp3 pairs are different files (different SHA-256; same length at a constant bitrate). Disclosure updated.
 
 **Verified:** headless screenshots of the title, menu and help screen (1920 x 1080, `docs/review/build-02/`). Tests: see the tag below.
 **Not verified:** the intro fade and Skip, hover and pressed looks, the menu on a phone, and the new songs with their beat maps by ear.
+
+## Sound effect files (Dec 2, `.kiro/steering/sfx-2026-12-02.md`)
+
+Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `assets.js` (`MANIFEST.sfx`) and played by `audio.js`:
+- **Cart ride:** lantern, gem and key pickups use their files. The cart rolling loop plays only while the cart ride runs, at 30% volume under the music, and its playback rate follows the cart's speed (0.8x to 1.25x). The ghost whoosh plays on entering and on leaving the cave.
+- **Rhythm Ride:** the hit sound on every caught floorboard (it replaces the gem and lantern chimes there), the miss sound, very soft (20%), once per frame at most, and the ending sting once, as the window close-up starts to fade in.
+- **Ready, not yet heard:** the station chime and Honey Bunny's giggle are loaded and named (`station`, `giggle`), but the station ending and the Honey Bunny screen are not built yet.
+- **Still code-made:** the "whiff" for a missed grab and the rare-star chime (not in the list). If any file fails to load or play, its code-made stand-in plays instead; nothing throws.
+- The Settings switch is now called **Sound effects** (it covers the roll too).
+- **Not wired in, on purpose:** Ghost Girl's full tutorial narration (`assets/voice/`), as instructed. The 20 s tutorial video is unchanged.
+- Disclosure: sound effects and voice added (ElevenLabs).
+
+**Verified:** see the test tag below (new checks: all ten files listed and present, file plays instead of the code chime, both fallbacks, roll loop volume and speed cap, roll stops off the ride, the switch silences everything, narration not referenced in the code).
+**Not verified:** none of the sounds heard in a browser yet; the volumes are first guesses.

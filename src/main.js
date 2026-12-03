@@ -134,7 +134,7 @@
   window.addEventListener('keydown', firstGesture);
 
   // ---- Collection sounds on/off (Settings) ----
-  const soundsLabel = () => { $('btn-sounds').textContent = 'Collection sounds: ' + (ST.Audio.soundsOn ? 'on' : 'off'); };
+  const soundsLabel = () => { $('btn-sounds').textContent = 'Sound effects: ' + (ST.Audio.soundsOn ? 'on' : 'off'); };
   $('btn-sounds').addEventListener('click', () => { ST.Audio.setSounds(!ST.Audio.soundsOn); soundsLabel(); });
   soundsLabel();
 
@@ -416,6 +416,7 @@
     debug.update(state, input.sources, Object.assign({ art: artSummary(), route: ride.route, worstMs: worst }, boardDebug()));
     hudBoard.classList.toggle('hidden', mode !== 'ride' || now > hudBoardUntil);
 
+    if (mode !== 'ride') ST.Audio.roll(false); // the rolling loop only plays during the cart ride
     if (mode === 'rhythmPlay') {
       rhythmGame.frame(now);  // the Rhythm Ride draws its own scene
       requestAnimationFrame(frame);
@@ -428,10 +429,13 @@
     }
     if (mode === 'ride') {
       ride.autoGrab = ST.CONFIG.board.autoGrab && board.wantsAutoGrab(); // board players collect by themselves
+      const routeBefore = ride.route;
       ride.update(dt, state, true);
+      ST.Audio.roll(true, ride.currentSpeed / ST.RIDE_TUNING.BASE_SPEED); // quiet rolling loop, follows speed
       let collectedNow = false;
       for (const ev of ride.events) {
         if (ev === 'whiff') ST.Audio.play('whiff');
+        else if (ev === 'route:cave' || (ev === 'route:open' && routeBefore === 'cave')) ST.Audio.play('whoosh'); // into or out of the cave
         else if (ev === 'collect:lantern') { ST.Audio.play('lantern'); inventory.add('lantern'); collectedNow = true; }
         else if (ev === 'collect:key') { ST.Audio.play('key'); inventory.add('key'); collectedNow = true; }
         else if (ev === 'collect:gem') ST.Audio.play('gem');

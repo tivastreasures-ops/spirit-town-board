@@ -20,6 +20,14 @@
   class RhythmRenderer {
     constructor(renderer, assets) { this.r = renderer; this.assets = assets; this.fx = []; }
 
+    // Song time when the window close-up starts to fade in (just after the last floorboard).
+    // Shared with rhythm-game.js, which plays the ending sting at this moment.
+    static windowTime(session) {
+      const end = session.chart.duration || 60;
+      const last = session.notes.length ? session.notes[session.notes.length - 1].t : end;
+      return Math.max(1, Math.min(last + 0.4, end - 2.5));
+    }
+
     img(k) { return this.assets ? this.assets.get(k) : null; }
 
     // The hallway picture: the Dec 2 long hallway (window tiny and far), or the first hallway if it is missing.
@@ -61,8 +69,7 @@
     // swayX: a tiny side-to-side sway, one per two beats (the step bob was too much, Director Dec 2).
     _walk(t, session, bpm) {
       const end = session.chart.duration || 60;
-      const last = session.notes.length ? session.notes[session.notes.length - 1].t : end;
-      const fadeStart = Math.max(1, Math.min(last + 0.4, end - 2.5));
+      const fadeStart = RhythmRenderer.windowTime(session);
       const p = clamp01(t / fadeStart);
       const a = clamp01((t - fadeStart) / Math.max(0.5, end - fadeStart));
       const arrive = a * a * (3 - 2 * a);                           // smooth start and finish

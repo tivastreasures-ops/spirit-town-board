@@ -36,6 +36,7 @@
       this.offset = (this.o.settings && this.o.settings.offsetSec) || 0;
       this.anchor = performance.now() + LEAD_IN * 1000;  // clock time at which song time is 0
       this.started = false;
+      this.stung = false; // ending sting not played yet
       this.audioOk = true;
       try {
         this.audio = new Audio(map.audio);
@@ -78,12 +79,16 @@
       for (const lane of pads.taps) {
         if (!s.press(lane, t)) continue;
         const e = s.events[s.events.length - 1];
-        ST.Audio.play(e.reward.type === 'gem' ? 'gem' : 'lantern');
-        if (e.bonus) ST.Audio.play('key'); // the special rising chime for the rare star
+        ST.Audio.play('rhythmHit');
+        if (e.bonus) ST.Audio.play('star'); // the special rising chime for the rare star (code-made)
         if (this.o.onReward) { this.o.onReward(e.reward); if (e.bonus) this.o.onReward(e.bonus); }
       }
       this.view.draw(s, t, pads, { bpm: this.bpm, title: this.song.title, tutorial: !!this.song.gentle, board: this.o.board && this.o.board.isLive && this.o.board.isLive() });
       s.update(t);
+      // A soft sound for a floorboard that passed by (once per frame at most, so a cluster stays quiet).
+      if (s.events.some((ev) => ev.type === 'miss')) ST.Audio.play('rhythmMiss');
+      // The ending sting, once, as the window close-up starts to light up.
+      if (!this.stung && t >= ST.RhythmRenderer.windowTime(s)) { this.stung = true; ST.Audio.play('ending'); }
       const ended = this.audio && this.audio.ended;
       if (s.done || ended) {
         const gems = s.rewards.filter((r) => r.type === 'gem' && !r.bonus).length;

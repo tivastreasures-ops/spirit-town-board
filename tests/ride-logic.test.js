@@ -789,7 +789,71 @@ async function boardAdapterTests() {
   ok(!none.supported && none.status === 'unsupported' && p.speed === 0 && p.active === false, 'no WebHID (phones, other browsers): adapter stays inactive');
 }
 
+// ---------------------------------------------------------------------------
+// Dec 2 sound effects (.kiro/steering/sfx-2026-12-02.md): files listed and present, file first,
+// code-made sound when a file fails, never an error; the Ghost Girl narration is not wired in yet.
+async function sfxTests() {
+  console.log('--- Dec 2: sound effect files ---');
+  const want = { lantern: 'pickup_lantern', gem: 'pickup_gem', key: 'pickup_key', roll: 'cart_roll_loop', whoosh: 'ghost_whoosh',
+    station: 'station_chime', rhythmHit: 'rhythm_hit', rhythmMiss: 'rhythm_miss', ending: 'ending_sting', giggle: 'bunny_giggle' };
+  const created = [], played = [], tones = [];
+  let failMode = false;
+  function FakeAudio(src) {
+    this.src = src; this.paused = true; this.ls = {};
+    this.addEventListener = (t, f) => { this.ls[t] = f; };
+    this.cloneNode = () => { const c = new FakeAudio(this.src); return c; };
+    this.play = () => { if (failMode) return Promise.reject(new Error('blocked')); this.paused = false; played.push(this); return Promise.resolve(); };
+    this.pause = () => { this.paused = true; };
+    created.push(this);
+  }
+  function FakeAC() {
+    this.state = 'running'; this.currentTime = 0; this.destination = {};
+    const param = { setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+    this.createGain = () => ({ gain: param, connect: (x) => x });
+    this.createOscillator = () => { const o = { frequency: {}, connect: (g) => g, start() { tones.push(1); }, stop() {} }; return o; };
+  }
+  const store = new Map();
+  const win = { AudioContext: FakeAC };
+  const ctx = { window: win, Audio: FakeAudio, localStorage: { getItem: (k) => store.get(k) || null, setItem: (k, v) => store.set(k, v) },
+    console: { info() {}, warn() {}, log() {} }, Math, Object, Array, Promise, location: { protocol: 'file:' } };
+  vm.createContext(ctx);
+  for (const f of ['src/game/assets.js', 'src/game/audio.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+  const S = win.SpiritTown;
+  const list = S.MANIFEST.sfx || {};
+  ok(Object.keys(want).every((k) => list[k] === 'assets/sfx/' + want[k] + '.mp3'), 'all ten Dec 2 sound effects are in the manifest under assets/sfx/');
+  ok(Object.values(list).every((p) => fs.existsSync(path.join(ROOT, p))), 'every listed sound file exists');
+  const srcFiles = ['index.html'].concat(...['src', 'src/game', 'src/ui'].map((d) => fs.readdirSync(path.join(ROOT, d)).filter((n) => n.endsWith('.js')).map((n) => d + '/' + n)));
+  ok(!srcFiles.some((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes('ghost_girl_tutorial_full')), 'Ghost Girl full narration is not wired in yet');
+
+  S.Audio.unlock();
+  S.Audio.play('gem');
+  ok(played.length === 1 && /pickup_gem/.test(played[0].src) && tones.length === 0, 'gem pickup plays the gem file, not the code-made chime');
+  S.Audio.play('whiff');
+  ok(played.length === 1 && tones.length > 0, 'the "whiff" (not in the list) stays code-made');
+  tones.length = 0;
+  const base = created.find((a) => /pickup_key/.test(a.src));
+  base.ls.error();                       // the key file fails to load
+  S.Audio.play('key');
+  ok(played.length === 1 && tones.length > 0, 'a file that fails to load falls back to the code-made sound');
+  tones.length = 0; failMode = true;
+  let threw = false;
+  try { S.Audio.play('lantern'); } catch (_) { threw = true; }
+  await new Promise((r) => setTimeout(r, 0));
+  ok(!threw && tones.length > 0, 'a file that refuses to play falls back too, without an error');
+  failMode = false;
+  S.Audio.roll(true, 1.5);
+  const roll = played.find((a) => /cart_roll_loop/.test(a.src));
+  ok(roll && roll.loop === true && Math.abs(roll.volume - 0.3) < 1e-9 && roll.playbackRate === 1.25, 'cart roll loops at 30% volume and speeds up with the cart (capped)');
+  S.Audio.roll(false);
+  ok(roll.paused, 'cart roll stops when the ride is not running');
+  S.Audio.setSounds(false);
+  const before = played.length;
+  S.Audio.roll(true, 1); S.Audio.play('rhythmHit');
+  ok(played.length === before && roll.paused, 'Sound effects off: nothing plays, including the roll');
+}
+
 (async () => {
+  try { await sfxTests(); } catch (e) { ok(false, 'sound effect tests ran without an error: ' + (e && e.stack || e)); }
   try { await boardAdapterTests(); } catch (e) { ok(false, 'board adapter tests ran without an error: ' + (e && e.stack || e)); }
   console.log(`\n${passes} passed, ${fails} failed`);
   console.log(fails ? 'SOME FAILED' : 'ALL PASSED');

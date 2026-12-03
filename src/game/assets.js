@@ -87,6 +87,21 @@
     music: {
       title: 'assets/music/main-theme/spirit-town-rag-main-theme.mp3',
     },
+    // Sound effects (Dec 2, .kiro/steering/sfx-2026-12-02.md), made with ElevenLabs. Played by audio.js, not
+    // loaded as images. A file that fails falls back to the small code-made sound. A null slot = code-made only.
+    // Not wired in yet, on purpose: Ghost Girl's full tutorial narration in assets/voice/ (the Director is deciding its use).
+    sfx: {
+      lantern: 'assets/sfx/pickup_lantern.mp3',
+      gem: 'assets/sfx/pickup_gem.mp3',
+      key: 'assets/sfx/pickup_key.mp3',
+      roll: 'assets/sfx/cart_roll_loop.mp3',
+      whoosh: 'assets/sfx/ghost_whoosh.mp3',
+      station: 'assets/sfx/station_chime.mp3',
+      rhythmHit: 'assets/sfx/rhythm_hit.mp3',
+      rhythmMiss: 'assets/sfx/rhythm_miss.mp3',
+      ending: 'assets/sfx/ending_sting.mp3',
+      giggle: 'assets/sfx/bunny_giggle.mp3',
+    },
     // Pickups: the 12/1 art, ruled final by the Director (replaces the temp lantern and the old -2 gems).
     // Loaded in the background right after Start is ready; drawn shapes stand in for the first moment.
     // No key art exists yet: the slot is null, and a drawn key is used. To swap in, put the file path here.
