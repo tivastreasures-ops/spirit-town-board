@@ -78,6 +78,27 @@
       this.time = 0;           // seconds of riding (active only)
       this.boost = null;       // first-ride extras, see setBoost()
       this.choice = { route: null, lantern: null }; // station picker, see setChoice()
+      // Side view (Director, Dec 3 11:29 pm: shown when the cart takes the waterfall route instead of a tunnel).
+      // main.js sets sideAllowed once the side-view pictures have loaded; without them the ride stays forward.
+      // While the side view shows there are no lanes to see, so any pickup reaching the cart is collected.
+      this.sideAllowed = false;
+      this.sideView = false;
+      this.sideBlend = 0;
+    }
+
+    // True while the waterfall route's side view should show (config.js sideView: from / to = part of the route).
+    _wantSide() {
+      const sv = this.cfg.sideView;
+      if (!this.sideAllowed || !sv || !sv.enabled || this.route !== 'alt') return false;
+      const p = this.routeProgress;
+      return p >= sv.from && p < sv.to;
+    }
+
+    // Side view: the nearest pickup within reach in front of the cart, whatever its lane, is collected.
+    _sideCollect() {
+      let target = null;
+      for (const p of this.pickups) if (p.z >= this.cfg.grabWindow.near && p.z <= 1.5 && (!target || p.z < target.z)) target = p;
+      if (target) this._collect(target);
     }
 
     // Station picker (Director, Dec 3 evening). Call after reset(); reset() clears it.
@@ -160,6 +181,9 @@
       }
       if (active) this.time += dt;
       this._updateTunnel(step, active);
+      const wasSide = this.sideView;
+      this.sideView = this._wantSide();
+      if (this.sideView !== wasSide) this.events.push(this.sideView ? 'side:on' : 'side:off');
       this._updateBlends(dt);
       this._updatePickups(dt, step);
       this._handleGrab(input);
@@ -224,6 +248,7 @@
       const toward = (v, target) => (v < target ? Math.min(target, v + rate) : Math.max(target, v - rate));
       this.caveBlend = toward(this.caveBlend, this.route === 'cave' ? 1 : 0);
       this.altBlend = toward(this.altBlend, this.route === 'alt' ? 1 : 0);
+      this.sideBlend = toward(this.sideBlend, this.sideView ? 1 : 0);
     }
 
     _updatePickups(dt, step) {
@@ -289,6 +314,7 @@
     // a pickup in the cart's lane is also collected by itself once it comes within board.autoGrabZ.
     // No "whiff" hint for automatic grabs. Keyboard and touch rides never set autoGrab.
     _handleGrab(input) {
+      if (this.sideView) { this._sideCollect(); return; } // side view: no lanes to aim at
       const pressed = input.grab && !this.prevGrab;
       if (!pressed) { if (this.autoGrab) this._autoCollect(); return; }
       const target = this._nearestInLane(Infinity);
@@ -364,12 +390,18 @@
         this.routeLen = this.cfg.routeSec * BASE_SPEED;
         this.routeLeft = this.routeLen * (name === 'exit' ? 0.12 : 0.6);
         this.caveBlend = 1;
-      } else if (name === 'alt') {
+      } else if (name === 'alt' || name === 'side') {
         this.arch = null;
         this.route = 'alt';
         this.routeLen = this.cfg.routeSec * BASE_SPEED;
-        this.routeLeft = this.routeLen * 0.6;
+        this.routeLeft = this.routeLen * (name === 'side' ? 0.5 : 0.6);
         this.altBlend = 1;
+        if (name === 'side') {
+          // A key and a gem floating ahead of the cart on the side-view rail.
+          this.sideBlend = 1;
+          this.pickups = [{ type: 'key', color: null, kind: null, lane: 1, z: 6, routeKey: true },
+            { type: 'gem', color: 'pink', kind: null, lane: 0, z: 12, routeKey: false }];
+        }
       }
       this.untilArch = 1e9;        // no new arch while the screenshot is taken
       this.reviewFrozen = true;    // hold arch, route and pickups still (scenery keeps scrolling)

@@ -133,6 +133,19 @@
       archLanes: 1.3,
     },
 
+    // Side view (plan part E5; Director, Dec 3 11:29 pm: shown when the cart takes the waterfall route instead of a
+    // tunnel). from / to = which part of the route (0..1) is seen from the side; the turn fades in and out.
+    // Sizes are shares of the screen height. enabled: false = the forward view all the way, as before.
+    sideView: {
+      enabled: true, from: 0.15, to: 0.85,
+      trackH: 0.12,        // the rail strip (plan: about 0.12 of the screen height)
+      trackTop: 0.78,      // where the top of the rail strip sits, down the screen
+      cartH: 0.34,         // the cart with Cat Girl
+      cartX: 0.3,          // the cart's centre, across the screen
+      fenceH: 0.22,        // the fence-and-waterfall strip just behind the track
+      panoramaH: 0.72,     // the far waterfalls
+    },
+
     seed: 1,                // same seed = same tunnel lanes and scenery
   };
 
@@ -144,6 +157,7 @@
   cfg.rhythm = Object.assign({}, DEFAULTS.rhythm, user.rhythm || {});
   cfg.unlock = Object.assign({}, DEFAULTS.unlock, user.unlock || {});
   cfg.firstRun = Object.assign({}, DEFAULTS.firstRun, user.firstRun || {});
+  cfg.sideView = Object.assign({}, DEFAULTS.sideView, user.sideView || {});
   const ul = user.layout || {};
   cfg.layout = Object.assign({}, DEFAULTS.layout, ul);
   cfg.layout.sizes = Object.assign({}, DEFAULTS.layout.sizes, ul.sizes || {});

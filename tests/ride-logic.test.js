@@ -182,6 +182,29 @@ console.log('--- R5: arch stays on screen briefly as the cart passes (drawing on
   ok(held > 0.5 && held < 0.75, `archPass lasts about 0.6 s, then clears (${held.toFixed(2)} s)`);
 }
 
+console.log('--- Dec 4: side view on the waterfall route ---');
+{
+  const r = new B2.Ride(cfg({ tunnelLane: 0 }));
+  r.sideAllowed = true;
+  const ev = [];
+  run(r, 25, { speed: 0, lane: 2, grab: false }, (e, t) => { if (e === 'route:alt' || e.indexOf('side:') === 0 || e === 'route:open') ev.push(e + '@' + t.toFixed(1)); });
+  const names = ev.map((s) => s.split('@')[0]).join(',');
+  ok(names.startsWith('route:alt,side:on,side:off,route:open'), 'taking the waterfall route turns to the side view for the middle of it, then back (' + ev.join(' ') + ')');
+  const c = new B2.Ride(cfg({ tunnelLane: 0 }));
+  run(c, 25, { speed: 0, lane: 0, grab: false }, (e) => { if (e.indexOf('side:') === 0) ev.push('cave-' + e); });
+  ok(!ev.some((s) => s.indexOf('cave-') === 0), 'the tunnel (cave) route never turns to the side');
+  const s = new B2.Ride(cfg({ tunnelLane: 0 }));
+  s.sideAllowed = true;
+  run(s, 14, { speed: 0, lane: 2, grab: false });
+  const n = s.collected;
+  s.pickups = [{ type: 'gem', color: 'blue', kind: null, lane: 0, z: 1, routeKey: false }];
+  s.update(1 / 60, { speed: 0, lane: 2, grab: false });
+  ok(s.sideView && s.collected === n + 1, 'in the side view a pickup reaching the cart is collected, whatever its lane (no lanes to see)');
+  const off = new B2.Ride(cfg({ tunnelLane: 0 }));
+  run(off, 25, { speed: 0, lane: 2, grab: false });
+  ok(off.sideBlend === 0, 'without the side-view art loaded (sideAllowed false), the ride stays forward');
+}
+
 console.log('--- R5.4: routes are not dead zones ---');
 for (const route of ['cave', 'alt']) {
   const r = new B2.Ride(cfg({ tunnelLane: 0 }));

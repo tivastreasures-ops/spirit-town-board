@@ -78,6 +78,16 @@
       junctionRight: 'assets/track/track-3lane-junction-right.jpg',
       junctionLeft: 'assets/track/track-3lane-junction-left.jpg',
     },
+    // Side view on the waterfall route (plan part E5, assets/side-view/, ChatGPT, Dec 2). About 13 MB, so loaded
+    // last, in the background; the side view only appears once all of it has loaded (ride.sideAllowed).
+    side: {
+      sideSky: 'assets/side-view/sky-moon-backdrop.png',
+      sidePanorama: 'assets/side-view/waterfall-panorama.png',
+      sideFence: 'assets/side-view/fence-waterfall-strip.png',
+      sideFall: 'assets/side-view/waterfall-tall.png',
+      sideTrack: 'assets/side-view/track-side-strip.png',
+      sideCart: 'assets/side-view/cart-side-with-girl.png',
+    },
     // Rhythm Ride (Build 04, Director decided Dec 2): the haunted hallway and the four floorboard tiles.
     // About 8 MB, so loaded only when the Rhythm Ride menu is first opened.
     rhythm: {

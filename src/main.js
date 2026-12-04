@@ -189,6 +189,8 @@
         return Promise.all([ST.Assets.load('pickups'), ST.Assets.load('cart')]);
       })
       .then(() => Promise.all([ST.Assets.load('backgrounds'), ST.Assets.load('track'), ST.Assets.load('tunnel'), ST.Assets.load('alt'), ST.Assets.load('extra')]))
+      // The side-view pictures (about 13 MB) last; the review screenshots of the side view wait for them.
+      .then(() => (review === 'side' ? ST.Assets.load('side') : (ST.Assets.load('side'), null)))
       .then(() => { if (review) beginReview(); });
   } else {
     loading.textContent = 'Placeholder mode (Build 01 look).';
@@ -675,6 +677,7 @@
     }
     if (mode === 'ride') {
       ride.autoGrab = ST.CONFIG.board.autoGrab && board.wantsAutoGrab(); // board players collect by themselves
+      ride.sideAllowed = artMode && ST.Assets.ready('side'); // the waterfall route's side view, once its art is in
       const routeBefore = ride.route;
       ride.update(dt, state, true);
       ST.Audio.roll(true, ride.currentSpeed / ST.RIDE_TUNING.BASE_SPEED); // quiet rolling loop, follows speed

@@ -190,6 +190,7 @@
       // Her head and shoulders, above the cart's seat-back, are drawn once more on top of those pickups.
       this._passengerOnTop();
       this._caveForeground(ride);
+      if (ride.sideBlend > 0.01) this._sideView(ride, t); // waterfall route, seen from the side
       this._effects(ride);
     }
 
@@ -966,6 +967,70 @@
         }
       }
       ctx.globalAlpha = 1;
+    }
+
+    // ===================== Side view (plan part E5) =====================
+    // Director, Dec 3 11:29 pm: when the cart takes the waterfall route instead of a tunnel, the view turns to the
+    // side for the middle of that route (config.js sideView). Layers, back to front, all sized from the screen
+    // HEIGHT and never stretched: the moon sky (fixed) -> the far waterfalls (slow) -> the fence-and-waterfall strip
+    // and tall waterfalls (middle) -> the rail strip, tiled -> the cart with Cat Girl on its rail -> pickups.
+    // The whole scene fades in and out with ride.sideBlend over the forward view.
+    _sideView(ride, t) {
+      const sv = (ST.CONFIG && ST.CONFIG.sideView) || {};
+      const { ctx, w, h } = this;
+      const a = ride.sideBlend;
+      const sky = this.img('sideSky'), pano = this.img('sidePanorama'), fence = this.img('sideFence');
+      const fall = this.img('sideFall'), track = this.img('sideTrack'), cart = this.img('sideCart');
+      if (!track || !cart) return;
+      const trackTop = h * (sv.trackTop || 0.78), trackH = h * (sv.trackH || 0.12);
+      const pxPerUnit = h * 0.09; // screen pixels per world unit along the rail at the cart's distance
+      const d = ride.distance * pxPerUnit;
+      ctx.save();
+      ctx.globalAlpha = a;
+      // 1. Sky, fixed, covering the screen.
+      if (sky) {
+        const s = Math.max(w / sky.naturalWidth, h / sky.naturalHeight);
+        ctx.drawImage(sky, (w - sky.naturalWidth * s) / 2, (h - sky.naturalHeight * s) / 2, sky.naturalWidth * s, sky.naturalHeight * s);
+      } else { ctx.fillStyle = '#1a1050'; ctx.fillRect(0, 0, w, h); }
+      // 2. Far waterfalls, slow (a tenth of the rail's speed), tiled; bottom just under the track top.
+      if (pano) this._sideTile(pano, d * 0.1, h * (sv.panoramaH || 0.72), trackTop + trackH * 0.3);
+      // 3. Middle: tall waterfalls now and then (about every two screens), then the fence strip, at half speed.
+      if (fall) {
+        const fh = h * 0.6, fw = fh * fall.naturalWidth / fall.naturalHeight;
+        const gap = Math.max(w * 2, fw * 3), off = (d * 0.5) % gap;
+        for (let x = -off + w * 0.7; x < w + fw; x += gap) ctx.drawImage(fall, x - fw / 2, trackTop + trackH * 0.2 - fh, fw, fh);
+      }
+      if (fence) this._sideTile(fence, d * 0.5, h * (sv.fenceH || 0.22), trackTop + trackH * 0.25);
+      // 4. The rail strip, tiled at the cart's speed (1800 x 320, seamless left to right).
+      this._sideTile(track, d, trackH, trackTop + trackH);
+      // 5. The cart with Cat Girl, facing right, wheels on the rail (the rail's top is about 4% down the strip).
+      const ch = h * (sv.cartH || 0.34), cw = ch * cart.naturalWidth / cart.naturalHeight;
+      const cx = w * (sv.cartX || 0.3), wob = this.reducedMotion ? 0 : Math.sin(ride.distance * 3) * h * 0.002;
+      ctx.drawImage(cart, cx - cw / 2, trackTop + trackH * 0.06 - ch + wob, cw, ch);
+      // 6. Pickups float ahead of the cart along the rail, at Cat Girl's height; reaching the cart collects them.
+      const front = cx + cw * 0.35;
+      for (const p of ride.pickups) {
+        if (p.z < -1 || p.z > 40) continue;
+        const x = front + p.z * pxPerUnit;
+        if (x > w + 60) continue;
+        const look = PICKUP_LOOK[p.type === 'gem' ? p.color : p.type] || PICKUP_LOOK.lantern;
+        const im = p.type === 'lantern' ? (this.img('lan_' + (p.kind || 'lit')) || this.img('lan_lit')) : this.img(look.sprite);
+        const ph = h * 0.08, y = trackTop - ch * 0.55 + Math.sin(t * 4 + p.z) * h * 0.006;
+        glow(ctx, x, y, ph * 0.9, p.type === 'lantern' ? (LANTERN_GLOW[p.kind] || look.glow) : look.glow);
+        if (im) { const pw = ph * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - pw / 2, y - ph / 2, pw, ph); }
+        else if (p.type === 'key') drawKey(ctx, x, y, ph * 0.3, t);
+        else drawGem(ctx, x, y, ph * 0.4, look.fill || '#ffd879');
+      }
+      ctx.restore();
+    }
+
+    // One picture tiled left to right at height hh with its bottom at yBottom, scrolled by `scroll` px.
+    // Keeps the picture's shape (never stretched).
+    _sideTile(im, scroll, hh, yBottom) {
+      const tw = hh * im.naturalWidth / im.naturalHeight;
+      if (!(tw > 1)) return;
+      let x = -(((scroll % tw) + tw) % tw);
+      for (; x < this.w; x += tw) this.ctx.drawImage(im, Math.floor(x), yBottom - hh, Math.ceil(tw) + 1, hh);
     }
 
     // Cave foreground rock at the screen corners only, never over a lane (R5.8).
