@@ -882,7 +882,8 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
     if (boost) r.setBoost({ keysAt: fr.cartKeysAt, weights: fr.cartWeights });
     const input = { speed: 0, lane: 1, grab: false };
     let seen = 0, frameNo = 0;
-    for (let t = 0; t < F.CONFIG.cartRideSec; t += 1 / 60) {
+    const len = boost ? F.CONFIG.firstCartRideSec : F.CONFIG.cartRideSec; // the first ride is the short one
+    for (let t = 0; t < len; t += 1 / 60) {
       // Head for the nearest pickup not yet passed; let every 5th one go by.
       let target = null;
       for (const p of r.pickups) {
@@ -912,7 +913,11 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
   const tot = funnelTotals(true, fr.quickStarEvery);
   const got = F.Unlock.counts(tot);
   ok(F.Unlock.reached(tot, F.CONFIG.unlock), `first cart ride + first Quick Play, catching 4 of 5: reaches the unlock (${got.lantern} lanterns, ${got.gem} gems, ${got.key} keys, ${got.star} stars)`);
-  ok(fr.cartKeysAt.length >= 5 && fr.cartKeysAt.every((s) => s > 0 && s < F.CONFIG.cartRideSec), 'first ride: at least 5 extra keys, spread through the 90 s');
+  ok(F.CONFIG.firstCartRideSec === 45 && F.CONFIG.cartRideSec === 90, 'the first cart ride is 45 s; later rides keep 90 s (config.js)');
+  ok(F.CONFIG.firstCartMaxSec > 60 && /rideTime >= rideLen && !voiceBusy/.test(fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8')),
+     'the first ride runs on until Ghost Girl has finished explaining (capped at firstCartMaxSec)');
+  ok(fr.cartKeysAt.length >= 5 && fr.cartKeysAt.every((s) => s > 0 && s + 70 / 8 < F.CONFIG.firstCartRideSec),
+     'first ride: at least 5 extra keys, each early enough to reach the cart inside the 45 s ride');
   const plain = funnelTotals(false, 0);
   const pc = F.Unlock.counts(plain);
   ok(pc.key < got.key && pc.star < got.star, `later runs use the normal amounts (same player: ${pc.key} keys, ${pc.star} stars)`);
@@ -968,7 +973,9 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
     const c3 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     ok(!/'MIDDLE'/.test(rsrc) && !/fillText\(txt/.test(rsrc) && !/Tunnel ahead: '/.test(msrc), 'C1: no LEFT / MIDDLE / RIGHT lane labels, and the tunnel chip uses an arrow');
     ok(/id="debug" class="off"/.test(h3) && /Debug: off/.test(h3), 'C2: the debug panel is off by default');
-    ok(/function pressStart\(\) \{[\s\S]{0,200}goLandscape\(\)/.test(msrc) && /body\.started #rotate/.test(c3), 'C3: Start asks for fullscreen + landscape; a phone held upright then sees "turn sideways"');
+    ok(/function pressStart\(\) \{[\s\S]{0,200}goLandscape\(\)/.test(msrc) && /body\.ask-rotate #rotate/.test(c3), 'C3: Start asks for fullscreen + landscape; a phone held upright then sees "turn sideways"');
+    ok(!/orientation:portrait\) \{[^}]*#rotate/.test(c3) && /mode !== 'story'/.test(msrc) && /rotateClosed = true/.test(msrc),
+       'play test: the rotate prompt is set by the game only when really portrait, never during a story clip, and a tap closes it');
   }
 
   // Part E: layout rebuild (one camera, one scale sheet, the three-lane tile).
@@ -987,6 +994,43 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
     ok(E.MANIFEST.track && E.MANIFEST.track.trackTile === 'assets/track/track-3lane-tile.jpg' && fs.existsSync(path.join(ROOT, 'assets/track/track-3lane-tile.jpg')) && /_trackFromTile\(/.test(rsrc),
        'E3: the track is drawn from the flat three-lane tile');
     ok(/bendK \* zz \* zz/.test(rsrc), 'E3: bends shift each slice sideways (no extra art)');
+  }
+
+  // Director's play test, Dec 3 8 pm.
+  {
+    const ms = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+    ok(/storyOnce\('opening', \(\) => whenReady\(\(\) => startRide\(\)\)\)/.test(ms),
+       'play test: a new player goes from story-1-2 straight into the first cart ride (no menu)');
+    ok(/if \(autoFlow\) \{ storyOnce\('gathering', \(\) => storyOnce\('hallway', \(\) => playSong\(quickSong\(\)\)\)\)/.test(ms),
+       'play test: first ride ends -> story-3 -> story-4 -> Quick Play starts by itself');
+    ok(/showRhythmResults\(r, ready\)/.test(ms) && /stationTimer = setTimeout/.test(ms) && /station\.start\(\(\) => storyOnce\('home'/.test(ms),
+       'play test: Quick Play results -> the station lights up by itself -> First Visitor -> story-5 -> menu');
+    const SC = sandbox(['src/ui/station.js']).ST.StationScene;
+    ok(SC.AUTO_END_MS > SC.STEPS[SC.STEPS.length - 1].at, 'play test: the station card goes on by itself after the sequence (no tap needed)');
+    ok(sandbox(['src/ui/story.js']).ST.Story.SHOW_CAPTIONS === false, 'play test: story clips and stills play without the caption plate (MVP)');
+    // Rhythm Ride taps: zones match the floorboards drawn at the hit line, not quarters of the screen.
+    const RR = sandbox(['src/game/rhythm-render.js']).ST;
+    const view = new RR.RhythmRenderer({ w: 1920, h: 1080, ctx: null }, null);
+    const L = view._layout(null);
+    const a = view._pt(L, 0, RR.RHYTHM_VIEW.HIT_Z), b = view._pt(L, 4, RR.RHYTHM_VIEW.HIT_Z);
+    const lw = (b.x - a.x) / 4;
+    const centres = [0, 1, 2, 3].map((i) => a.x + lw * (i + 0.5));
+    ok(centres.every((x, i) => view.laneAtX(x) === i) && view.laneAtX(5) === 0 && view.laneAtX(1915) === 3,
+       'Rhythm Ride: a tap on each drawn floorboard picks that floorboard; taps off the floor go to the nearest outer one');
+    ok(Math.floor(centres[0] / 1920 * 4) !== 0, 'Rhythm Ride: the old quarter-screen zones would have picked the wrong lane there (the bug)');
+    const P = sandbox(['src/input/rhythm-pads.js']).ST;
+    let down = null, seenX = null;
+    const target = { addEventListener: (t, f) => { if (t === 'pointerdown') down = f; }, getBoundingClientRect: () => ({ left: 100, width: 1000 }) };
+    const pads2 = new P.RhythmPads({ target });
+    pads2.laneAt = (x) => { seenX = x; return 2; };
+    pads2.setActive(true);
+    down({ clientX: 600 });
+    ok(seenX === 500 && pads2.poll().taps.join() === '2', 'Rhythm Ride: taps are measured from the canvas edge, then matched to the drawn floorboards');
+    const rr = fs.readFileSync(path.join(ROOT, 'src/game/rhythm-render.js'), 'utf8');
+    ok(/for \(const lane of pads\.taps\) this\.fx\.push/.test(rr), 'Rhythm Ride: the floorboard that took a tap flashes');
+    const rs = fs.readFileSync(path.join(ROOT, 'src/game/render.js'), 'utf8');
+    ok(/_passengerOnTop\(\)/.test(rs) && rs.indexOf('this._passengerOnTop();') > rs.indexOf('ride.pickups.filter(overCart)'),
+       'Cat Girl: her head and shoulders are drawn over the pickup arriving in her lane');
   }
 
   const { ST: S2 } = sandbox(['src/ui/station.js']);
@@ -1034,7 +1078,12 @@ async function sfxTests() {
   ok(Object.keys(want).every((k) => list[k] === 'assets/sfx/' + want[k] + '.mp3'), 'all ten Dec 2 sound effects are in the manifest under assets/sfx/');
   ok(Object.values(list).every((p) => fs.existsSync(path.join(ROOT, p))), 'every listed sound file exists');
   const srcFiles = ['index.html'].concat(...['src', 'src/game', 'src/ui'].map((d) => fs.readdirSync(path.join(ROOT, d)).filter((n) => n.endsWith('.js')).map((n) => d + '/' + n)));
-  ok(!srcFiles.some((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes('ghost_girl_tutorial_full')), 'Ghost Girl full narration is not wired in yet');
+  // Director's play test, Dec 3 8 pm: the Ghost Girl tutorial voice now plays as the first cart ride starts.
+  const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+  ok(S.MANIFEST.voice && S.MANIFEST.voice.tutorial === 'assets/voice/ghost_girl_tutorial_full.mp3' && fs.existsSync(path.join(ROOT, S.MANIFEST.voice.tutorial)) &&
+     /if \(first\) \{\s*playTutorialVoice\(\)/.test(mainSrc), 'Ghost Girl\'s tutorial voice plays as the FIRST cart ride starts (file exists)');
+  ok(srcFiles.filter((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes('ghost_girl_tutorial_full')).join() === 'src/game/assets.js',
+     'the tutorial voice is named only in the manifest');
 
   S.Audio.unlock();
   S.Audio.play('gem');

@@ -34,6 +34,9 @@
       pages: [{ img: SB + 'page-5-home.jpg', voice: VO + 'princess-5-home.mp3', line: 5 }] },
   };
   const ORDER = ['opening', 'gathering', 'hallway', 'home'];
+  // Director's play test, Dec 3 8 pm: for the MVP the story plays with pictures and narration only, no caption
+  // plate. The lines and timings stay here so captions can come back by setting this to true.
+  const SHOW_CAPTIONS = false;
   const FLAG = (id) => 'spiritTown.story.' + id;
 
   // Pure: which caption shows at clip time t (null before the first narration starts).
@@ -123,8 +126,8 @@
     const pg = pages[i];
     this._show('img');
     this.e.img.src = pg.img;
-    this.e.caption.textContent = LINES[pg.line];
-    this.e.caption.classList.add('on');
+    this.e.caption.textContent = SHOW_CAPTIONS ? LINES[pg.line] : '';
+    this.e.caption.classList.toggle('on', SHOW_CAPTIONS);
     this._stopVoice();
     const next = () => { if (this.mode === 'stills' && this.pageNo === i) { this.pageNo = -1; this._page(i + 1); } };
     this.pageNo = i;
@@ -138,7 +141,7 @@
       if (pp && pp.catch) pp.catch(() => this._askTap(() => {
         this.mode = 'stills';
         this._show('img');
-        this.e.caption.classList.add('on');
+        this.e.caption.classList.toggle('on', SHOW_CAPTIONS);
         a.play().catch(() => this.timers.push(setTimeout(next, 9000)));
       }));
     } catch (_) { this.timers.push(setTimeout(next, 9000)); }
@@ -146,7 +149,7 @@
 
   StoryPlayer.prototype._caption = function () {
     if (this.mode !== 'clip') return;
-    const text = captionAt(this.ch, this.e.video.currentTime || 0);
+    const text = SHOW_CAPTIONS ? captionAt(this.ch, this.e.video.currentTime || 0) : null;
     this.e.caption.textContent = text || '';
     this.e.caption.classList.toggle('on', !!text);
   };
@@ -198,8 +201,8 @@
     v.preload = 'auto';
     v.src = this.ch.clip;
     this.mode = 'review';      // no live caption updates, no fallback to the stills
-    this.e.caption.textContent = LINES[this.ch.captions[0][1]];
-    this.e.caption.classList.add('on');
+    this.e.caption.textContent = SHOW_CAPTIONS ? LINES[this.ch.captions[0][1]] : '';
+    this.e.caption.classList.toggle('on', SHOW_CAPTIONS);
     v.addEventListener('loadeddata', () => { try { v.currentTime = 0.05; } catch (_) { /* ignore */ } }, { once: true });
   };
 
@@ -212,5 +215,5 @@
     if (done) done();
   };
 
-  ST.Story = { CHAPTERS, ORDER, LINES, captionAt, makeSeen, StoryPlayer };
+  ST.Story = { CHAPTERS, ORDER, LINES, SHOW_CAPTIONS, captionAt, makeSeen, StoryPlayer };
 })(window.SpiritTown = window.SpiritTown || {});

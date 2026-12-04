@@ -319,6 +319,8 @@
     if (next !== 'station') station.stop();
     if (next === 'menu') refreshMenu(); // which ride glows, what is locked
     if (next !== 'story') story.stop();
+    if (next !== 'ride') stopTutorialVoice();
+    updateRotate();
     if (next === 'ride') {
       // Plain ASCII separators so the hint never renders garbled.
       $('hud-hint').textContent = touchVisible() || review ? ''
@@ -344,14 +346,68 @@
     } catch (e) { /* not supported: the rotate prompt covers it */ }
   }
 
+  // ---- "Turn your phone sideways" (Director's play test, Dec 3: it showed over the story in landscape) ----
+  // Shown only on a touch screen that really is portrait (taller than wide, by both the viewport and the
+  // screen orientation when the browser reports one), after Start, never during a story clip. A tap closes it
+  // until the phone is turned again.
+  let rotateClosed = false;
+  function isPortrait() {
+    const tall = window.innerHeight > window.innerWidth;
+    const t = screen.orientation && screen.orientation.type;
+    return t ? tall && t.indexOf('portrait') === 0 : tall;
+  }
+  function updateRotate() {
+    if (!isPortrait()) rotateClosed = false; // turned to landscape: ask again next time it goes upright
+    const ask = isTouchDevice && !review && document.body.classList.contains('started') &&
+      mode !== 'story' && !rotateClosed && isPortrait();
+    document.body.classList.toggle('ask-rotate', ask);
+  }
+  $('rotate').addEventListener('click', () => { rotateClosed = true; updateRotate(); });
+  window.addEventListener('resize', updateRotate);
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', updateRotate);
+
+  // ---- Ghost Girl explains steering and grabbing as the FIRST cart ride starts (Director's play test, Dec 3) ----
+  let tutorialVoice = null;
+  function playTutorialVoice() {
+    const src = ST.MANIFEST && ST.MANIFEST.voice && ST.MANIFEST.voice.tutorial;
+    if (!src) return;
+    try {
+      stopTutorialVoice();
+      const a = new Audio(src);
+      a.volume = 0.9;
+      tutorialVoice = a;
+      ST.Audio.duck(true); // music down while she speaks
+      const done = () => { if (tutorialVoice === a) { tutorialVoice = null; ST.Audio.duck(false); } };
+      a.addEventListener('ended', done);
+      a.addEventListener('error', done); // no file: the ride simply carries on
+      const p = a.play();
+      if (p && p.catch) p.catch(done);
+    } catch (_) { ST.Audio.duck(false); }
+  }
+  function stopTutorialVoice() {
+    if (tutorialVoice) { try { tutorialVoice.pause(); } catch (_) { /* ignore */ } tutorialVoice = null; }
+    ST.Audio.duck(false);
+  }
+
+  // ---- The automatic first-time flow (Director's play test, Dec 3 8 pm): no clicks needed ----
+  // Title -> story-1-2 -> first cart ride (short, with Ghost Girl's voice) -> story-3 -> story-4 -> Quick Play ->
+  // results -> station lights up -> First Visitor -> story-5 -> menu. Only Skip and "Tap to begin" are optional.
+  let autoFlow = false;
+  // Run fn once the cart ride's core art has loaded (or its 10 s wait has passed).
+  function whenReady(fn) { if (startReady) fn(); else setTimeout(() => whenReady(fn), 200); }
+
   // ---- The short cart ride ends after CONFIG.cartRideSec of riding (decision B4, plan part A) ----
+  // The first cart ride uses CONFIG.firstCartRideSec instead (45 s).
   let rideTime = 0;
+  let rideLen = 0;
   let rideOver = false; // set once the ride has ended, so the end runs once while the next screen fades in
   function endCartRide() {
     rideOver = true;
     ST.Audio.play('station'); // arriving at the station
     unlock.finishCart();       // the menu now points to the Rhythm Ride
     // Director, Dec 3 evening: story-3 plays after the FIRST cart ride (then the station, if it is ready).
+    // First-time flow: story-3, then story-4, then Quick Play starts by itself.
+    if (autoFlow) { storyOnce('gathering', () => storyOnce('hallway', () => playSong(quickSong()))); return; }
     storyOnce('gathering', () => afterRide(() => { fadeTo('menu'); refreshMenu(); }));
   }
 
@@ -365,12 +421,18 @@
     input.resetLane(1); // every ride starts in the middle lane
     rideTime = 0;
     rideOver = false;
+    const first = !unlock.cartDone;
+    rideLen = first ? (ST.CONFIG.firstCartRideSec || ST.CONFIG.cartRideSec) : ST.CONFIG.cartRideSec;
     // First cart ride only: extra guaranteed keys and more gems (config.js firstRun), so the funnel reaches the unlock.
     const fr = ST.CONFIG.firstRun;
-    if (!unlock.cartDone && fr) ride.setBoost({ keysAt: fr.cartKeysAt, weights: fr.cartWeights });
+    if (first && fr) ride.setBoost({ keysAt: fr.cartKeysAt, weights: fr.cartWeights });
     updateHud();
     show('ride');
     cheer.start(); // Ghost Girl: "Grab the lanterns as they glide by!"
+    if (first) {
+      playTutorialVoice(); // Ghost Girl, the conductor, explains steering and grabbing
+      if (artMode && !rhythmArtAsked) { rhythmArtAsked = true; ST.Assets.load('rhythm'); } // ready for the Quick Play after
+    }
   }
 
   // Review screenshots: jump straight to one moment, with menus and debug hidden (unless &debug=1).
@@ -417,6 +479,14 @@
     goLandscape();                                       // phones: fullscreen + landscape, asked on this tap
     document.body.classList.add('started');              // from now on a phone held upright sees "turn sideways"
     new Image().src = 'assets/ui/menu-background.jpg';   // fetched while the story and tutorial play
+    // Director's play test, Dec 3 8 pm: a new player goes story-1-2 -> straight into the first cart ride, with
+    // Ghost Girl's voice explaining the controls (the 20 s tutorial clip stays under How to Play).
+    if (!unlock.unlocked && !unlock.cartDone && !unlock.quickDone) {
+      autoFlow = true;
+      try { localStorage.setItem(INTRO_KEY, 'yes'); } catch (_) { /* storage blocked */ }
+      storyOnce('opening', () => whenReady(() => startRide()));
+      return;
+    }
     // Dec 3 evening: a fresh save plays story-1-2 first, then (first launch only) the 20 s tutorial, then the menu.
     storyOnce('opening', () => {
       if (introSeen()) { fadeTo('menu'); return; }
@@ -441,11 +511,17 @@
     renderer, assets: artMode ? ST.Assets : null, pads, board, settings: ST.CONFIG.rhythm,
     onDone: (r) => {
       if (r.song && r.song.quick) unlock.finishQuick(); // first-run stars end after one finished Quick Play
-      afterRide(() => showRhythmResults(r));            // the station first, if this song reached the unlock
+      // Director's play test, Dec 3 8 pm: the results first; if this song completed the unlock, the station
+      // lights up a few seconds later by itself (any results button goes there straight away).
+      const ready = !unlock.unlocked && ST.Unlock.ready(inventory.totals(), ST.CONFIG.unlock, unlock);
+      showRhythmResults(r, ready);
+      autoFlow = false;
     },
     // Gems and lanterns won in the Rhythm Ride go into the same saved collection as the cart ride's.
     onReward: (rw) => { if (rw.type === 'gem') inventory.add('gem', rw.id); else inventory.add('lantern'); showSavedTotals(); },
   });
+  // Taps land on the floorboard drawn under the finger at the hit line (Director's play test, Dec 3).
+  pads.laneAt = (x) => rhythmGame.view.laneAtX(x);
   let lastSong = null;
   let rhythmArtAsked = false;
   $('btn-rhythm').addEventListener('click', () => {
@@ -494,14 +570,30 @@
     key: $('rr-song').value + '/' + $('rr-style').value,
     title: pickText('rr-song') + ' (' + pickText('rr-style') + ', ' + pickText('rr-level') + ')', level: level(),
   }));
-  function showRhythmResults(r) {
+  // stationNext: this song completed the unlock, so the station lights up after a short pause by itself.
+  let stationTimer = null;
+  function goStationNow() {
+    if (!stationTimer) return false;
+    clearTimeout(stationTimer);
+    stationTimer = null;
+    playStation();
+    return true;
+  }
+  // While the station is waiting, any results button goes to it instead (capture phase, before their own handlers).
+  screens.rhythmDone.addEventListener('click', (e) => {
+    if (stationTimer && e.target.closest('button')) { e.stopPropagation(); e.preventDefault(); goStationNow(); }
+  }, true);
+  function showRhythmResults(r, stationNext) {
     const share = r.total ? r.lit / r.total : 0;
     $('rr-done-title').textContent = share >= 0.8 ? 'Wonderful dancing!' : share >= 0.4 ? 'Lovely dancing!' : 'What a nice stroll!';
     $('rr-done-text').textContent = `${r.title}: you caught ${r.lit} of ${r.total} floorboards` +
       (r.perfect ? ` (${r.perfect} right on the beat)` : '') + ` and won ${r.gems} gem${r.gems === 1 ? '' : 's'}, ` +
       `${r.lanterns} lantern${r.lanterns === 1 ? '' : 's'}` + (r.stars ? ` and ${r.stars} rare star gem${r.stars === 1 ? '' : 's'}` : '') +
-      `. Longest run: ${r.best}. They are saved with your collection.`;
+      `. Longest run: ${r.best}. They are saved with your collection.` +
+      (stationNext ? ' Listen... the station is waking up!' : '');
     show('rhythmDone');
+    if (stationTimer) { clearTimeout(stationTimer); stationTimer = null; }
+    if (stationNext) stationTimer = setTimeout(() => { stationTimer = 1; goStationNow(); }, 6000);
   }
   $('btn-rr-again').addEventListener('click', () => { if (lastSong) playSong(lastSong); });
   $('btn-rr-menu').addEventListener('click', () => show('rhythm'));
@@ -536,6 +628,7 @@
     if (e.code === 'F3') { e.preventDefault(); toggleDebug(); }
     else if (e.code === 'Escape' && mode === 'station' && screens.station.classList.contains('s-pick')) show('menu'); // leave the picker
     else if (mode === 'story' || mode === 'station') return; // those screens handle their own keys (Esc skips)
+    else if (e.code === 'Escape' && mode === 'rhythmDone' && goStationNow()) return; // the unlock is never skipped
     else if (e.code === 'Escape' && mode === 'rhythmPlay') show('rhythm'); // stop the song, back to the song list
     else if (e.code === 'Escape' && mode === 'intro') endIntro();
     else if (e.code === 'Escape' && mode !== 'title' && mode !== 'menu') show('menu');
@@ -597,7 +690,9 @@
       if (collectedNow) { updateHud(); showSavedTotals(); }
       // The short ride ends here (review screenshots never end).
       rideTime += dt;
-      if (!review && !rideOver && ST.CONFIG.cartRideSec && rideTime >= ST.CONFIG.cartRideSec) endCartRide();
+      // Director, Dec 3: the first ride waits for Ghost Girl to finish explaining (about 60 s), up to firstCartMaxSec.
+      const voiceBusy = tutorialVoice && rideTime < (ST.CONFIG.firstCartMaxSec || 75);
+      if (!review && !rideOver && rideLen && rideTime >= rideLen && !voiceBusy) endCartRide();
       // "Tunnel ahead" cue (R5.10): informational only.
       // Plan part C1: no lane names; an arrow shows which lane the tunnel is in.
       const chip = ride.arch ? 'Tunnel ahead ' + TUNNEL_ARROWS[ride.arch.lane] : '';

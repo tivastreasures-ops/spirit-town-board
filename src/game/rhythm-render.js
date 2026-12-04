@@ -116,6 +116,17 @@
       else this._runners(ctx, L);
     }
 
+    // Director's play test, Dec 3: which floorboard a tap at screen x (CSS pixels, from the canvas's left edge)
+    // lands on. The zones are the four floorboards exactly as drawn at the glowing hit line, not quarters of the
+    // screen. A tap left or right of the floor goes to the nearest outer floorboard.
+    laneAtX(x) {
+      const L = this.lastL || this._layout(null);
+      const a = this._pt(L, 0, HIT_Z), b = this._pt(L, 4, HIT_Z);
+      const lw = (b.x - a.x) / 4;
+      if (!(lw > 0)) return 0;
+      return Math.max(0, Math.min(3, Math.floor((x - a.x) / lw)));
+    }
+
     // A point on lane edge e (0..4) at depth z.
     _pt(L, e, z) {
       const f = 1 / (1 + Math.max(z, -0.9) * 0.12);
@@ -128,6 +139,9 @@
       this.reducedMotion = this.r.reducedMotion;
       const walk = this._walk(t, session, info.bpm);
       const L = this._layout(walk);
+      this.lastL = L; // tap zones follow exactly what is drawn this frame (laneAtX)
+      // Flash the floorboard each tap registered on, hit or not, so the player sees which lane counted.
+      if (pads && pads.taps) for (const lane of pads.taps) this.fx.push({ lane, text: '', age: 0, tap: true });
       this._backdrop(ctx, L);
       this._runners(ctx, L);
       this._joints(ctx, L, t);
@@ -194,8 +208,17 @@
     // The resting pads at the glowing line (dim tiles; lit while pressed).
     _pads(ctx, L, pads) {
       for (let i = 0; i < 4; i++) {
-        const lit = (pads && pads.held[i]) || this.fx.some((f) => f.lane === i && f.age < 0.18);
+        const flash = this.fx.find((f) => f.lane === i && f.age < 0.25);
+        const lit = (pads && pads.held[i]) || !!flash;
         this._tile(ctx, L, i, HIT_Z - 1.6, HIT_Z + 1.6, lit, lit ? 1 : 0.55);
+        if (flash) {
+          // A bright outline around the pad that took the tap, fading over a quarter second.
+          const p = [this._pt(L, i, HIT_Z - 1.6), this._pt(L, i + 1, HIT_Z - 1.6), this._pt(L, i + 1, HIT_Z + 1.6), this._pt(L, i, HIT_Z + 1.6)];
+          ctx.globalAlpha = 1 - flash.age / 0.25;
+          ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 4; ctx.shadowColor = FILL[i]; ctx.shadowBlur = 18;
+          ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y); p.slice(1).forEach((q) => ctx.lineTo(q.x, q.y)); ctx.closePath(); ctx.stroke();
+          ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+        }
       }
       // The glowing line where a gem should be pressed.
       const a = this._pt(L, 0, HIT_Z), b = this._pt(L, 4, HIT_Z);

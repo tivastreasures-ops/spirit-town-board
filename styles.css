@@ -264,5 +264,7 @@ body:not(.locked) .rr-locked { display:none; }
   background:rgba(11,15,34,.94); color:var(--ink); font-size:1.15rem; padding:24px; }
 #rotate .turn-icon { font-size:3.2rem; display:inline-block; animation:turn 2.4s ease-in-out infinite; }
 @keyframes turn { 0%,25% { transform:rotate(0); } 60%,100% { transform:rotate(-90deg); } }
-/* Plan part C3: after Start, if the landscape lock failed (or the phone was turned back), every screen asks. */
-@media (pointer:coarse) and (orientation:portrait) { body.riding #rotate, body.started #rotate { display:flex; } }
+/* Plan part C3, fixed after the Director's play test (Dec 3): main.js sets body.ask-rotate only on a touch screen
+   that really is portrait (taller than wide), never during a story clip, and a tap dismisses it. */
+body.ask-rotate #rotate { display:flex; cursor:pointer; }
+#rotate .rotate-dismiss { display:block; margin-top:14px; font-size:.85rem; opacity:.7; }

@@ -459,6 +459,19 @@ Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `asset
 **Verified:** see the test tag below (new checks: all ten files listed and present, file plays instead of the code chime, both fallbacks, roll loop volume and speed cap, roll stops off the ride, the switch silences everything, narration not referenced in the code).
 **Not verified:** none of the sounds heard in a browser yet; the volumes are first guesses.
 
+## Dec 3, 8 pm: fixes from the Director's first-time play test (pushed to main)
+
+- **Automatic first-time flow, no clicks** (only Skip and "Tap to begin" are optional): title -> story-1-2 -> the first cart ride (45 s, `config.js` `firstCartRideSec`; later rides keep 90 s) with Ghost Girl's tutorial voice (`assets/voice/ghost_girl_tutorial_full.mp3`, music turned down while she speaks) -> story-3 -> story-4 -> Quick Play starts by itself -> results -> after 6 s the station lights up -> First Visitor -> the card goes on by itself after 13 s -> story-5 -> menu. The 20 s tutorial clip is no longer in this flow; it stays under How to Play. Extra first-ride keys moved to 3, 9, 15, 21, 27 and 33 s so all of them reach the cart inside 45 s.
+- **No caption plate on the story** clips or stills (MVP); the lines stay in `story.js` behind `SHOW_CAPTIONS`.
+- **Rotate prompt:** set by the game only when a touch screen is really taller than wide (and the screen reports portrait), never during a story clip; a tap closes it until the phone is turned again.
+- **Rhythm Ride taps:** measured from the canvas edge and matched to the four floorboards as drawn at the hit line (they were quarters of the screen, wider than the floor). The pad that took a tap flashes with a bright outline.
+- **Cat Girl:** her head and shoulders, above the seat-back, are drawn over the pickup arriving in her lane and its gold ring. Cart size unchanged.
+
+**Verified:** see `tests/main-steps.txt` (the push script runs the syntax check and tests before pushing).
+- **First ride waits for Ghost Girl** (Director: "extending til she's finished is fine"): it ends at 45 s or when her 60 s explanation finishes, whichever is later, never past 75 s (`firstCartMaxSec`). If the voice can't play, the ride ends at 45 s.
+
+**Not verified:** not played through in a browser by Kiro.
+
 ## Dec 3 evening: story clips, game flow, layout fixes (branch `layout-rebuild`, not on main)
 
 - **Story clips** (`src/ui/story.js`, replaces `storybook.js`, which is no longer loaded): story-1-2 on a fresh start (then the 20 s tutorial the first time, then the menu); story-3 after the first cart ride; story-4 right before the first Quick Play, cutting straight into the song; story-5 after the First Visitor on the first unlock, then the menu. Each plays once per save (`spiritTown.story.<id>`); Clear saved items resets them. "Skip ›" appears after 1 s; Esc skips. Captions are the `assets/voice/README.md` lines word for word on the gold story plate, from the narration start. If the browser refuses sound, a "Tap to begin" card asks once; if a clip fails, the still page plays with its Princess mp3 and caption. Never muted; no music under the clips. Story in the menu replays every chapter seen so far.

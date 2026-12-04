@@ -97,7 +97,6 @@
     },
     // Sound effects (Dec 2, .kiro/steering/sfx-2026-12-02.md), made with ElevenLabs. Played by audio.js, not
     // loaded as images. A file that fails falls back to the small code-made sound. A null slot = code-made only.
-    // Not wired in yet, on purpose: Ghost Girl's full tutorial narration in assets/voice/ (the Director is deciding its use).
     sfx: {
       lantern: 'assets/sfx/pickup_lantern.mp3',
       gem: 'assets/sfx/pickup_gem.mp3',
@@ -109,6 +108,11 @@
       rhythmMiss: 'assets/sfx/rhythm_miss.mp3',
       ending: 'assets/sfx/ending_sting.mp3',
       giggle: 'assets/sfx/bunny_giggle.mp3',
+    },
+    // Voice (ElevenLabs). Director's play test, Dec 3 8 pm: Ghost Girl, as the conductor, explains steering and
+    // grabbing as the FIRST cart ride starts (main.js). The music is turned down while she speaks.
+    voice: {
+      tutorial: 'assets/voice/ghost_girl_tutorial_full.mp3',
     },
     // Pickups: the 12/1 art, ruled final by the Director (replaces the temp lantern and the old -2 gems).
     // Loaded in the background right after Start is ready; drawn shapes stand in for the first moment.

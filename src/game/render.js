@@ -186,6 +186,9 @@
       this._pickupsAndArch(ride, t, () => this._arch(ride), overCart);
       this._cartSlot(ride);
       ride.pickups.filter(overCart).sort((a, b) => b.z - a.z).forEach((it) => this._pickup(ride, it, t));
+      // Director's play test, Dec 3: the pickup arriving in her lane (and its gold ring) covered Cat Girl's face.
+      // Her head and shoulders, above the cart's seat-back, are drawn once more on top of those pickups.
+      this._passengerOnTop();
       this._caveForeground(ride);
       this._effects(ride);
     }
@@ -936,13 +939,31 @@
       const bottom = this.cartY + this._wobble(ride) + ch * 0.08;
       const offs = (ST.MANIFEST && ST.MANIFEST.cart.passengerOffsets) || [];
       // Passengers first, so the cart's high back covers their lower bodies.
+      this._riders = [];
       offs.forEach((o, i) => {
         const im = this.img('passenger' + i);
         if (!im) return;
         const pw = o.w * cw, ph = pw * im.naturalHeight / im.naturalWidth;
-        ctx.drawImage(im, p.x + o.x * cw - pw / 2, bottom - o.y * ch - ph, pw, ph);
+        const x = p.x + o.x * cw - pw / 2, y = bottom - o.y * ch - ph;
+        ctx.drawImage(im, x, y, pw, ph);
+        // Only the part above the seat-back (about 0.86 of the cart's height up) is redrawn on top later.
+        this._riders.push({ im, x, y, pw, ph, clipBottom: bottom - 0.86 * ch });
       });
       ctx.drawImage(body, p.x - cw / 2, bottom - ch, cw, ch);
+    }
+
+    // Cat Girl's head and shoulders (the part above the seat-back) again, over any pickup arriving in her lane.
+    _passengerOnTop() {
+      const { ctx } = this;
+      for (const r of this._riders || []) {
+        const h = r.clipBottom - r.y;
+        if (h <= 0) continue;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(r.x - 2, r.y - 2, r.pw + 4, h + 2); ctx.clip();
+        ctx.drawImage(r.im, r.x, r.y, r.pw, r.ph);
+        ctx.restore();
+      }
+      this._riders = [];
     }
   }
 

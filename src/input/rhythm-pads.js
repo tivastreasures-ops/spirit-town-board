@@ -5,7 +5,7 @@
  * The cart ride's three input files are not touched.
  *
  *   Keyboard: D F J K, or 1 2 3 4, or the arrow keys Left Down Up Right.
- *   Touch / mouse: tap the floorboard (the screen is split into four columns).
+ *   Touch / mouse: tap the floorboard (zones match the floorboards drawn at the hit line; see laneAt).
  *   Balance Board (seated): press a corner. Floorboards from left to right are
  *     left toes, left heel, right heel, right toes (left foot = left pair, right foot = right pair).
  *     A corner counts when the lean from your resting position passes `cornerOn` toward it; it re-arms
@@ -36,6 +36,7 @@
       this.sources = new Set();
       this.boardArmed = true;
       this.boardLane = -1;
+      this.laneAt = opts.laneAt || null; // (x in CSS px from the canvas's left) -> floorboard 0..3
       if (typeof window !== 'undefined' && window.addEventListener) {
         window.addEventListener('keydown', (e) => {
           if (!this.active || !(e.code in KEYS)) return;
@@ -48,8 +49,14 @@
       if (opts.target && opts.target.addEventListener) {
         opts.target.addEventListener('pointerdown', (e) => {
           if (!this.active) return;
-          const w = opts.target.clientWidth || window.innerWidth;
-          this._tap(Math.max(0, Math.min(3, Math.floor(e.clientX / w * 4))), 'touch');
+          // Director's play test, Dec 3: taps are measured from the canvas's own left edge (not the window's),
+          // and, once the game sets laneAt (main.js), matched to the floorboards as drawn at the hit line.
+          // Without laneAt, the screen is split into four equal columns as before.
+          const rect = opts.target.getBoundingClientRect ? opts.target.getBoundingClientRect() : { left: 0, width: 0 };
+          const x = e.clientX - (rect.left || 0);
+          const w = rect.width || opts.target.clientWidth || window.innerWidth;
+          const lane = this.laneAt ? this.laneAt(x) : Math.floor(x / w * 4);
+          this._tap(Math.max(0, Math.min(3, lane)), 'touch');
         });
       }
     }

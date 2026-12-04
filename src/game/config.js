@@ -78,10 +78,16 @@
     // A short cart ride for judges (decision B4: about 90 s). The ride ends at this many seconds of riding,
     // then the station lights up if the totals are reached, otherwise the menu points to the Rhythm Ride.
     cartRideSec: 90,
+    // Director's play test, Dec 3 8 pm: the FIRST cart ride (the automatic first-time flow) is shorter.
+    // It also runs on until Ghost Girl's tutorial voice (about 60 s) has finished, but never past firstCartMaxSec.
+    firstCartRideSec: 45,
+    firstCartMaxSec: 75,
     // First runs only (Director, Dec 3): the first cart ride and the first Quick Play together always reach the
     // unlock when the player catches most items. After the first run of each, the normal amounts apply.
     firstRun: {
-      cartKeysAt: [12, 28, 44, 60, 76],                    // seconds of riding: extra guaranteed keys (on top of tunnel keys)
+      // Seconds of riding: extra guaranteed keys (on top of tunnel keys). A key takes about 9 s to reach the cart,
+      // so the last one appears by 33 s and still arrives inside the 45 s first ride.
+      cartKeysAt: [3, 9, 15, 21, 27, 33],
       cartWeights: { lantern: 0.55, gem: 0.40, key: 0.05 }, // more gems on the first cart ride
       quickStarEvery: 5,                                   // first Quick Play: a star for every 5 floorboards caught (no streak needed)
     },

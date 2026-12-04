@@ -40,6 +40,8 @@
   // Browsers only allow sound after the player clicks or presses a key, so it starts on the first one.
   // A missing file is ignored quietly.
   let music = null;
+  const MUSIC_VOLUME = 0.22, DUCK_VOLUME = 0.07; // ducked = while Ghost Girl's tutorial voice speaks
+  let ducked = false;
   let musicOn = true;
   let wanted = false;   // true while a screen that should have music is showing
   let currentScreen = 'title';
@@ -62,7 +64,7 @@
         if (!music) {
           music = new Audio(src);
           music.loop = true;
-          music.volume = 0.22; // Dec 2: was 0.35; the Director heard the music over the sound effects on her phone
+          music.volume = ducked ? DUCK_VOLUME : MUSIC_VOLUME; // Dec 2: was 0.35; the Director heard the music over the sound effects on her phone
           // Short notes in the browser console (F12), so it's easy to see why there is or isn't music.
           music.addEventListener('playing', () => console.info('[Spirit Town] music playing: ' + src));
           music.addEventListener('error', () => {
@@ -169,6 +171,11 @@
     },
     // on: true while the cart ride is running; rate: cart speed relative to cruise (1 = cruise).
     roll(on, rate) { setRoll(on, rate); },
+    // Turn the music down (true) while a voice speaks, and back up (false).
+    duck(on) {
+      ducked = !!on;
+      try { if (music) music.volume = ducked ? DUCK_VOLUME : MUSIC_VOLUME; } catch (_) { /* ignore */ }
+    },
     hasMusic() { return !!track(); },
     get musicOn() { return musicOn; },
     setMusic(on) {
