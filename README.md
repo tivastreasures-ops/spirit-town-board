@@ -17,6 +17,8 @@ It's 2:14 AM. Cat Girl can't sleep, and Ghost Girl drifts past her window: the l
 
 Spirit Town is still being built. More is coming.
 
+*A note on the sky:* on the waterfall route you may see two moons. That's on purpose. Spirit Town sits between the living world and the spirit world, so it gets one moon from each.
+
 ## Controls
 
 | Action | Keyboard | Touch (phone, landscape) | Balance Board (optional) |
