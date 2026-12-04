@@ -1114,7 +1114,9 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
     const rule = (sel) => { const m = css.match(new RegExp(sel + '[^{]*\\{([^}]*)\\}')); return m ? m[1] : ''; };
     ok(!/(^|\n)button:hover \{/.test(css) && /button:not\(\.plate\):not\(\.story-tap\):hover \{/.test(css),
        'plates: the plain-button hover shorthand no longer reaches the art plates (it reset their size and position)');
-    const base = rule('\\.plate \\{'), hover = rule('\\.plate:hover'), press = rule('\\.plate:active');
+    // rule() appends its own "[^{]*\{", so the selector must not include the brace (Director's fix, Dec 4).
+    // The lookahead keeps it to the ".plate {" rule itself, not ".plate span" or ".plate.small".
+    const base = rule('\\.plate (?=\\{)'), hover = rule('\\.plate:hover'), press = rule('\\.plate:active');
     ok(/background-image:var\(--plate-down\), var\(--plate-hover\), var\(--plate\)/.test(base) && /background-size:contain/.test(base),
        'plates: all three pictures are stacked in every button, with one size rule');
     ok(!/background-image|filter|transform|background-size/.test(hover) && !/background-image|filter|transform|background-size/.test(press) &&
