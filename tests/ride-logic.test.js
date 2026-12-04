@@ -914,6 +914,20 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
     ok(/function pressStart\(\) \{[\s\S]{0,200}goLandscape\(\)/.test(msrc) && /body\.started #rotate/.test(c3), 'C3: Start asks for fullscreen + landscape; a phone held upright then sees "turn sideways"');
   }
 
+  // Part E: layout rebuild (one camera, one scale sheet, the three-lane tile).
+  {
+    const E = sandbox(['src/game/config.js', 'src/game/assets.js']).ST;
+    const L = E.CONFIG.layout, s = L.sizes;
+    const want = { lampPost: 2.0, fence: 0.6, tree: 3.2, bush: 0.5, flowers: 0.5, rocks: 0.5, crystal: 0.8, waterfall: 5.0, cliff: 4.5, station: 6.0, lantern: 0.45, gem: 0.35, key: 0.4, cart: 0.9 };
+    ok(Object.keys(want).every((k) => s[k] === want[k]), 'E2: the scale sheet in config.js matches the plan (lamp 2.0 ... cart 0.9)');
+    ok(L.laneOfHeight === 0.42, 'E1: lane spacing = 0.42 x screen height');
+    const rsrc = fs.readFileSync(path.join(ROOT, 'src/game/render.js'), 'utf8');
+    ok(/this\.h \* this\.laneOfH/.test(rsrc) && /Math\.max\(this\.w, this\.h \* 16 \/ 9\)/.test(rsrc), 'E1: one camera from the screen height; horizon pictures keep their shape and crop at the sides');
+    ok(E.MANIFEST.track && E.MANIFEST.track.trackTile === 'assets/track/track-3lane-tile.jpg' && fs.existsSync(path.join(ROOT, 'assets/track/track-3lane-tile.jpg')) && /_trackFromTile\(/.test(rsrc),
+       'E3: the track is drawn from the flat three-lane tile');
+    ok(/bendK \* zz \* zz/.test(rsrc), 'E3: bends shift each slice sideways (no extra art)');
+  }
+
   const { ST: S2 } = sandbox(['src/ui/station.js']);
   const steps = S2.StationScene.STEPS;
   const sounds = steps.filter((s) => s.sound).map((s) => s.sound).join(',');

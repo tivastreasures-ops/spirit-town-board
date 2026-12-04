@@ -459,6 +459,18 @@ Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `asset
 **Verified:** see the test tag below (new checks: all ten files listed and present, file plays instead of the code chime, both fallbacks, roll loop volume and speed cap, roll stops off the ride, the switch silences everything, narration not referenced in the code).
 **Not verified:** none of the sounds heard in a browser yet; the volumes are first guesses.
 
+## Dec 3 plan, part E: layout rebuild (branch `layout-rebuild`, not on main)
+
+- **E1 One camera:** in art mode the lane spacing is 0.42 x screen height (`config.js` `layout.laneOfHeight`), never shrunk by a narrow screen. The horizon pictures keep their shape: sized as if the screen were 16:9 at its height (or to the width on wider screens) and centred, so narrow screens crop the sides. Placeholder mode keeps the Build 01 look.
+- **E2 Scale sheet** (`config.js` `layout.sizes`, heights in lanes at the cart): lamp post 2.0, low fence 0.6, blossom trees 3.2 (all tree kinds), bush / flowers / rocks 0.5, crystal 0.8, waterfall 5.0, cliffs 4.5, station 6.0 (not drawn in the ride yet), lantern 0.45, gem 0.35, key 0.4, cart width 0.9. Items not on the sheet (the waterfall splash) keep their old size.
+- **E3 Track:** `assets/track/track-3lane-tile.jpg` drawn in two-pixel slices with perspective, centred on the middle lane at each distance; about one tile pixel per screen pixel across at the cart. Ties every 0.7 world units (`layout.tieZ`) so the track looks foreshortened; it fades to the bed colour past about z = 25 to avoid shimmer. **Bends:** everything drawn through the camera shifts sideways by `bend` x z^2 lanes, drifting slowly left and right (`layout.bend`, `layout.bendPeriod`; 0 = straight). None in review screenshots. The older track picture stays as the fallback until the tile loads.
+- **E4 Layers** already ran sky, horizon, ground, track, props, pickups, cart; unchanged. New: pickups just ahead in the cart's lane are drawn in front of the cart, so the cart and Cat Girl never hide them (C5).
+- **Not done yet:** E3 junction tiles (the ride has no branch point; the tunnel is an arch in a lane), E5 side view (no side-view mode exists yet; it needs a trigger in the ride), Cat Girl's size.
+- **E6:** `tools/layout-shots.ps1` takes open, pickups, arch, cave, alt, title and menu at 1920x1080, 2340x1080 and 1080x2340 into `docs/review/layout/`; `tests/pe.ps1` commits them to the branch.
+
+**Verified:** see `tests/branch-steps.txt` after the branch push (tests and screenshots run there).
+**Not verified:** not seen by Kiro. At 1080x2340 (portrait) the outer lanes will be partly off screen, as E1 asks ("a narrow screen shows less to the sides"); phones show the "turn sideways" prompt in portrait.
+
 ## Dec 3 plan, part C (small fixes)
 
 1. **Lane labels removed** everywhere (both drawing modes). The "Tunnel ahead" chip now shows an arrow (◀ ▲ ▶) instead of a lane name.

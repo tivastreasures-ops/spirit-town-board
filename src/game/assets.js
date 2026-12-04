@@ -70,6 +70,11 @@
       horizonNear: 'assets/backgrounds/horizon-near.png',
       ground: 'assets/backgrounds/ground-meadow.png',
     },
+    // Layout rebuild (plan part E): flat top-down three-lane track, seamless top to bottom (about 0.9 MB).
+    // Loaded in the background after Start; until it arrives, the lanes are drawn from trackArt (core) as before.
+    track: {
+      trackTile: 'assets/track/track-3lane-tile.jpg',
+    },
     // Rhythm Ride (Build 04, Director decided Dec 2): the haunted hallway and the four floorboard tiles.
     // About 8 MB, so loaded only when the Rhythm Ride menu is first opened.
     rhythm: {

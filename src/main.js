@@ -127,7 +127,7 @@
         // The cart (about 0.2 MB) loads together with the pickups, so it is in place almost straight away.
         return Promise.all([ST.Assets.load('pickups'), ST.Assets.load('cart')]);
       })
-      .then(() => Promise.all([ST.Assets.load('backgrounds'), ST.Assets.load('tunnel'), ST.Assets.load('alt'), ST.Assets.load('extra')]))
+      .then(() => Promise.all([ST.Assets.load('backgrounds'), ST.Assets.load('track'), ST.Assets.load('tunnel'), ST.Assets.load('alt'), ST.Assets.load('extra')]))
       .then(() => { if (review) beginReview(); });
   } else {
     loading.textContent = 'Placeholder mode (Build 01 look).';
