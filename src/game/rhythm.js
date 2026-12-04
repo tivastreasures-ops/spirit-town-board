@@ -66,6 +66,66 @@
     return { notes, duration: map.duration, level, source };
   }
 
+  // Floorboard order matches the board's corners (rhythm-pads.js): 0 left toes, 1 left heel, 2 right heel, 3 right toes.
+  const CORNER_NAMES = ['left toes', 'left heel', 'right heel', 'right toes'];
+  const ROUND_NAMES = ['fours', 'twos', 'ones'];
+
+  // The tutorial's moves, round by round (Director, Dec 4). Each move is a list of floorboards to press in order.
+  function tutorialPlan(cfg) {
+    const counts = cfg.counts || [4, 2, 1];
+    const rounds = counts.map((c, r) => {
+      const moves = [0, 1, 2, 3].map((lane) => ({ lanes: Array(c).fill(lane) }));
+      const pairs = (a, b) => { const l = []; for (let i = 0; i < c; i++) l.push(a, b); return l; };
+      moves.push({ lanes: pairs(0, 3) });   // alternating toes: left, right
+      moves.push({ lanes: pairs(1, 2) });   // alternating heels: left, right
+      return { name: `Round ${r + 1}: ${ROUND_NAMES[r] || c}`, moves };
+    });
+    // Round 4: a short random mix of all four corners (never the same corner three times running).
+    const r = rng(cfg.seed || 11), mix = [];
+    for (let i = 0; i < (cfg.randomCount || 8); i++) {
+      let lane = Math.floor(r() * LANES);
+      if (i >= 2 && mix[i - 1] === lane && mix[i - 2] === lane) lane = (lane + 1) % LANES;
+      mix.push(lane);
+    }
+    rounds.push({ name: `Round ${rounds.length + 1}: mix`, moves: [{ lanes: mix }] });
+    return rounds;
+  }
+
+  // The tutorial chart: the plan placed on the song's beats (the Easy notes, which are on the beat).
+  // If the pattern runs past the end of the song, the beats carry on into the next repeat of the song
+  // (main theme note: "add duration_sec per repeat"). A move never straddles the quiet gap at the end of a repeat.
+  //   cfg: config.js rhythmTutorial. Returns a chart like buildChart's, plus tutorial: true and repeats.
+  function buildTutorialChart(map, cfg) {
+    cfg = cfg || {};
+    const one = map.notes.filter((n) => n[1] === 0).map((n) => n[0]);
+    const spb = 60 / (map.bpm || 104);
+    const beats = [];
+    for (let k = 0; k < 6; k++) for (const b of one) beats.push(b + k * map.duration);
+    const step = Math.max(1, cfg.stepBeats || 2), change = Math.max(step, cfg.changeBeats || 2);
+    const rest = Math.max(2, cfg.restBeats || 2), roundRest = Math.max(4, cfg.roundRestBeats || 4);
+    // True if beats[i..j] has no gap longer than 1.5 beats (the silence at the end of a repeat).
+    const steady = (i, j) => { for (let q = i; q < j && q + 1 < beats.length; q++) if (beats[q + 1] - beats[q] > spb * 1.5) return q + 1; return -1; };
+    const notes = [];
+    let bi = cfg.leadBeats == null ? 4 : cfg.leadBeats;
+    tutorialPlan(cfg).forEach((round, ri, all) => {
+      round.moves.forEach((move, mi) => {
+        // Beats this move needs; start after any gap inside it.
+        let need = 0;
+        move.lanes.forEach((lane, k) => { if (k) need += lane !== move.lanes[k - 1] ? change : step; });
+        for (let g = steady(bi, bi + need); g >= 0; g = steady(bi, bi + need)) bi = g;
+        move.lanes.forEach((lane, k) => {
+          if (k) bi += lane !== move.lanes[k - 1] ? change : step;
+          notes.push({ t: beats[bi], lane, result: null, cue: CORNER_NAMES[lane], round: ri, move: mi, roundName: round.name, firstOfRound: mi === 0 && k === 0 });
+        });
+        const lastMove = mi === round.moves.length - 1;
+        bi += step + (lastMove && ri < all.length - 1 ? roundRest : rest);
+      });
+    });
+    const last = notes[notes.length - 1].t;
+    return { notes, duration: last + 3, level: 0, source: 'tutorial', tutorial: true, spb,
+      repeats: Math.ceil((last + 3) / map.duration) };
+  }
+
   // One play of a chart. Times are song seconds (the music's own clock).
   class RhythmSession {
     constructor(chart, opts) {
@@ -90,7 +150,8 @@
       while (this.next < this.notes.length) {
         const n = this.notes[this.next];
         if (n.result) { this.next++; continue; }
-        if (t - n.t > this.o.goodSec) { n.result = 'miss'; this.counts.missed++; this.streak = 0; this.events.push({ type: 'miss', lane: n.lane }); this.next++; }
+        // forgiving (the tutorial): a miss does not even break the run of catches.
+        if (t - n.t > this.o.goodSec) { n.result = 'miss'; this.counts.missed++; if (!this.o.forgiving) this.streak = 0; this.events.push({ type: 'miss', lane: n.lane }); this.next++; }
         else break;
       }
       if (t >= this.chart.duration) this.done = true;
@@ -123,5 +184,5 @@
     }
   }
 
-  ST.Rhythm = { LANES, buildChart, RhythmSession, COLOURS: ['amber', 'teal', 'pink', 'violet'], REWARDS, BONUS_EVERY };
+  ST.Rhythm = { LANES, buildChart, buildTutorialChart, tutorialPlan, CORNER_NAMES, RhythmSession, COLOURS: ['amber', 'teal', 'pink', 'violet'], REWARDS, BONUS_EVERY };
 })(window.SpiritTown = window.SpiritTown || {});

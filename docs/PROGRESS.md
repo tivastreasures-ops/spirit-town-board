@@ -459,6 +459,18 @@ Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `asset
 **Verified:** see the test tag below (new checks: all ten files listed and present, file plays instead of the code chime, both fallbacks, roll loop volume and speed cap, roll stops off the ride, the switch silences everything, narration not referenced in the code).
 **Not verified:** none of the sounds heard in a browser yet; the volumes are first guesses.
 
+## Dec 4 late morning: Rhythm Ride tutorial pattern (branch `tutorial-dec4`, NOT on main; Claude merges if checked by 12:30)
+
+Director's board test this morning: Quick Play works on the board (16 of 25 caught, 8 on the beat, "SO FUN"), but the Tutorial (random floorboards) was too hard. The Tutorial is now a fixed pattern on the main theme's beat (`config.js` `rhythmTutorial`, `ST.Rhythm.buildTutorialChart`):
+- **Round 1, fours:** left toes x4, left heel x4, right heel x4, right toes x4, alternating toes (left, right) x4 pairs, alternating heels x4 pairs. **Round 2, twos** and **Round 3, ones:** the same order with 2 and 1. **Round 4:** an 8-press mix (seeded, never the same corner three times running).
+- **Pace:** one press every 2 beats (about 1.15 s, `stepBeats`); a different corner never on the next beat (`changeBeats` 2). **Rests:** 2 extra beats between moves, 4 between rounds (config floors: never below 2 and 4).
+- **Cues:** the corner's name ("left toes", with the key for keyboard players) shows one beat before its floorboard lights (`cueBeats`); the floorboard lights one beat before the press (`lightBeats`). Only that floorboard is shown and its pad at the line glows. "Rest your feet" shows in the gaps, with the next round's name.
+- **No misses count:** no miss sound, a miss doesn't break the run, the HUD shows "Caught: n" (no "of N"), and the results say "Tutorial done!" with what was won.
+- **Length:** 64 presses, about 1 min 50 s. The theme repeats under it (clock follows the repeat); no move is placed across the quiet end of the theme.
+- Quick Play and the songs are unchanged. `?review=rhythm-tutorial` opens it for screenshots.
+
+**Verified:** 289 passed, 0 failed (13 new: the round order, on the beat, rests, no different corners on back-to-back beats, the repeat, cue names, forgiving misses). Screenshots: see `tests/tut-steps.txt`. **Not verified:** played on the board or by ear; the looping seam of the theme in a browser.
+
 ## Dec 4 morning: `fixes-dec4` merged into main (Director: "merge the game")
 
 - **Board name:** the help screen said "Nintendo RVL-CNT-01" for the pairing list and the Connect list. That is the Wii Remote's model number (the board reports it over Bluetooth, see recording 3). The text now says **Nintendo RVL-WBC-01** "or a similar Nintendo name", so either name the player sees matches. The game finds the board by vendor and product number, not by name, so nothing else changed. README already said RVL-WBC-01.

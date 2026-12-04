@@ -77,6 +77,23 @@
       sparseGapSec: 2.0,
     },
 
+    // Rhythm Ride TUTORIAL (Director, Dec 4): a fixed, slow pattern on the main theme's beat instead of random
+    // floorboards. All values are in beats of the song (104 BPM, so one beat is about 0.58 s).
+    //   Rounds 1-3 (counts 4, 2, 1): left toes, left heel, right heel, right toes, each `count` times, then
+    //   alternating toes (left, right) `count` pairs, then alternating heels `count` pairs. Round 4: a short mix.
+    rhythmTutorial: {
+      counts: [4, 2, 1],   // presses per corner in rounds 1, 2 and 3
+      randomCount: 8,      // presses in round 4 (the mix)
+      stepBeats: 2,        // beats from one press to the next inside a move (2 = about 1.15 s, slow and steady)
+      changeBeats: 2,      // at least this many beats before pressing a DIFFERENT corner
+      restBeats: 2,        // extra beats of rest between moves (at least 2)
+      roundRestBeats: 4,   // extra beats of rest between rounds (at least 4)
+      leadBeats: 4,        // beats of music before the first press
+      cueBeats: 1,         // the corner's name shows this many beats before its floorboard lights
+      lightBeats: 1,       // the floorboard lights this many beats before it should be pressed
+      seed: 11,            // round 4's mix (same seed = same mix every time)
+    },
+
     // Station unlock (Director's plan, Dec 3, part A): saved totals across both rides. Stars = rare star gems;
     // "gem" counts the other colours.
     unlock: { lantern: 10, gem: 10, key: 5, star: 3 },
@@ -155,6 +172,10 @@
   cfg.fadeSec = Math.max(0.5, Number(cfg.fadeSec) || 0.5); // comfort floor (R8)
   cfg.board = Object.assign({}, DEFAULTS.board, user.board || {});
   cfg.rhythm = Object.assign({}, DEFAULTS.rhythm, user.rhythm || {});
+  cfg.rhythmTutorial = Object.assign({}, DEFAULTS.rhythmTutorial, user.rhythmTutorial || {});
+  // Comfort floors (Director, Dec 4): at least 2 beats between moves and 4 between rounds.
+  cfg.rhythmTutorial.restBeats = Math.max(2, Number(cfg.rhythmTutorial.restBeats) || 2);
+  cfg.rhythmTutorial.roundRestBeats = Math.max(4, Number(cfg.rhythmTutorial.roundRestBeats) || 4);
   cfg.unlock = Object.assign({}, DEFAULTS.unlock, user.unlock || {});
   cfg.firstRun = Object.assign({}, DEFAULTS.firstRun, user.firstRun || {});
   cfg.sideView = Object.assign({}, DEFAULTS.sideView, user.sideView || {});

@@ -145,7 +145,7 @@
       this._backdrop(ctx, L);
       this._runners(ctx, L);
       this._joints(ctx, L, t);
-      this._pads(ctx, L, pads);
+      this._pads(ctx, L, pads, session, t);
       this._notes(ctx, L, session, t);
       this._effects(ctx, L, session);
       this._window(ctx, L, walk.arrive, walk.arrive);   // after the last board: arrive at the window
@@ -205,11 +205,32 @@
       ctx.globalAlpha = 1;
     }
 
-    // The resting pads at the glowing line (dim tiles; lit while pressed).
-    _pads(ctx, L, pads) {
+    // Tutorial only: the next floorboard still to press, and where it is in its count-in.
+    //   cue: its corner's name is showing (cueBeats before it lights); lit: its floorboard is lit (lightBeats
+    //   before the press). Returns null when nothing is coming soon (a rest) or outside the tutorial.
+    _tutorialNext(session, t) {
+      if (!session.chart.tutorial) return null;
+      const cfg = (ST.CONFIG && ST.CONFIG.rhythmTutorial) || {};
+      const spb = session.chart.spb || 0.577;
+      const lightAt = (cfg.lightBeats == null ? 1 : cfg.lightBeats) * spb;
+      const cueAt = lightAt + (cfg.cueBeats == null ? 1 : cfg.cueBeats) * spb;
+      for (let i = session.next; i < session.notes.length; i++) {
+        const n = session.notes[i];
+        if (n.result) continue;
+        if (n.t - t > cueAt) return { n, cue: false, lit: false, upcoming: true };
+        return { n, cue: true, lit: n.t - t <= lightAt };
+      }
+      return null;
+    }
+
+    // The resting pads at the glowing line (dim tiles; lit while pressed, and in the tutorial while that
+    // corner is the one to press).
+    _pads(ctx, L, pads, session, t) {
+      const tut = session ? this._tutorialNext(session, t) : null;
       for (let i = 0; i < 4; i++) {
         const flash = this.fx.find((f) => f.lane === i && f.age < 0.25);
-        const lit = (pads && pads.held[i]) || !!flash;
+        const target = tut && tut.lit && tut.n.lane === i;
+        const lit = (pads && pads.held[i]) || !!flash || target;
         this._tile(ctx, L, i, HIT_Z - 1.6, HIT_Z + 1.6, lit, lit ? 1 : 0.55);
         if (flash) {
           // A bright outline around the pad that took the tap, fading over a quarter second.
@@ -231,14 +252,19 @@
     // so the colour shows which lane to press; no gems on the way in).
     _notes(ctx, L, session, t) {
       const list = [];
+      const tut = this._tutorialNext(session, t);
       for (let i = session.next; i < session.notes.length; i++) {
         const n = session.notes[i];
         const z = HIT_Z + (n.t - t) * SPEED;
         if (z > FAR_Z) break;
-        if (!n.result && z > -1) list.push({ n, z });
+        // Tutorial (Director, Dec 4): only the next floorboard, and only once it has lit.
+        // It shows dim while its name is up, then lights a beat before the press.
+        if (session.chart.tutorial && !(tut && tut.n === n && tut.cue)) continue;
+        if (!n.result && z > -1) list.push({ n, z, dim: !!(tut && tut.n === n && !tut.lit) });
       }
       for (let k = list.length - 1; k >= 0; k--) {
-        const { n, z } = list[k];
+        const { n, z, dim } = list[k];
+        if (dim) { this._tile(ctx, L, n.lane, z, z + BOARD_LEN, false, 0.7); continue; }
         // A board about as long as the pad, with a soft glow around it.
         const l = this._pt(L, n.lane, z), r = this._pt(L, n.lane + 1, z);
         const x = (l.x + r.x) / 2, rad = (r.x - l.x) * 0.9;
@@ -311,10 +337,13 @@
       ctx.textAlign = 'left'; ctx.fillStyle = '#f3ecff'; ctx.font = '600 16px Segoe UI, sans-serif';
       ctx.fillText(info.title, 14, 30);
       ctx.textAlign = 'right'; ctx.fillStyle = '#ffd879'; ctx.font = 'bold 18px Segoe UI, sans-serif';
-      ctx.fillText(`Caught: ${session.lit} / ${session.total}` + (session.streak >= 2 ? `  \u00b7  ${session.streak} in a row` : ''), w - 14, 30);
+      // Tutorial: catches only, never "of N" (Director, Dec 4: no misses count against the player).
+      ctx.fillText(session.chart.tutorial ? `Caught: ${session.lit}`
+        : `Caught: ${session.lit} / ${session.total}` + (session.streak >= 2 ? `  \u00b7  ${session.streak} in a row` : ''), w - 14, 30);
       ctx.textAlign = 'center'; ctx.fillStyle = '#fff6d8';
       if (t < 0) { ctx.font = 'bold 34px Segoe UI, sans-serif'; ctx.fillText('Get ready...', w / 2, L.h * 0.3); }
-      if (info.tutorial) {
+      if (session.chart.tutorial) this._coach(ctx, L, session, t, info);
+      else if (info.tutorial) {
         const tips = [[0, 'Glowing floorboards slide toward you. Their colour shows the lane.'],
           [6, 'Press that lane as the board reaches the glowing line: it gives you a gem or a lantern.'],
           [12, info.board ? 'On the board: press a corner (toes or heels, left or right).' : 'Keys D F J K, the arrow keys, or tap the floorboard.'],
@@ -325,6 +354,31 @@
       }
     }
   }
+
+  // Tutorial coaching text (Director, Dec 4): the round's name, then the next corner's name one beat before its
+  // floorboard lights ("left toes"), and "Rest your feet" in the gaps between moves.
+  RhythmRenderer.prototype._coach = function (ctx, L, session, t, info) {
+    const { w, h } = L;
+    const tut = this._tutorialNext(session, t);
+    ctx.textAlign = 'center';
+    if (t >= 0 && !tut) return; // finished
+    const n = tut ? tut.n : session.notes[0];
+    ctx.fillStyle = '#ffd879'; ctx.font = '600 22px Segoe UI, sans-serif';
+    ctx.fillText(n.roundName, w / 2, h * 0.14);
+    ctx.font = '600 17px Segoe UI, sans-serif'; ctx.fillStyle = 'rgba(255,246,216,0.85)';
+    ctx.fillText('Press the lit floorboard as it reaches the glowing line. Misses don\u2019t count.', w / 2, h * 0.14 + 26);
+    if (t < 0) return;
+    if (tut && tut.cue) {
+      const key = info.board ? '' : '  (' + KEY_LABELS[n.lane].split(' / ')[0] + ')';
+      ctx.font = 'bold 46px Segoe UI, sans-serif'; ctx.fillStyle = FILL[n.lane];
+      ctx.shadowColor = 'rgba(10,5,30,0.9)'; ctx.shadowBlur = 10;
+      ctx.fillText(n.cue + key, w / 2, h * 0.3);
+      ctx.shadowBlur = 0;
+    } else {
+      ctx.font = '600 26px Segoe UI, sans-serif'; ctx.fillStyle = 'rgba(255,246,216,0.75)';
+      ctx.fillText(n.firstOfRound && n.round > 0 ? 'Rest your feet. Next: ' + n.roundName : 'Rest your feet...', w / 2, h * 0.3);
+    }
+  };
 
   ST.RhythmRenderer = RhythmRenderer;
   ST.RHYTHM_VIEW = { HIT_Z, SPEED, FAR_Z };

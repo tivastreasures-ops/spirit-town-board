@@ -27,10 +27,14 @@
       this.stop();
       const map = ST.BEATMAPS && ST.BEATMAPS[song.key];
       if (!map) return false;
-      const chart = ST.Rhythm.buildChart(map, { level: song.level, gentle: song.gentle, every: song.every, seed: hash(song.key),
-        sparseGapSec: this.o.settings && this.o.settings.sparseGapSec });
+      // Director, Dec 4: the Tutorial is a fixed, slow corner-by-corner pattern (config.js rhythmTutorial).
+      const chart = song.tutorial
+        ? ST.Rhythm.buildTutorialChart(map, ST.CONFIG && ST.CONFIG.rhythmTutorial)
+        : ST.Rhythm.buildChart(map, { level: song.level, gentle: song.gentle, every: song.every, seed: hash(song.key),
+          sparseGapSec: this.o.settings && this.o.settings.sparseGapSec });
       const goodSec = this.o.board && this.o.board.isLive && this.o.board.isLive() ? 0.22 : 0.18; // a little kinder on the board
-      this.session = new ST.Rhythm.RhythmSession(chart, { goodSec, starEvery: song.starEvery || 0 });
+      this.session = new ST.Rhythm.RhythmSession(chart, { goodSec, starEvery: song.starEvery || 0, forgiving: !!chart.tutorial });
+      this.loopLen = chart.duration > map.duration ? map.duration : 0; // the song repeats under a long tutorial
       this.song = song;
       this.bpm = map.bpm; // step rate for the walking motion
       this.offset = (this.o.settings && this.o.settings.offsetSec) || 0;
@@ -42,6 +46,7 @@
         this.audio = new Audio(map.audio);
         this.audio.preload = 'auto';
         this.audio.volume = 0.55; // Dec 2: was 0.8; music sat over the sound effects on the Director's phone
+        this.audio.loop = !!this.loopLen;
         this.audio.addEventListener('error', () => { this.audioOk = false; console.warn('[Spirit Town] rhythm song could not load: ' + map.audio); });
       } catch (_) { this.audio = null; this.audioOk = false; }
       this.o.pads.setActive(true);
@@ -65,7 +70,9 @@
       }
       const a = this.audio;
       if (this.started && a && this.audioOk && !a.paused && a.currentTime > 0) {
-        const at = a.currentTime;
+        let at = a.currentTime;
+        // A repeating song restarts its own clock at 0: add the repeats already played.
+        if (this.loopLen) at += Math.round((t - at) / this.loopLen) * this.loopLen;
         if (Math.abs(at - t) > 0.04) { this.anchor = now - at * 1000; t = at; }
       }
       return t - this.offset;
@@ -86,10 +93,11 @@
       this.view.draw(s, t, pads, { bpm: this.bpm, title: this.song.title, tutorial: !!this.song.gentle, board: this.o.board && this.o.board.isLive && this.o.board.isLive() });
       s.update(t);
       // A soft sound for a floorboard that passed by (once per frame at most, so a cluster stays quiet).
-      if (s.events.some((ev) => ev.type === 'miss')) ST.Audio.play('rhythmMiss');
+      // Not in the tutorial: there a miss makes no sound at all.
+      if (!s.chart.tutorial && s.events.some((ev) => ev.type === 'miss')) ST.Audio.play('rhythmMiss');
       // The ending sting, once, as the window close-up starts to light up.
       if (!this.stung && t >= ST.RhythmRenderer.windowTime(s)) { this.stung = true; ST.Audio.play('ending'); }
-      const ended = this.audio && this.audio.ended;
+      const ended = this.audio && this.audio.ended && !this.loopLen;
       if (s.done || ended) {
         const gems = s.rewards.filter((r) => r.type === 'gem' && !r.bonus).length;
         const result = { title: this.song.title, lit: s.lit, total: s.total, perfect: s.counts.perfect, best: s.best, song: this.song,

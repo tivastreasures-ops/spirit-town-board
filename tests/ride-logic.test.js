@@ -758,6 +758,50 @@ console.log('--- Build 04: Rhythm Ride ---');
   ok(p1.taps.join() === '3' && p2.taps.length === 0 && p3.taps.join() === '1', 'one press per corner lean; back to rest re-arms (right toes, then left heel)');
 }
 
+console.log('--- Dec 4: Rhythm Ride tutorial pattern ---');
+{
+  const T = sandbox(['src/game/config.js', 'src/game/beatmaps-data.js', 'src/game/rhythm.js']).ST;
+  const cfg = T.CONFIG.rhythmTutorial;
+  const theme = T.BEATMAPS['main-theme'];
+  const spb = 60 / theme.bpm;
+  ok(cfg.stepBeats >= 1 && cfg.restBeats >= 2 && cfg.roundRestBeats >= 4 && cfg.counts.join() === '4,2,1',
+     `config.js rhythmTutorial: rounds of 4, 2, 1; rest ${cfg.restBeats} beats between moves, ${cfg.roundRestBeats} between rounds`);
+  const low = sandbox(['src/game/config.js'], { rhythmTutorial: { restBeats: 0, roundRestBeats: 1 } }).ST.CONFIG.rhythmTutorial;
+  ok(low.restBeats === 2 && low.roundRestBeats === 4, 'rests can never be set below 2 beats (moves) and 4 beats (rounds)');
+  const chart = T.Rhythm.buildTutorialChart(theme, cfg);
+  const N = chart.notes;
+  const lanesOf = (r) => N.filter((n) => n.round === r).map((n) => n.lane).join('');
+  ok(lanesOf(0) === '0000111122223333' + '03030303' + '12121212', `round 1 (fours): each corner x4, then toes L/R x4, heels L/R x4 (${lanesOf(0)})`);
+  ok(lanesOf(1) === '00112233' + '0303' + '1212', `round 2 (twos): each corner x2, toes x2 pairs, heels x2 pairs (${lanesOf(1)})`);
+  ok(lanesOf(2) === '0123' + '03' + '12', `round 3 (ones): one press each, toes pair, heels pair (${lanesOf(2)})`);
+  const mix = N.filter((n) => n.round === 3);
+  ok(mix.length === cfg.randomCount && new Set(mix.map((n) => n.lane)).size >= 3, `round 4: a ${mix.length}-press mix of the corners`);
+  // On the beat: every press is one of the song's Easy (on-beat) notes, in this repeat of the song or a later one.
+  const easyT = theme.notes.filter((n) => n[1] === 0).map((n) => n[0]);
+  const onBeat = N.every((n) => easyT.some((e) => { const k = Math.round((n.t - e) / theme.duration); return k >= 0 && Math.abs(n.t - e - k * theme.duration) < 0.002; }));
+  ok(onBeat, 'every tutorial press is on one of the main theme\'s beats');
+  let backToBack = 0, shortMoveRest = 0, shortRoundRest = 0, tooQuick = 0;
+  for (let i = 1; i < N.length; i++) {
+    const gap = (N[i].t - N[i - 1].t) / spb;
+    if (N[i].lane !== N[i - 1].lane && gap < 1.5) backToBack++;
+    if (gap < cfg.stepBeats - 0.1) tooQuick++;
+    if (N[i].round !== N[i - 1].round && gap < cfg.stepBeats + cfg.roundRestBeats - 0.1) shortRoundRest++;
+    else if (N[i].move !== N[i - 1].move && gap < cfg.stepBeats + cfg.restBeats - 0.1) shortMoveRest++;
+  }
+  ok(backToBack === 0 && tooQuick === 0, `never two different corners on back-to-back beats; presses at least ${cfg.stepBeats} beats apart`);
+  ok(shortMoveRest === 0 && shortRoundRest === 0, `real rests: at least ${cfg.restBeats} free beats between moves and ${cfg.roundRestBeats} between rounds`);
+  const lastT = N[N.length - 1].t;
+  const inSilence = N.filter((n) => (n.t % theme.duration) > 56.1);
+  ok(chart.repeats >= 2 && chart.duration > theme.duration && inSilence.length === 0,
+     `the theme repeats under the tutorial (${chart.repeats} plays, ${Math.round(chart.duration)} s); no press falls in the quiet end of a repeat`);
+  ok(N.length === 64 && lastT < 150, `${N.length} presses in about ${Math.round(lastT)} s`);
+  ok(N.every((n, i) => n.cue === ['left toes', 'left heel', 'right heel', 'right toes'][n.lane]), 'each press carries its corner name for the on-screen cue');
+  // No misses count against the player: a missed board does not break the run.
+  const s = new T.Rhythm.RhythmSession(chart, { forgiving: true });
+  s.press(N[0].lane, N[0].t); s.update(N[1].t + 1); s.press(N[2].lane, N[2].t);
+  ok(s.lit === 2 && s.counts.missed === 1 && s.streak === 2, 'tutorial: a miss does not reset the run of catches');
+}
+
 // A pretend board: answers the start-up messages like a real one and then streams readings.
 function fakeBoard() {
   const listeners = [];

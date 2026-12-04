@@ -440,8 +440,10 @@
   // Review screenshots: jump straight to one moment, with menus and debug hidden (unless &debug=1).
   function beginReview() {
     startReady = true;
-    if (review === 'rhythm') { // ?review=rhythm: the Rhythm Ride, Quick Play, for screenshots
-      const go = () => { playSong({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0, every: 4 }); if (params.get('debug') !== '1') debug.setVisible(false); };
+    if (review === 'rhythm' || review === 'rhythm-tutorial') { // the Rhythm Ride (Quick Play, or the Tutorial), for screenshots
+      const song = review === 'rhythm' ? { key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0, every: 4 }
+        : { key: 'main-theme', title: 'Tutorial: Spirit Town Rag', gentle: true, tutorial: true };
+      const go = () => { playSong(song); if (params.get('debug') !== '1') debug.setVisible(false); };
       if (artMode) ST.Assets.load('rhythm').then(go); else go();
       return;
     }
@@ -560,7 +562,8 @@
   refreshSongPick();
   const level = () => Number($('rr-level').value) || 0;
   // Director, Dec 1: the main theme plays in the Tutorial and Quick Play (one minute each).
-  $('btn-rr-tutorial').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Tutorial: Spirit Town Rag', gentle: true }));
+  // Dec 4: the Tutorial is a fixed corner-by-corner pattern (config.js rhythmTutorial); the theme repeats under it.
+  $('btn-rr-tutorial').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Tutorial: Spirit Town Rag', gentle: true, tutorial: true }));
   // Dec 2 test (Director): Quick Play uses only a quarter of the beats (every 4th easy note, about 2.3 s apart).
   // Dec 3: the first Quick Play gives a star for every 5 caught (config.js firstRun), so the funnel reaches the unlock.
   const quickSong = () => ({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0, every: 4,
@@ -587,6 +590,17 @@
   }, true);
   function showRhythmResults(r, stationNext) {
     const share = r.total ? r.lit / r.total : 0;
+    // Tutorial (Director, Dec 4): no "of N", nothing about misses.
+    if (r.song && r.song.tutorial) {
+      $('rr-done-title').textContent = 'Tutorial done!';
+      $('rr-done-text').textContent = `You caught ${r.lit} floorboard${r.lit === 1 ? '' : 's'} and won ${r.gems} gem${r.gems === 1 ? '' : 's'}` +
+        ` and ${r.lanterns} lantern${r.lanterns === 1 ? '' : 's'}` + (r.stars ? `, plus ${r.stars} rare star gem${r.stars === 1 ? '' : 's'}` : '') +
+        '. They are saved with your collection. Quick Play is next whenever you are ready.' + (stationNext ? ' Listen... the station is waking up!' : '');
+      show('rhythmDone');
+      if (stationTimer) { clearTimeout(stationTimer); stationTimer = null; }
+      if (stationNext) stationTimer = setTimeout(() => { stationTimer = 1; goStationNow(); }, 6000);
+      return;
+    }
     $('rr-done-title').textContent = share >= 0.8 ? 'Wonderful dancing!' : share >= 0.4 ? 'Lovely dancing!' : 'What a nice stroll!';
     $('rr-done-text').textContent = `${r.title}: you caught ${r.lit} of ${r.total} floorboards` +
       (r.perfect ? ` (${r.perfect} right on the beat)` : '') + ` and won ${r.gems} gem${r.gems === 1 ? '' : 's'}, ` +
