@@ -462,6 +462,7 @@ Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `asset
 ## Dec 4 morning: `fixes-dec4` merged into main (Director: "merge the game")
 
 - **Board name:** the help screen said "Nintendo RVL-CNT-01" for the pairing list and the Connect list. That is the Wii Remote's model number (the board reports it over Bluetooth, see recording 3). The text now says **Nintendo RVL-WBC-01** "or a similar Nintendo name", so either name the player sees matches. The game finds the board by vendor and product number, not by name, so nothing else changed. README already said RVL-WBC-01.
+- **Pairing step** (Director: the normal Bluetooth pairing doesn't work for her): the help screen's step 1 now says Win + R, `devicepairingwizard`, and to remove an old listing first, matching the README. Step 3 also mentions the keyboard icon.
 - **Side view:** the 1920x1080 screenshot showed a strip of bare blue sky under the rail strip (the strip ends at 90% of the screen height). It is now filled with dark ground. Also seen, not changed: two moons (the sky picture's moon peeks over the far-waterfall picture, which has its own).
 - **Cave:** screenshot looks right (walls meet the track, no navy gaps).
 - **Merge:** `tests/pmerge.ps1` commits on `fixes-dec4`, merges GitHub's main, syntax-checks, runs the tests, takes the side-view screenshot, pushes the branch, then pushes it to main only if the tests passed (a fast-forward of main; no force).
