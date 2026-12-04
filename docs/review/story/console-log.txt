@@ -1,0 +1,10 @@
+﻿Story screenshots (2026-12-03 19:17)
+--- opening-clip-first-frame: exit 0, screenshot True
+[10504:25320:1203/191756.316:INFO:CONSOLE:6821] "[ProtocolLaunch] handler constructed; wiring port events.", source: chrome-extension://ndcpkimcihhghdcddljkfmmjccdmcmof/background.rollup.js (6821)
+--- opening-fallback-still: exit 0, screenshot True
+--- gathering-clip-first-frame: exit 0, screenshot True
+--- gathering-fallback-still: exit 0, screenshot True
+--- hallway-clip-first-frame: exit 0, screenshot True
+--- hallway-fallback-still: exit 0, screenshot True
+--- home-clip-first-frame: exit 0, screenshot True
+--- home-fallback-still: exit 0, screenshot True
