@@ -1003,6 +1003,9 @@
       if (fence) this._sideTile(fence, d * 0.5, h * (sv.fenceH || 0.22), trackTop + trackH * 0.25);
       // 4. The rail strip, tiled at the cart's speed (1800 x 320, seamless left to right).
       this._sideTile(track, d, trackH, trackTop + trackH);
+      // Below the rail strip: dark ground, so no bare sky shows under the track.
+      ctx.fillStyle = '#1e1736';
+      ctx.fillRect(0, Math.floor(trackTop + trackH) - 1, w, h - (trackTop + trackH) + 2);
       // 5. The cart with Cat Girl, facing right, wheels on the rail (the rail's top is about 4% down the strip).
       const ch = h * (sv.cartH || 0.34), cw = ch * cart.naturalWidth / cart.naturalHeight;
       const cx = w * (sv.cartX || 0.3), wob = this.reducedMotion ? 0 : Math.sin(ride.distance * 3) * h * 0.002;

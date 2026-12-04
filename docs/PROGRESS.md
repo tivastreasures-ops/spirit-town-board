@@ -459,6 +459,15 @@ Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `asset
 **Verified:** see the test tag below (new checks: all ten files listed and present, file plays instead of the code chime, both fallbacks, roll loop volume and speed cap, roll stops off the ride, the switch silences everything, narration not referenced in the code).
 **Not verified:** none of the sounds heard in a browser yet; the volumes are first guesses.
 
+## Dec 4 morning: `fixes-dec4` merged into main (Director: "merge the game")
+
+- **Board name:** the help screen said "Nintendo RVL-CNT-01" for the pairing list and the Connect list. That is the Wii Remote's model number (the board reports it over Bluetooth, see recording 3). The text now says **Nintendo RVL-WBC-01** "or a similar Nintendo name", so either name the player sees matches. The game finds the board by vendor and product number, not by name, so nothing else changed. README already said RVL-WBC-01.
+- **Side view:** the 1920x1080 screenshot showed a strip of bare blue sky under the rail strip (the strip ends at 90% of the screen height). It is now filled with dark ground. Also seen, not changed: two moons (the sky picture's moon peeks over the far-waterfall picture, which has its own).
+- **Cave:** screenshot looks right (walls meet the track, no navy gaps).
+- **Merge:** `tests/pmerge.ps1` commits on `fixes-dec4`, merges GitHub's main, syntax-checks, runs the tests, takes the side-view screenshot, pushes the branch, then pushes it to main only if the tests passed (a fast-forward of main; no force).
+
+**Verified:** see `tests/merge-steps.txt`. **Not verified:** the side view, board corners and plate hover on the live site in a browser; the Director's waterfall ride and Board Lab check are still needed.
+
 ## Dec 4 overnight: branch `fixes-dec4` (NOT on main; Claude merges only if the screenshots are clearly better)
 
 1. **Board calibration.**
