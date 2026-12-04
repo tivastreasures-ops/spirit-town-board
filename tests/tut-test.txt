@@ -1,0 +1,329 @@
+--- R1: input files unchanged ---
+PASS unchanged: src/input/input-interface.js
+PASS unchanged: src/input/keyboard.js
+PASS unchanged: src/input/touch.js
+--- Build 01 checks (assertions unchanged) ---
+PASS neutral state {speed:0, lane:1, grab:false}
+PASS contract has exactly speed, lane, grab
+PASS D moves one lane right (1 -> 2)
+PASS lane clamps at 2
+PASS A moves one lane; key repeat ignored
+PASS lane clamps at 0
+PASS W held -> speed 1
+PASS Down held -> speed -1
+PASS released -> speed 0
+PASS quick Space tap is not lost between frames
+PASS grab clears on next poll
+PASS resetLane puts every adapter back to middle
+PASS grab in lane + window collects (+1, chime event)
+PASS collect shows "+1 Lantern!" feedback
+PASS holding grab does not collect twice
+PASS wrong lane: no collect, soft hint only
+PASS missed lantern disappears quietly
+PASS a new lantern respawns
+PASS slowest speed still moves forward (never stops)
+--- R6 / R14: config and grab window ---
+PASS undecided values are null (not enforced)
+PASS grab window keeps Build 01 values (-1..7)
+PASS default window: lantern at z=5 is collected
+PASS grabWindow.far=3: lantern at z=5 is not collected (config is used)
+--- R5: tunnel timing ---
+PASS first arch reaches the cart at ~10 s at cruise (got 10.00 s)
+PASS next arch arrives 15-25 s after a route ends (9 gaps, 15.0, 24.8, 17.8, 22.2, 25.0, 19.9, 19.1, 16.5, 15.7)
+PASS route lasts ~12 s at cruise (got 12.00 s)
+PASS arch is visible 8.7 s before it arrives (>= 3 s)
+--- R5: route choice, no penalty ---
+PASS arch in LEFT lane, cart in lane 0 -> cave
+PASS lane 0: collected, speed and lane unchanged by the route (no penalty)
+PASS arch in LEFT lane, cart in lane 2 -> alt
+PASS lane 2: collected, speed and lane unchanged by the route (no penalty)
+PASS arch in LEFT lane, cart in lane 1 -> alt
+PASS lane 1: collected, speed and lane unchanged by the route (no penalty)
+--- R5: arch stays on screen briefly as the cart passes (drawing only) ---
+PASS on arrival the arch is handed to archPass (lane and route kept); gameplay arch is cleared
+PASS archPass lasts about 0.6 s, then clears (0.62 s)
+--- Dec 4: side view on the waterfall route ---
+PASS taking the waterfall route turns to the side view for the middle of it, then back (route:alt@10.0 side:on@11.8 side:off@20.2 route:open@22.0)
+PASS the tunnel (cave) route never turns to the side
+PASS in the side view a pickup reaching the cart is collected, whatever its lane (no lanes to see)
+PASS without the side-view art loaded (sideAllowed false), the ride stays forward
+--- R5.4: routes are not dead zones ---
+PASS reached the cave route
+PASS a lantern can be collected on the cave route
+PASS lane changes still work on the cave route
+PASS reached the alt route
+PASS a lantern can be collected on the alt route
+PASS lane changes still work on the alt route
+--- R5.5 / R8: fade timing ---
+PASS at top speed, cave fade not finished after 0.4 s (blend 0.69)
+PASS at top speed, cave fade finished by 0.7 s
+PASS a user override of fadeSec 0.1 is clamped to 0.5 s
+--- R6: config is respected ---
+PASS tunnelEnabled:false -> no tunnel in 5 minutes
+PASS tunnelCount:2 -> exactly 2 tunnels in 10 minutes (got 2)
+PASS nulls -> ride keeps going for 10 minutes, unlimited tunnels (19 tunnels)
+PASS behind menus (active=false) no tunnel ever appears
+--- Property-style sweep: 200 seeds x 3 minutes, random inputs ---
+PASS every frame: lane in 0..2, collected never drops, blends in 0..1, arch valid, route always returns to open
+--- R4: scenery placement ---
+PASS same seed -> identical scenery (deterministic)
+PASS no scenery inner edge inside the lane area (-0.55..2.55)
+PASS main scenery includes lamp, fence, tree, bush, flowers, rocks
+PASS lamp posts on both sides, right side mirrored
+PASS alternate route uses waterfall, splash, cliffs, moon tree
+PASS every item sits within the repeating stretch
+--- Determinism ---
+PASS same seed -> same arch lanes (0211102000)
+PASS different seed -> different arch lanes (0012111020)
+--- P2: each pickup type is collected and counted separately ---
+PASS lantern: counted on its own
+PASS lantern: collect events fired
+PASS lantern: shows "+1 Lantern!"
+PASS key: counted on its own
+PASS key: collect events fired
+PASS key: shows "+1 Key!"
+PASS gem (pink): counted on its own
+PASS gem (pink): collect events fired
+PASS gem: shows "+1 Gem!"
+PASS gem (blue): counted on its own
+PASS gem (blue): collect events fired
+PASS gem: shows "+1 Gem!"
+PASS two in reach (test only): the nearer one is collected, only one per press
+--- P3.1: spawn mix matches the config ---
+PASS 10,000 spawns within ±3% of config (lantern 70.4%, gem 24.6%, key 5.0%)
+PASS gem colours even within ±3% (blue 18.6%, gold 21.6%, pink 20.8%, purple 19.2%, star 19.7%)
+PASS config weights add up to 1
+PASS user weights are normalised (2:1:1 -> 50/25/25)
+--- Dec 1: new art: all 9 lantern kinds, 5 gem colours, swapped gem files mapped by picture ---
+PASS 9 lantern kinds configured (basic, lit, spirit, purpleCrystal, starGold, starPink, starPurple, moonBlue, butterflyTeal)
+PASS every lantern kind shows up, evenly within ±3%
+PASS any lantern kind counts as one lantern
+PASS the rare star gem is collected and counted
+PASS star gems are saved too
+PASS swapped gem files mapped by picture: pink heart <- gem-rare-star.png, star <- gem-pink-heart.png
+PASS every pickup picture and the main theme exist on disk (16 files)
+PASS the four 12/1 background layers are listed, exist, and are not in the pre-Start core group
+PASS no superseded art (assets/temp lanterns, -2 gems) is used for pickups
+--- P3.2: one guaranteed key on every cave and every waterfall route ---
+PASS cave: 19 routes, each offered exactly one key (1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1)
+PASS alt: 19 routes, each offered exactly one key (1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1)
+PASS the route key reaches the cart while still in the cave (route was "cave")
+--- P2.5: lane gap sweep, 200 seeds x 3 minutes ---
+PASS never two pickups in one lane closer than 10, never two in reach at once
+--- P3.3: missing a pickup has no penalty ---
+PASS missed lantern: gone quietly, counts, lane and speed unchanged
+PASS missed key: gone quietly, counts, lane and speed unchanged
+PASS missed gem: gone quietly, counts, lane and speed unchanged
+--- P5: saved inventory ---
+PASS counts survive a reload (2 lanterns, 1 key, 2 gems); unknown types and colours are ignored
+PASS clear empties the saved counts
+PASS corrupt saved data resets to zeros without an error
+PASS bad values are cleaned (negative -> 0, text -> 0, 3.7 -> 3)
+PASS storage blocked: no error, counts kept for this visit, savedOk is false
+PASS no storage at all: counts kept for this visit
+--- Paths match real file names exactly (for GitHub Pages) ---
+PASS all 130 loaded paths match a real file, letter for letter
+PASS main theme is a real MP3 file (1457642 bytes, starts with 494433)
+--- Board Lab: Wii Balance Board message helpers ---
+PASS write message: register flag, 3-byte address, size 1, the byte, then zero padding to 21 bytes
+PASS read message: register flag, 3-byte address, 2-byte size
+PASS read reply: size 16, no error, offset 0x24, data bytes
+PASS calibration bytes -> 0/17/34 kg rows of 4 sensors
+PASS sensor kg: 1000 -> 0, 2000 -> 8.5 (between 0 and 17), 4000 -> 25.5 (between 17 and 34)
+PASS sensor bytes are read big-endian in TR, BR, TL, BL order
+PASS weight all on the right -> x = 1; all on the top -> y = 1; total adds the corners
+PASS under 3 kg counts as nobody on the board (centre 0, 0)
+PASS balance board id recognised; another extension id is not
+--- Build 03: board mapper (made-up readings) ---
+PASS sit-comfortably: 3 s of readings becomes the resting position
+PASS small shifts from rest (0.05) = cruise, no lane change
+PASS toes 0.45 from rest = full faster
+PASS heels 0.45 from rest = full slower
+PASS toes halfway between 0.10 and 0.45 (0.275 from rest) = half speed (0.50)
+PASS holding a right lean steps exactly one lane
+PASS no second step until the lean comes back near the middle
+PASS back to the middle re-arms; a left lean then steps left
+PASS under 3 kg (feet off): nothing happens
+PASS flipX swaps left and right
+PASS before the sit-comfortably step, the board does nothing
+--- Build 03: replay of the Director's Dec 1 recordings 3 and 4 ---
+PASS 2026-12-01-board-test-3.json: sitting still never changes lane
+PASS 2026-12-01-board-test-3.json: lean left -> left lane (left:0)
+PASS 2026-12-01-board-test-3.json: lean right moves back toward the right (right:1)
+PASS 2026-12-01-board-test-3.json: toes = faster (1.00), heels = slower (-1.00)
+PASS 2026-12-01-board-test-3.json: sitting still = cruise (0.000)
+    lane changes: left:0, right:1
+PASS 2026-12-01-board-test-4.json: sitting still never changes lane
+PASS 2026-12-01-board-test-4.json: lean left -> left lane (left:0)
+PASS 2026-12-01-board-test-4.json: lean right moves back toward the right (right:1)
+PASS 2026-12-01-board-test-4.json: toes = faster (1.00), heels = slower (-0.98)
+PASS 2026-12-01-board-test-4.json: sitting still = cruise (0.000)
+    lane changes: left:0, right:1
+--- Dec 4: board calibration (settle, resting weight, corner presses from the recordings) ---
+PASS re-centre ignores the first second (reaching for C or the button): rest 0.10, -0.30
+PASS the resting weight is kept from the centring step
+PASS corner rule: one press per push, re-armed after letting go; a stronger corner presses straight away (-1,3,-1,-1,3,0)
+    2026-12-01-board-test-3.json: resting 13.0 kg, presses left:1 left:0 right:2 toes:3 toes:0 heels:1 heels:2
+PASS 2026-12-01-board-test-3.json: sitting still presses nothing
+PASS 2026-12-01-board-test-3.json: pushing with the toes presses a toes floorboard
+PASS 2026-12-01-board-test-3.json: pushing with the heels presses a heel floorboard
+PASS 2026-12-01-board-test-3.json: the same presses with 25% lighter feet (threshold follows the resting weight)
+    2026-12-01-board-test-4.json: resting 13.9 kg, presses left:2 left:1 right:0 right:2 toes:3 heels:0 heels:1 heels:2
+PASS 2026-12-01-board-test-4.json: sitting still presses nothing
+PASS 2026-12-01-board-test-4.json: pushing with the toes presses a toes floorboard
+PASS 2026-12-01-board-test-4.json: pushing with the heels presses a heel floorboard
+PASS 2026-12-01-board-test-4.json: the same presses with 25% lighter feet (threshold follows the resting weight)
+--- Dec 1: still scenery and the approved cart ---
+PASS side scenery moves past the cart with the track (Director, Dec 1: "the scenery needs to move")
+PASS the approved rear-view cart is used, with Cat Girl behind the seat-back
+--- Build 03: auto-grab for board players ---
+PASS auto-grab on: a lantern in your lane is collected with no press
+PASS auto-grab off (keyboard and touch rides): nothing is collected without a press
+PASS auto-grab only collects in your own lane
+--- Build 04: Rhythm Ride ---
+PASS all 22 songs copied with the same note times as their beat maps, and each audio file exists
+PASS Dec 2 music: the old pop and rock in _superseded are never loaded; exactly 22 versions listed
+PASS sparse Easy (the_entertainer rock, 12 easy notes in 58 s) uses its 35 downbeats; Medium keeps the notes
+PASS songs with enough Easy notes (the_entertainer pop, the main theme) keep their own Easy notes
+PASS main theme: easy uses the 97 easy notes, medium all 193 (got 97, 193)
+PASS Tutorial is gentler: every other easy note (49 notes, about 1.15 s apart)
+PASS same song and seed -> same floorboards every time
+PASS never the same floorboard three times running; quick notes stay on a neighbour (0, 0)
+PASS every note is on one of the four floorboards
+PASS Quick Play test (Dec 2): a quarter of the easy beats (25 boards, over 2 s apart)
+PASS pressing the right floorboard within 0.08 s = "Lovely!" (perfect)
+PASS catching the amber board gives a gold gem
+PASS pressing where no gem is: nothing happens (no penalty)
+PASS within 0.18 s = "Nice!" (good)
+PASS the next catch gives a lantern, in that board's colour (pink board -> pink star lantern)
+PASS ten caught in a row: ten rewards plus one rare star gem
+PASS a gem that floats past is marked missed quietly; caught gems are kept
+PASS the song ends at its duration
+PASS board corners: left toes, left heel, right heel, right toes; small leans press nothing
+PASS one press per corner lean; back to rest re-arms (right toes, then left heel)
+--- Dec 4: Rhythm Ride tutorial pattern ---
+PASS config.js rhythmTutorial: rounds of 4, 2, 1; rest 2 beats between moves, 4 between rounds
+PASS rests can never be set below 2 beats (moves) and 4 beats (rounds)
+PASS round 1 (fours): each corner x4, then toes L/R x4, heels L/R x4 (00001111222233330303030312121212)
+PASS round 2 (twos): each corner x2, toes x2 pairs, heels x2 pairs (0011223303031212)
+PASS round 3 (ones): one press each, toes pair, heels pair (01230312)
+PASS round 4: a 8-press mix of the corners
+PASS every tutorial press is on one of the main theme's beats
+PASS never two different corners on back-to-back beats; presses at least 2 beats apart
+PASS real rests: at least 2 free beats between moves and 4 between rounds
+PASS the theme repeats under the tutorial (2 plays, 107 s); no press falls in the quiet end of a repeat
+PASS 64 presses in about 104 s
+PASS each press carries its corner name for the on-screen cue
+PASS tutorial: a miss does not reset the run of catches
+--- Dec 3: Ghost Girl cheers, art button plates ---
+PASS welcome and first-lantern lines as the Director wrote them
+PASS first lantern, then only every 5th (5, 10 ... 30): 1,5,10,15,20,25,30
+PASS the five cheers come in order, then start again
+PASS lantern cheers use conductor-excited
+PASS both Ghost Girl sprites exist
+PASS plates switch off the plain button border, corners and minimum height
+PASS Start uses the same plate rules as the menu (blank plate once loaded), not a fixed picture
+PASS Ghost Girl never blocks taps, and moves above LEFT/RIGHT on touch screens
+--- Dec 3 plan, part A: station unlock ---
+PASS unlock numbers live in config.js: 10 lanterns, 10 gems, 5 keys, 3 stars
+PASS the short cart ride lasts 90 s (decision B4)
+PASS 9 gems: not yet
+PASS stars are not counted as gems (7 gems + 6 stars is not 10 gems)
+PASS 10 lanterns, 10 gems, 5 keys, 3 stars: unlocked
+PASS one key short: not yet
+PASS menu hint counts never go past the target: 4/10 2/10 5/5 1/3
+PASS a new player: locked, no cart ride finished
+PASS the unlock and the finished cart ride survive a reload
+PASS Clear saved items resets the unlock
+PASS blocked storage: no error, unlocked for this visit
+PASS item 7: the station lights up only after both first rides AND the totals
+PASS item 7: the game uses that rule after each ride
+PASS item 8: picker route is always taken (cave 4x, waterfall 4x)
+PASS item 8: teal lanterns are the common ones (70%), the others still appear
+PASS item 8: a normal ride (reset) has no route or colour chosen
+PASS item 8: the picker offers Cave / Waterfall and amber, teal, pink, violet or none
+PASS item 9: the station card is the gold story plate
+PASS item 10: one saved-items plaque on the menu, progress inside the Station button, ride counts on a matching plaque
+PASS first cart ride + first Quick Play, catching 4 of 5: reaches the unlock (17 lanterns, 13 gems, 6 keys, 5 stars)
+PASS the first cart ride is 45 s; later rides keep 90 s (config.js)
+PASS the first ride runs on until Ghost Girl has finished explaining (capped at firstCartMaxSec)
+PASS first ride: at least 5 extra keys, each early enough to reach the cart inside the 45 s ride
+PASS later runs use the normal amounts (same player: 2 keys, 4 stars)
+PASS story: four chapters in order, story-1-2, 3, 4 and 5
+PASS story: every clip, fallback still and narration mp3 exists
+PASS story captions match assets/voice/README.md word for word
+PASS story: no caption before the narration starts, then line 1, then line 2 at 21.8 s
+PASS story: each chapter is remembered once seen
+PASS story: Clear saved items lets the clips play again
+PASS story has a Skip button, "Story" is in the menu, and story.js replaces storybook.js
+PASS story: opening on a fresh start, gathering after the first cart ride, hallway before the first Quick Play, home after the station
+PASS no music under the story clips
+PASS the new logo on the title and the menu; logo-original.png retired
+PASS the four new wisps drift on the title
+PASS title uses title-background.jpg, menu uses menu-background.jpg
+PASS the ride is not drawn behind the title (no rails or lane labels)
+PASS one plate picture per state; hover has no filter or zoom
+PASS C1: no LEFT / MIDDLE / RIGHT lane labels, and the tunnel chip uses an arrow
+PASS C2: the debug panel is off by default
+PASS C3: Start asks for fullscreen + landscape; a phone held upright then sees "turn sideways"
+PASS play test: the rotate prompt is set by the game only when really portrait, never during a story clip, and a tap closes it
+PASS E2: the scale sheet in config.js matches the plan (lamp 2.0 ... cart 0.63, Director Dec 3 evening: 70% of 0.9)
+PASS fix 1: Cat Girl sits higher in the cart, so more than her ears shows
+PASS part E stays switchable (layout.enabled), and the portrait limit keeps three lanes on screen
+PASS fix 4: both junction pictures are in the manifest and exist
+PASS E1: lane spacing = 0.42 x screen height
+PASS E1: one camera from the screen height; horizon pictures keep their shape and crop at the sides
+PASS E3: the track is drawn from the flat three-lane tile
+PASS E3: bends shift each slice sideways (no extra art)
+PASS play test: a new player goes from story-1-2 straight into the first cart ride (no menu)
+PASS play test: first ride ends -> story-3 -> story-4 -> Quick Play starts by itself
+PASS play test: Quick Play results -> the station lights up by itself -> First Visitor -> story-5 -> menu
+PASS play test: the station card goes on by itself after the sequence (no tap needed)
+PASS play test: story clips and stills play without the caption plate (MVP)
+PASS Rhythm Ride: a tap on each drawn floorboard picks that floorboard; taps off the floor go to the nearest outer one
+PASS Rhythm Ride: the old quarter-screen zones would have picked the wrong lane there (the bug)
+PASS Rhythm Ride: taps are measured from the canvas edge, then matched to the drawn floorboards
+PASS Rhythm Ride: the floorboard that took a tap flashes
+PASS Cat Girl: her head and shoulders are drawn over the pickup arriving in her lane
+PASS plates: the plain-button hover shorthand no longer reaches the art plates (it reset their size and position)
+PASS plates: all three pictures are stacked in every button, with one size rule
+PASS plates: hover and press only move layers (no picture swap, no filter, zoom or size change)
+PASS cave: solid rock meets the track edge to the bottom of the screen; near walls no longer fade out; cut-off corner rocks gone
+PASS tunnel: the arch is sized by depth like the ties (switchable in config.js)
+PASS review: plates can be shown mid-hover and pressed for screenshots
+PASS a chime on each of the three lighting steps, the ending sting after: station,station,station,ending
+PASS off -> building -> all lit -> First Visitor -> card, about 8 s
+PASS the three station pictures and the First Visitor are used and exist
+PASS "still being built" card, and a Station menu item to replay it
+--- Dec 2: sound effect files ---
+PASS all ten Dec 2 sound effects are in the manifest under assets/sfx/
+PASS every listed sound file exists
+PASS Ghost Girl's tutorial voice plays as the FIRST cart ride starts (file exists)
+PASS the tutorial voice is named only in the manifest
+PASS gem pickup plays the gem file, not the code-made chime
+PASS the "whiff" (not in the list) stays code-made
+PASS a file that fails to load falls back to the code-made sound
+PASS a file that refuses to play falls back too, without an error
+PASS cart roll loops at 30% volume and speeds up with the cart (capped)
+PASS cart roll stops when the ride is not running
+PASS Sound effects off: nothing plays, including the roll
+--- Build 03: board adapter with a pretend board ---
+PASS connects to the pretend board and starts the sit-comfortably step (status centring)
+PASS after 3 s sitting still: ready, and the resting position is saved
+PASS sitting still: cruise, middle lane, board counted as active
+PASS lean right -> right lane (lane 2)
+PASS back to rest, then lean left -> middle lane (lane 1)
+PASS toes -> faster
+PASS front button -> grab
+PASS on the board and live -> auto-grab wanted
+PASS feet off the board: no speed, not active, no auto-grab
+PASS readings stop: treated as disconnected, speed 0, note says keys still work
+PASS unplug event: stays quietly disconnected (no error)
+PASS blocked storage: no error, simply no saved resting position
+PASS re-centre mid-ride: board pauses for 3 s, then the new resting position counts as the middle (no lane change)
+PASS re-centre replaces the saved centre, and a reload uses the new one (x 0.5005)
+PASS re-centre shows "Centred ✓" and keeps the resting weight and corner weights
+PASS no WebHID (phones, other browsers): adapter stays inactive
+
+289 passed, 0 failed
+ALL PASSED
