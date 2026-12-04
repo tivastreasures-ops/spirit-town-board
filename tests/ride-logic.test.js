@@ -835,6 +835,43 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
   const blocked = U.makeFlags({ getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } });
   let threw = false; try { blocked.unlock(); } catch (_) { threw = true; }
   ok(!threw && blocked.unlocked, 'blocked storage: no error, unlocked for this visit');
+  // Item 7 (Dec 3 evening): the totals alone are not enough; the first cart ride AND the first Quick Play count too.
+  const full = t(10, 5, 10, 3);
+  ok(!U.ready(full, need, { cartDone: true, quickDone: false }) && !U.ready(full, need, { cartDone: false, quickDone: true }) &&
+     U.ready(full, need, { cartDone: true, quickDone: true }) && !U.ready(t(9, 5, 10, 3), need, { cartDone: true, quickDone: true }),
+     'item 7: the station lights up only after both first rides AND the totals');
+  const m2 = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+  ok(/ST\.Unlock\.ready\(inventory\.totals\(\), ST\.CONFIG\.unlock, unlock\)/.test(m2), 'item 7: the game uses that rule after each ride');
+
+  // Item 8: station picker. A chosen route is taken whichever lane the cart is in; a lantern colour is the common one.
+  {
+    const R = sandbox(GAME_FILES).ST;
+    const routesFor = (route, lane) => {
+      const r = new R.Ride(Object.assign({}, R.CONFIG, { tunnelLane: 'random' }));
+      r.setChoice({ route });
+      const got = [];
+      run(r, 120, { speed: 0, lane, grab: false }, (e) => { if (isRoute(e)) got.push(e); });
+      return got;
+    };
+    const cave = routesFor('cave', 0), alt = routesFor('alt', 1);
+    ok(cave.length >= 2 && cave.every((e) => e === 'route:cave') && alt.length >= 2 && alt.every((e) => e === 'route:alt'),
+       `item 8: picker route is always taken (cave ${cave.length}x, waterfall ${alt.length}x)`);
+    const r = new R.Ride(R.CONFIG);
+    r.setChoice({ route: 'cave', lantern: 'teal' });
+    const teal = R.CONFIG.lanternColors.teal;
+    let mine = 0, all = 0;
+    for (let i = 0; i < 400; i++) { const k = r._pickLanternKind(); all++; if (teal.indexOf(k) >= 0) mine++; }
+    ok(mine / all > 0.6 && mine < all, `item 8: teal lanterns are the common ones (${Math.round(100 * mine / all)}%), the others still appear`);
+    r.reset();
+    ok(r.choice.route === null && r.choice.lantern === null, 'item 8: a normal ride (reset) has no route or colour chosen');
+    const h8 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    ok(['cave', 'alt'].every((x) => h8.includes(`data-route="${x}"`)) && ['amber', 'teal', 'pink', 'violet', 'none'].every((x) => h8.includes(`data-lantern="${x}"`)),
+       'item 8: the picker offers Cave / Waterfall and amber, teal, pink, violet or none');
+    const c8 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    ok(/\.st-card \{[^}]*assets\/ui\/story-plate\.png/.test(c8), 'item 9: the station card is the gold story plate');
+    ok(/id="saved-plaque"/.test(h8) && /id="st-progress"/.test(h8) && !/id="saved-totals"/.test(h8) && /class="plaque"/.test(h8),
+       'item 10: one saved-items plaque on the menu, progress inside the Station button, ride counts on a matching plaque');
+  }
 
   // The judge funnel (Director, Dec 3): a first cart ride plus a first Quick Play, catching most items
   // (4 of every 5), always reaches the unlock. Played by a simple pretend player, frame by frame.
@@ -882,18 +919,38 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
 
   // Part B: title, menu, storybook.
   {
-    const SB = sandbox(['src/ui/storybook.js']).ST.Storybook.PAGES;
-    const want = [
-      'At 2:14 in the morning, Cat Girl could not sleep. Then a soft shimmer drifted past her window. It was Ghost Girl, smiling in the moonlight.',
-      "Ghost Girl led Cat Girl into Spirit Town. 'The lamp lights are disappearing,' she whispered. 'If we do not find out why, the town will stay dim and sleepy.'",
-      'Cat Girl and Ghost Girl hurried to the railway. They rode a little cart beneath the moon, gathering dropped gems and lantern pieces.',
-    ];
-    ok(SB.length === 3 && SB.every((p, i) => p.text === want[i] && p.src === `assets/storybook/page-${i + 1}.jpg` && fs.existsSync(path.join(ROOT, p.src))),
-       'storybook: 3 pages, the Director\'s captions word for word, pictures exist');
+    // Dec 3 evening: the four story clips replace the three still pages (src/ui/story.js).
+    const SY = sandbox(['src/ui/story.js']).ST.Story;
+    const clips = { opening: 'story-1-2.mp4', gathering: 'story-3.mp4', hallway: 'story-4.mp4', home: 'story-5.mp4' };
+    ok(SY.ORDER.join(',') === 'opening,gathering,hallway,home' && SY.ORDER.every((id) => SY.CHAPTERS[id].clip === 'assets/storybook/' + clips[id]),
+       'story: four chapters in order, story-1-2, 3, 4 and 5');
+    const files = [];
+    SY.ORDER.forEach((id) => { const c = SY.CHAPTERS[id]; files.push(c.clip); c.pages.forEach((p) => files.push(p.img, p.voice)); });
+    const missing = files.filter((f) => !fs.existsSync(path.join(ROOT, f)));
+    ok(!missing.length, 'story: every clip, fallback still and narration mp3 exists' + (missing.length ? ' (missing: ' + missing.join(', ') + ')' : ''));
+    // Captions word for word: every line in story.js appears in assets/voice/README.md (quotes and dots normalised).
+    const norm = (s) => s.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...').replace(/\s+/g, ' ');
+    const vreadme = fs.existsSync(path.join(ROOT, 'assets/voice/README.md')) ? norm(fs.readFileSync(path.join(ROOT, 'assets/voice/README.md'), 'utf8')) : '';
+    const off = [1, 2, 3, 4, 5].filter((n) => !vreadme.includes(norm(SY.LINES[n])));
+    ok(!off.length, 'story captions match assets/voice/README.md word for word' + (off.length ? ' (lines differ: ' + off.join(', ') + ')' : ''));
+    const op = SY.CHAPTERS.opening;
+    ok(SY.captionAt(op, 1.0) === null && SY.captionAt(op, 2) === SY.LINES[1] && SY.captionAt(op, 25) === SY.LINES[2],
+       'story: no caption before the narration starts, then line 1, then line 2 at 21.8 s');
+    const mem = new Map();
+    const seen = SY.makeSeen({ getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) });
+    seen.mark('gathering');
+    ok(seen.has('gathering') && !seen.has('opening'), 'story: each chapter is remembered once seen');
+    seen.clear();
+    ok(!seen.has('gathering'), 'story: Clear saved items lets the clips play again');
     const html2 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
     const css2 = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
     const main2 = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
-    ok(/id="btn-story-skip"/.test(html2) && /id="btn-story"/.test(html2), 'storybook has a Skip button, and "Story" is in the menu');
+    const audio2 = fs.readFileSync(path.join(ROOT, 'src/game/audio.js'), 'utf8');
+    ok(/id="btn-story-skip"/.test(html2) && /id="btn-story"/.test(html2) && /src\/ui\/story\.js/.test(html2) && !/storybook\.js/.test(html2),
+       'story has a Skip button, "Story" is in the menu, and story.js replaces storybook.js');
+    ok(/storyOnce\('opening'/.test(main2) && /storyOnce\('gathering'/.test(main2) && /storyOnce\('hallway'/.test(main2) && /storyOnce\('home'/.test(main2),
+       'story: opening on a fresh start, gathering after the first cart ride, hallway before the first Quick Play, home after the station');
+    ok(!/\['title', 'menu', 'settings', 'board', 'story'\]/.test(audio2), 'no music under the story clips');
     ok(!/logo-original\.png/.test(html2) && (html2.match(/assets\/ui\/spirit-town-logo\.png/g) || []).length === 2, 'the new logo on the title and the menu; logo-original.png retired');
     ok([1, 2, 3, 4].every((n) => html2.includes(`assets/ui/wisp-${n}.png`)), 'the four new wisps drift on the title');
     ok(/\.screen\.title \{[^}]*assets\/ui\/title-background\.jpg/.test(css2) && /\.screen\.menu \{[^}]*assets\/ui\/menu-background\.jpg/.test(css2),
@@ -918,8 +975,12 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
   {
     const E = sandbox(['src/game/config.js', 'src/game/assets.js']).ST;
     const L = E.CONFIG.layout, s = L.sizes;
-    const want = { lampPost: 2.0, fence: 0.6, tree: 3.2, bush: 0.5, flowers: 0.5, rocks: 0.5, crystal: 0.8, waterfall: 5.0, cliff: 4.5, station: 6.0, lantern: 0.45, gem: 0.35, key: 0.4, cart: 0.9 };
-    ok(Object.keys(want).every((k) => s[k] === want[k]), 'E2: the scale sheet in config.js matches the plan (lamp 2.0 ... cart 0.9)');
+    const want = { lampPost: 2.0, fence: 0.6, tree: 3.2, bush: 0.5, flowers: 0.5, rocks: 0.5, crystal: 0.8, waterfall: 5.0, cliff: 4.5, station: 6.0, lantern: 0.45, gem: 0.35, key: 0.4, cart: 0.63 };
+    ok(Object.keys(want).every((k) => s[k] === want[k]), 'E2: the scale sheet in config.js matches the plan (lamp 2.0 ... cart 0.63, Director Dec 3 evening: 70% of 0.9)');
+    ok(E.MANIFEST.cart.passengerOffsets[0].y > 0.55, 'fix 1: Cat Girl sits higher in the cart, so more than her ears shows');
+    ok(L.enabled === true && L.maxLaneOfWidth > 0 && L.maxLaneOfWidth <= 1 / 3, 'part E stays switchable (layout.enabled), and the portrait limit keeps three lanes on screen');
+    ok(E.MANIFEST.track.junctionRight && E.MANIFEST.track.junctionLeft && ['junctionRight', 'junctionLeft'].every((k) => fs.existsSync(path.join(ROOT, E.MANIFEST.track[k]))),
+       'fix 4: both junction pictures are in the manifest and exist');
     ok(L.laneOfHeight === 0.42, 'E1: lane spacing = 0.42 x screen height');
     const rsrc = fs.readFileSync(path.join(ROOT, 'src/game/render.js'), 'utf8');
     ok(/this\.h \* this\.laneOfH/.test(rsrc) && /Math\.max\(this\.w, this\.h \* 16 \/ 9\)/.test(rsrc), 'E1: one camera from the screen height; horizon pictures keep their shape and crop at the sides');

@@ -6,7 +6,8 @@
  *   ?placeholder=1   Build 01 look (no art loaded)
  *   ?touch=1         show touch buttons on a desktop
  *   ?review=open|arch|cave|alt|exit|pickups   jump straight to one moment, for review screenshots
- *   ?screen=menu|board|settings|...           open one screen directly, for review screenshots
+ *   ?screen=menu|board|settings|station-pick|...  open one screen directly, for review screenshots
+ *   ?storyshot=opening|gathering|hallway|home [&still=1]  one story chapter held still, for review screenshots
  */
 (function (ST) {
   'use strict';
@@ -64,9 +65,24 @@
   // Dec 3 plan, part B: the final logo, wisps and plates are named directly in index.html and styles.css
   // (the old "try the cleaner art if it exists" step is gone; logo-original.png is retired).
 
-  // Storybook opening (part B; src/ui/storybook.js).
-  const storybook = new ST.Storybook({ screen: $('screen-story'), page: $('sb-page'), img: $('sb-img'),
-    caption: $('sb-caption'), skip: $('btn-story-skip') });
+  // Fetch all three plate pictures now, so the first hover or press never shows a half-loaded plate.
+  ['assets/ui/button-plate.png', 'assets/ui/button-plate-hover.png', 'assets/ui/button-plate-pressed.png', 'assets/ui/story-plate.png']
+    .forEach((src) => { const im = new Image(); im.src = src; });
+
+  // Story chapters (Director, Dec 3 evening; src/ui/story.js): four clips, each played once per save.
+  const story = new ST.Story.StoryPlayer({ screen: $('screen-story'), video: $('story-video'), img: $('story-img'),
+    caption: $('story-caption'), skip: $('btn-story-skip'), tap: $('story-tap') });
+  let storyStore = null;
+  try { storyStore = window.localStorage; } catch (_) { storyStore = null; }
+  const storySeen = ST.Story.makeSeen(storyStore);
+  // Play chapter `id` the first time only, then run `then` (straight away if it was already seen).
+  // The flag is saved when it starts, so a skipped or interrupted clip does not come back.
+  function storyOnce(id, then) {
+    if (storySeen.has(id)) { then(); return; }
+    if (fading) { setTimeout(() => storyOnce(id, then), 500); return; } // wait for a fade already running
+    storySeen.mark(id);
+    fadeTo('story', () => story.play(id, then));
+  }
 
   // Ghost Girl cheering in the corner during the cart ride (Director, Dec 3; src/ui/cheer.js).
   const cheer = new ST.Cheer($('cheer'));
@@ -75,31 +91,76 @@
   const unlock = ST.Unlock.flags;
   const station = new ST.StationScene($('screen-station'), (name) => ST.Audio.play(name));
   const KIND_NAMES = { lantern: 'lanterns', gem: 'gems', key: 'keys', star: 'stars' };
-  // Menu before the unlock: Cart Ride glows first, then Rhythm Ride; Station is locked, with a short hint.
+  const KIND_ICONS = { lantern: 'assets/props/ui/icon-lanterns.png', gem: 'assets/props/ui/icon-gems.png', key: null, star: 'assets/gems/gem-pink-heart.png' }; // holds the STAR picture (files swapped, see assets.js)
+  // Menu before the unlock: Cart Ride glows first, then Rhythm Ride; Station is locked and shows the progress
+  // on its plate (Dec 3 evening), with a short hint under the menu.
   function refreshMenu() {
     const open = unlock.unlocked;
     document.body.classList.toggle('locked', !open);
     $('btn-cart').classList.toggle('next', !open && !unlock.cartDone);
-    $('btn-rhythm').classList.toggle('next', !open && unlock.cartDone);
+    $('btn-rhythm').classList.toggle('next', !open && unlock.cartDone && !unlock.quickDone);
     $('btn-station').classList.toggle('locked', !open);
     const p = ST.Unlock.progress(inventory.totals(), ST.CONFIG.unlock);
-    $('menu-hint').textContent = open ? '' : 'Light the station to open: ' +
-      p.map((x) => `${x.have}/${x.need} ${KIND_NAMES[x.kind]}`).join(' \u00b7 ');
+    const prog = $('st-progress');
+    prog.textContent = '';
+    if (!open) {
+      p.forEach((x) => {
+        const it = document.createElement('i');
+        it.title = `${x.have} of ${x.need} ${KIND_NAMES[x.kind]}`;
+        if (x.have >= x.need) it.className = 'done';
+        if (KIND_ICONS[x.kind]) { const im = document.createElement('img'); im.src = KIND_ICONS[x.kind]; im.alt = KIND_NAMES[x.kind]; it.appendChild(im); }
+        else { const k = document.createElement('i'); k.className = 'key-icon'; it.appendChild(k); }
+        it.appendChild(document.createTextNode(`${x.have}/${x.need}`));
+        prog.appendChild(it);
+      });
+    }
+    // What is still needed, in words (shown under the menu, and flashed when a locked item is pressed).
+    const left = [];
+    if (!unlock.cartDone) left.push('ride the Cart Ride');
+    if (!unlock.quickDone) left.push('play a Quick Play in the Rhythm Ride');
+    if (!ST.Unlock.reached(inventory.totals(), ST.CONFIG.unlock)) left.push('collect what the Station plate shows');
+    $('menu-hint').textContent = open ? '' : 'Light the station to open: ' + left.join(', then ') + '.';
   }
-  // The lights-up sequence, then the menu with everything open. The unlock is saved first, so skipping loses nothing.
+  // The lights-up sequence (first unlock only), then story-5, then the menu with everything open.
+  // The unlock is saved first, so skipping loses nothing.
   function playStation() {
     unlock.unlock();
     show('station');
-    station.start(() => { show('menu'); refreshMenu(); });
+    station.start(() => storyOnce('home', () => { fadeTo('menu'); refreshMenu(); }));
   }
-  // After a ride: the station if the totals were just reached; otherwise `otherwise()`.
+  // After a ride: the station if this ride completed the unlock (both first rides played and the totals
+  // reached, Director Dec 3 evening); otherwise `otherwise()`.
   function afterRide(otherwise) {
-    if (!unlock.unlocked && ST.Unlock.reached(inventory.totals(), ST.CONFIG.unlock)) { playStation(); return; }
+    if (!unlock.unlocked && ST.Unlock.ready(inventory.totals(), ST.CONFIG.unlock, unlock)) { playStation(); return; }
     otherwise();
   }
+  function flashHint() { $('menu-hint').classList.add('flash'); setTimeout(() => $('menu-hint').classList.remove('flash'), 600); }
+
+  // ---- Station picker (Director, Dec 3 evening): after the unlock, the Station button opens a route and lantern
+  // choice over the lit station. Choosing starts a cart ride with those settings. ----
+  const pick = { route: 'cave', lantern: 'none' };
+  function markPicked(rowId, attr, value) {
+    $(rowId).querySelectorAll('button').forEach((b) => b.classList.toggle('picked', b.dataset[attr] === value));
+  }
+  function openPicker() {
+    show('station');
+    screens.station.className = 'screen station s-all s-visitor s-now s-pick';
+    markPicked('pick-route', 'route', pick.route);
+    markPicked('pick-lantern', 'lantern', pick.lantern);
+  }
+  $('pick-route').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    pick.route = b.dataset.route; markPicked('pick-route', 'route', pick.route);
+  });
+  $('pick-lantern').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    pick.lantern = b.dataset.lantern; markPicked('pick-lantern', 'lantern', pick.lantern);
+  });
+  $('btn-pick-go').addEventListener('click', () => startRide({ route: pick.route, lantern: pick.lantern === 'none' ? null : pick.lantern }));
+  $('btn-pick-back').addEventListener('click', () => show('menu'));
   $('btn-station').addEventListener('click', () => {
-    if (unlock.unlocked) playStation();
-    else { $('menu-hint').classList.add('flash'); setTimeout(() => $('menu-hint').classList.remove('flash'), 600); }
+    if (unlock.unlocked) openPicker();
+    else flashHint();
   });
 
   // ---- Art loading (R7): core art before the cart ride, the rest in the background ----
@@ -143,11 +204,15 @@
   // ---- Saved inventory (P5): totals on the title screen, clear with confirmation ----
   const inventory = ST.Inventory;
   inventory.load();
+  // Dec 3 evening: the saved totals sit on one icon plaque in the menu's top-right corner
+  // (gems without the rare stars, which have their own count, as in the unlock).
   function showSavedTotals() {
-    const el = $('saved-totals');
-    const t = inventory.totals();
-    const line = `Saved: ${t.lantern} lantern${t.lantern === 1 ? '' : 's'} · ${t.key} key${t.key === 1 ? '' : 's'} · ${t.gemTotal} gem${t.gemTotal === 1 ? '' : 's'}`;
-    el.textContent = inventory.savedOk ? line : line + ' (this visit only)';
+    const c = ST.Unlock.counts(inventory.totals());
+    $('pq-lantern').textContent = c.lantern;
+    $('pq-gem').textContent = c.gem;
+    $('pq-key').textContent = c.key;
+    $('pq-star').textContent = c.star;
+    $('saved-plaque').title = inventory.savedOk ? 'Saved on this device' : 'Saved for this visit only (storage is blocked)';
     refreshMenu();
   }
   $('btn-clear').addEventListener('click', () => {
@@ -155,6 +220,7 @@
     if (window.confirm('Clear all saved lanterns, keys and gems on this device? The station goes dark again too.')) {
       inventory.clear();
       unlock.clear(); // Director's plan, Dec 3: clearing also resets the station unlock
+      storySeen.clear(); // ...and the story clips play again (once per save)
       showSavedTotals();
     }
   });
@@ -252,7 +318,7 @@
     if (next !== 'ride') cheer.stop();
     if (next !== 'station') station.stop();
     if (next === 'menu') refreshMenu(); // which ride glows, what is locked
-    if (next !== 'story') storybook.stop();
+    if (next !== 'story') story.stop();
     if (next === 'ride') {
       // Plain ASCII separators so the hint never renders garbled.
       $('hud-hint').textContent = touchVisible() || review ? ''
@@ -280,19 +346,25 @@
 
   // ---- The short cart ride ends after CONFIG.cartRideSec of riding (decision B4, plan part A) ----
   let rideTime = 0;
+  let rideOver = false; // set once the ride has ended, so the end runs once while the next screen fades in
   function endCartRide() {
+    rideOver = true;
     ST.Audio.play('station'); // arriving at the station
     unlock.finishCart();       // the menu now points to the Rhythm Ride
-    afterRide(() => { show('menu'); refreshMenu(); });
+    // Director, Dec 3 evening: story-3 plays after the FIRST cart ride (then the station, if it is ready).
+    storyOnce('gathering', () => afterRide(() => { fadeTo('menu'); refreshMenu(); }));
   }
 
-  function startRide() {
+  // choice (station picker, after the unlock): { route: 'cave' | 'alt', lantern: colour or null }.
+  function startRide(choice) {
     if (!startReady) return;
     goLandscape();
     ST.Audio.unlock();
     ride.reset();
+    if (choice && choice.route) ride.setChoice(choice);
     input.resetLane(1); // every ride starts in the middle lane
     rideTime = 0;
+    rideOver = false;
     // First cart ride only: extra guaranteed keys and more gems (config.js firstRun), so the funnel reaches the unlock.
     const fr = ST.CONFIG.firstRun;
     if (!unlock.cartDone && fr) ride.setBoost({ keysAt: fr.cartKeysAt, weights: fr.cartWeights });
@@ -339,23 +411,29 @@
   introVideo.addEventListener('ended', endIntro);
   introVideo.addEventListener('error', endIntro); // no clip: straight on to the menu
   $('btn-intro-skip').addEventListener('click', endIntro);
-  // First launch (plan part B): Start -> storybook -> 20 s tutorial -> menu. Later launches: Start -> menu.
+  // First launch: Start -> story-1-2 -> 20 s tutorial -> menu. Later launches: Start -> menu.
   function pressStart() {
     ST.Audio.unlock();
     goLandscape();                                       // phones: fullscreen + landscape, asked on this tap
     document.body.classList.add('started');              // from now on a phone held upright sees "turn sideways"
     new Image().src = 'assets/ui/menu-background.jpg';   // fetched while the story and tutorial play
-    if (introSeen()) { fadeTo('menu'); return; }
-    try { localStorage.setItem(INTRO_KEY, 'yes'); } catch (_) { /* storage blocked: it may show again next visit */ }
-    ST.Storybook.preload();
-    fadeTo('story', () => storybook.start(() => fadeTo('intro', () => {
-      try { introVideo.currentTime = 0; const p = introVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (_) { endIntro(); }
-    })));
+    // Dec 3 evening: a fresh save plays story-1-2 first, then (first launch only) the 20 s tutorial, then the menu.
+    storyOnce('opening', () => {
+      if (introSeen()) { fadeTo('menu'); return; }
+      try { localStorage.setItem(INTRO_KEY, 'yes'); } catch (_) { /* storage blocked: it may show again next visit */ }
+      fadeTo('intro', () => {
+        try { introVideo.currentTime = 0; const p = introVideo.play(); if (p && p.catch) p.catch(() => {}); } catch (_) { endIntro(); }
+      });
+    });
   }
-  // "Story" in the menu: the same three pages, then back to the menu.
-  $('btn-story').addEventListener('click', () => { ST.Storybook.preload(); show('story'); storybook.start(() => show('menu')); });
+  // "Story" in the menu: every chapter seen so far (the opening always), in order, then back to the menu.
+  $('btn-story').addEventListener('click', () => {
+    const ids = ST.Story.ORDER.filter((id, i) => i === 0 || storySeen.has(id));
+    const next = (i) => { if (i >= ids.length) { fadeTo('menu'); return; } story.play(ids[i], () => next(i + 1)); };
+    fadeTo('story', () => next(0));
+  });
   $('btn-start').addEventListener('click', pressStart);
-  startBtn.addEventListener('click', startRide);
+  startBtn.addEventListener('click', () => startRide());
   $('btn-board-help').addEventListener('click', () => show('board'));
   // ---- Rhythm Ride (Build 04) ----
   const pads = new ST.RhythmPads({ target: $('game'), board, settings: ST.CONFIG.rhythm });
@@ -380,7 +458,11 @@
   });
   function playSong(song) {
     ST.Audio.unlock();
-    if (!rhythmGame.start(song)) { $('rr-loading').textContent = 'That song is not available.'; return; }
+    if (!rhythmGame.start(song)) {
+      if (mode !== 'rhythm') show('rhythm'); // e.g. straight after story-4: back to the song list, never a blank screen
+      $('rr-loading').textContent = 'That song is not available.';
+      return;
+    }
     lastSong = song;
     show('rhythmPlay');
   }
@@ -403,8 +485,11 @@
   $('btn-rr-tutorial').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Tutorial: Spirit Town Rag', gentle: true }));
   // Dec 2 test (Director): Quick Play uses only a quarter of the beats (every 4th easy note, about 2.3 s apart).
   // Dec 3: the first Quick Play gives a star for every 5 caught (config.js firstRun), so the funnel reaches the unlock.
-  $('btn-rr-quick').addEventListener('click', () => playSong({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0, every: 4,
-    quick: true, starEvery: unlock.quickDone ? 0 : (ST.CONFIG.firstRun && ST.CONFIG.firstRun.quickStarEvery) || 0 }));
+  const quickSong = () => ({ key: 'main-theme', title: 'Quick Play: Spirit Town Rag', level: 0, every: 4,
+    quick: true, starEvery: unlock.quickDone ? 0 : (ST.CONFIG.firstRun && ST.CONFIG.firstRun.quickStarEvery) || 0 });
+  // Director, Dec 3 evening: story-4 plays right before the FIRST Quick Play. Its last frame is the hallway,
+  // so the song starts straight after it, with no fade.
+  $('btn-rr-quick').addEventListener('click', () => storyOnce('hallway', () => playSong(quickSong())));
   $('btn-rr-song').addEventListener('click', () => playSong({
     key: $('rr-song').value + '/' + $('rr-style').value,
     title: pickText('rr-song') + ' (' + pickText('rr-style') + ', ' + pickText('rr-level') + ')', level: level(),
@@ -449,6 +534,7 @@
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'F3') { e.preventDefault(); toggleDebug(); }
+    else if (e.code === 'Escape' && mode === 'station' && screens.station.classList.contains('s-pick')) show('menu'); // leave the picker
     else if (mode === 'story' || mode === 'station') return; // those screens handle their own keys (Esc skips)
     else if (e.code === 'Escape' && mode === 'rhythmPlay') show('rhythm'); // stop the song, back to the song list
     else if (e.code === 'Escape' && mode === 'intro') endIntro();
@@ -511,7 +597,7 @@
       if (collectedNow) { updateHud(); showSavedTotals(); }
       // The short ride ends here (review screenshots never end).
       rideTime += dt;
-      if (!review && ST.CONFIG.cartRideSec && rideTime >= ST.CONFIG.cartRideSec) endCartRide();
+      if (!review && !rideOver && ST.CONFIG.cartRideSec && rideTime >= ST.CONFIG.cartRideSec) endCartRide();
       // "Tunnel ahead" cue (R5.10): informational only.
       // Plan part C1: no lane names; an arrow shows which lane the tunnel is in.
       const chip = ride.arch ? 'Tunnel ahead ' + TUNNEL_ARROWS[ride.arch.lane] : '';
@@ -530,8 +616,13 @@
   }
 
   // ?screen=menu (or board, settings, ...) opens that screen directly, for review screenshots.
+  // ?storyshot=<chapter>[&still=1] holds one story chapter still, for tools/story-shots.ps1.
+  // ?screen=station-pick opens the station picker (review only).
   const firstScreen = params.get('screen');
-  show(firstScreen && screens[firstScreen] ? firstScreen : 'title');
+  const storyShot = params.get('storyshot');
+  if (storyShot && ST.Story.CHAPTERS[storyShot]) { show('story'); story.review(storyShot, params.get('still') === '1'); }
+  else if (firstScreen === 'station-pick') openPicker();
+  else show(firstScreen && screens[firstScreen] ? firstScreen : 'title');
   requestAnimationFrame(frame);
 
   ST.debugApi = { input, ride, renderer }; // for manual checks in the browser console

@@ -11,23 +11,22 @@ $profileDir = Join-Path $env:TEMP 'spirit-town-edge-layout'
 $page = 'file:///' + ((Join-Path $root 'index.html') -replace '\\', '/')
 $log = Join-Path $out 'console-log.txt'
 Set-Content -Path $log -Value "Layout screenshots ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))" -Encoding utf8
+# Dec 3 evening (Director): only the shots that changed, only the two landscape sizes, a shorter time budget.
 $shots = @(
-  @{ name = 'open';    query = '?review=open' },
-  @{ name = 'pickups'; query = '?review=pickups' },
-  @{ name = 'arch';    query = '?review=arch' },
-  @{ name = 'cave';    query = '?review=cave' },
-  @{ name = 'alt';     query = '?review=alt' },
-  @{ name = 'title';   query = '' },
-  @{ name = 'menu';    query = '?screen=menu' }
+  @{ name = 'open';         query = '?review=open' },
+  @{ name = 'pickups';      query = '?review=pickups' },
+  @{ name = 'cave';         query = '?review=cave' },
+  @{ name = 'menu';         query = '?screen=menu' },
+  @{ name = 'station-pick'; query = '?screen=station-pick' }
 )
-$sizes = @(@{ w = 1920; h = 1080 }, @{ w = 2340; h = 1080 }, @{ w = 1080; h = 2340 })
+$sizes = @(@{ w = 1920; h = 1080 }, @{ w = 2340; h = 1080 })
 foreach ($s in $sizes) {
   foreach ($shot in $shots) {
     $file = Join-Path $out ("{0}-{1}x{2}.png" -f $shot.name, $s.w, $s.h)
     $errFile = Join-Path $env:TEMP 'spirit-town-layout-stderr.txt'
     $args = @('--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
               "--user-data-dir=$profileDir", "--window-size=$($s.w),$($s.h)",
-              '--virtual-time-budget=8000', '--enable-logging=stderr', '--v=0',
+              '--virtual-time-budget=3500', '--enable-logging=stderr', '--v=0',
               "--screenshot=$file", ($page + $shot.query))
     $p = Start-Process -FilePath $edge -ArgumentList $args -NoNewWindow -Wait -PassThru -RedirectStandardError $errFile
     $lines = Get-Content $errFile -ErrorAction SilentlyContinue | Where-Object { $_ -match 'CONSOLE|Uncaught|ERR_FILE|Failed to load|net::' }

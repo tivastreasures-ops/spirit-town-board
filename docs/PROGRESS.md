@@ -459,6 +459,18 @@ Claude delivered ten ElevenLabs sound effects in `assets/sfx/`. Listed in `asset
 **Verified:** see the test tag below (new checks: all ten files listed and present, file plays instead of the code chime, both fallbacks, roll loop volume and speed cap, roll stops off the ride, the switch silences everything, narration not referenced in the code).
 **Not verified:** none of the sounds heard in a browser yet; the volumes are first guesses.
 
+## Dec 3 evening: story clips, game flow, layout fixes (branch `layout-rebuild`, not on main)
+
+- **Story clips** (`src/ui/story.js`, replaces `storybook.js`, which is no longer loaded): story-1-2 on a fresh start (then the 20 s tutorial the first time, then the menu); story-3 after the first cart ride; story-4 right before the first Quick Play, cutting straight into the song; story-5 after the First Visitor on the first unlock, then the menu. Each plays once per save (`spiritTown.story.<id>`); Clear saved items resets them. "Skip ›" appears after 1 s; Esc skips. Captions are the `assets/voice/README.md` lines word for word on the gold story plate, from the narration start. If the browser refuses sound, a "Tap to begin" card asks once; if a clip fails, the still page plays with its Princess mp3 and caption. Never muted; no music under the clips. Story in the menu replays every chapter seen so far.
+- **Unlock (item 7):** needs the first cart ride AND the first Quick Play played, plus 10/10/5/3 (`Unlock.ready`).
+- **Station picker (item 8):** after the unlock, Station opens a route (Crystal Cave / Waterfall) and lantern (amber, teal, pink, violet, all colours) choice over the lit station. A chosen route is taken at every arch whichever lane the cart is in; a colour makes 70% of lanterns that colour (`config.js` `lanternColors`, `chosenLanternShare`). Lanterns are not drawn dimmer or brighter by colour yet. The lighting sequence plays only the first time.
+- **Item 9:** the station card is the gold story plate along the bottom. **Item 10:** saved items on one icon plaque in the menu's top-right; the Station plate shows the progress (icons and have/need) before the unlock; the ride counts sit on a matching plaque.
+- **Fix 1:** cart width 0.9 -> 0.63 lanes, and Cat Girl raised in the cart (`passengerOffsets` y 0.55 -> 0.8). Scaling alone could not help: she scales with the cart, so the seat-back hid the same share of her. **Fix 2:** in art mode the GRAB hint is a pulsing gold ring around the pickup, no text. **Fix 3:** the cave's flat navy gaps are filled with a dimmed back wall made from the mid cave-wall picture, plus an extra pair of near walls halfway between segments near the cart. **Fix 4:** junction tiles end at left/right arches (none for middle-lane arches). **Fix 6:** lane spacing is capped at width / 3.3 so all three lanes stay on screen in portrait.
+- **Not done:** side view (waits for the screenshots of fixes 1 to 3); plate aspect ratio after Claude's 900 px plates (check after the merge).
+
+**Verified:** nothing run by Kiro (the shell does not execute commands). `tests/pe.ps1` runs a syntax check, the tests and the screenshots before pushing the branch.
+**Not verified:** not seen in a browser; the cave back wall and Cat Girl's new height need the screenshots.
+
 ## Dec 3 plan, part E: layout rebuild (branch `layout-rebuild`, not on main)
 
 - **E1 One camera:** in art mode the lane spacing is 0.42 x screen height (`config.js` `layout.laneOfHeight`), never shrunk by a narrow screen. The horizon pictures keep their shape: sized as if the screen were 16:9 at its height (or to the width on wider screens) and centred, so narrow screens crop the sides. Placeholder mode keeps the Build 01 look.

@@ -181,8 +181,8 @@
     musicFor(screen) {
       currentScreen = screen;
       // Dec 2: also the menu and the balance board help. Not the tutorial clips (they have their own sound).
-      // Dec 3: the storybook pages too (they have no sound of their own).
-      wanted = ['title', 'menu', 'settings', 'board', 'story'].indexOf(screen) >= 0 || (screen === 'ride' && rideMusicOn);
+      // Dec 3 evening: NOT the story clips (Director: "Don't add any music under the clips"; they carry the narration).
+      wanted = ['title', 'menu', 'settings', 'board'].indexOf(screen) >= 0 || (screen === 'ride' && rideMusicOn);
       syncMusic();
     },
     get rideMusicOn() { return rideMusicOn; },
