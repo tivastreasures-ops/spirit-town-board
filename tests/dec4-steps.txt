@@ -1,49 +1,23 @@
-﻿fixes-dec4 at 2026-12-03 23:31:21
-on branch: layout-rebuild
-Switched to a new branch 'fixes-dec4'
+﻿fixes-dec4 at 2026-12-03 23:39:34
+on branch: fixes-dec4
 now on: fixes-dec4
 step: commit
-warning: in the working copy of 'board-lab.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/game/assets.js', LF will be replaced by CRLF the next time Git touches it
 warning: in the working copy of 'src/game/config.js', LF will be replaced by CRLF the next time Git touches it
 warning: in the working copy of 'src/game/render.js', LF will be replaced by CRLF the next time Git touches it
-warning: in the working copy of 'src/input/board.js', LF will be replaced by CRLF the next time Git touches it
-warning: in the working copy of 'src/input/rhythm-pads.js', LF will be replaced by CRLF the next time Git touches it
-warning: in the working copy of 'src/ui/board-lab.js', LF will be replaced by CRLF the next time Git touches it
-warning: in the working copy of 'tests/ride-logic.test.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/game/ride.js', LF will be replaced by CRLF the next time Git touches it
 warning: in the working copy of 'tests/pf.ps1', LF will be replaced by CRLF the next time Git touches it
-[fixes-dec4 4f117c6] Dec 4 fixes: board re-centre settles and replaces the saved centre (Centred check), Rhythm Ride corner presses relative to resting weight, Board Lab corner meter, seated setup line; plates stacked (hover bug was the button:hover shorthand); cave walls meet the track and pass off screen; tunnel arch scaled by depth
- 12 files changed, 413 insertions(+), 41 deletions(-)
- create mode 100644 tests/pf.ps1
+warning: in the working copy of 'tests/ride-logic.test.js', LF will be replaced by CRLF the next time Git touches it
+[fixes-dec4 c90c1e8] Dec 4 fixes: board re-centre settles and replaces the saved centre (Centred check), Rhythm Ride corner presses relative to resting weight, Board Lab corner meter, seated setup line; plates stacked (hover bug was the button:hover shorthand); cave walls meet the track and pass off screen; tunnel arch scaled by depth; side view on the waterfall route
+ 8 files changed, 156 insertions(+), 7 deletions(-)
 step: merge GitHub main
-From https://github.com/tivastreasures-ops/spirit-town-board
-   8c316ac..2ad0daf  main       -> origin/main
+
 merge exit: 0
-Merge made by the 'ort' strategy.
- docs/devpost/01-story-honey-bunny-missing.jpg | Bin 0 -> 490497 bytes
- docs/devpost/02-steering-with-the-board.jpg   | Bin 0 -> 417354 bytes
- docs/devpost/03-seated-on-the-board.jpg       | Bin 0 -> 309033 bytes
- docs/devpost/04-crystal-cave-ride.jpg         | Bin 0 -> 453705 bytes
- docs/devpost/05-rhythm-ride.jpg               | Bin 0 -> 345065 bytes
- docs/devpost/06-station-lit-first-visitor.jpg | Bin 0 -> 684069 bytes
- docs/devpost/07-story-home-asleep.jpg         | Bin 0 -> 490476 bytes
- docs/devpost/08-menu-collection.jpg           | Bin 0 -> 344920 bytes
- docs/devpost/CAPTIONS.txt                     |  11 +++++++++++
- docs/devpost/thumbnail.jpg                    | Bin 0 -> 512517 bytes
- 10 files changed, 11 insertions(+)
- create mode 100644 docs/devpost/01-story-honey-bunny-missing.jpg
- create mode 100644 docs/devpost/02-steering-with-the-board.jpg
- create mode 100644 docs/devpost/03-seated-on-the-board.jpg
- create mode 100644 docs/devpost/04-crystal-cave-ride.jpg
- create mode 100644 docs/devpost/05-rhythm-ride.jpg
- create mode 100644 docs/devpost/06-station-lit-first-visitor.jpg
- create mode 100644 docs/devpost/07-story-home-asleep.jpg
- create mode 100644 docs/devpost/08-menu-collection.jpg
- create mode 100644 docs/devpost/CAPTIONS.txt
- create mode 100644 docs/devpost/thumbnail.jpg
+Already up to date.
 step: syntax check
 syntax ok
 step: tests
-tests exit: 1 271 passed, 1 failed
+tests exit: 1 275 passed, 1 failed
 FAIL plates: all three pictures are stacked in every button, with one size rule
     2026-12-01-board-test-3.json: resting 13.0 kg, presses left:1 left:0 right:2 toes:3 toes:0 heels:1 heels:2
     2026-12-01-board-test-4.json: resting 13.9 kg, presses left:2 left:1 right:0 right:2 toes:3 heels:0 heels:1 heels:2
