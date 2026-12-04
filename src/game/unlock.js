@@ -24,6 +24,12 @@
     return ['lantern', 'gem', 'key', 'star'].every((k) => c[k] >= (need[k] || 0));
   }
 
+  // Director, Dec 3 evening: the station lights up only once BOTH first rides are played (the first cart ride and
+  // the first Quick Play) AND the totals are reached. `flags` is makeFlags() or any {cartDone, quickDone}.
+  function ready(t, need, flags) {
+    return !!(flags && flags.cartDone && flags.quickDone) && reached(t, need);
+  }
+
   // "4 of 10 lanterns ..." pieces, for the menu hint.
   function progress(t, need) {
     const c = counts(t);
@@ -49,5 +55,5 @@
   let store = null;
   try { store = (typeof window !== 'undefined' && window.localStorage) || null; } catch (_) { store = null; }
 
-  ST.Unlock = { KEY, CART_KEY, QUICK_KEY, counts, reached, progress, makeFlags, flags: makeFlags(store) };
+  ST.Unlock = { KEY, CART_KEY, QUICK_KEY, counts, reached, ready, progress, makeFlags, flags: makeFlags(store) };
 })(window.SpiritTown = window.SpiritTown || {});

@@ -85,6 +85,38 @@
       cartWeights: { lantern: 0.55, gem: 0.40, key: 0.05 }, // more gems on the first cart ride
       quickStarEvery: 5,                                   // first Quick Play: a star for every 5 floorboards caught (no streak needed)
     },
+    // Station picker (Director, Dec 3 evening, after the unlock): a lantern colour makes that colour's lanterns
+    // the most common. Which lantern pictures belong to each colour, and the chosen colour's share of lanterns.
+    // "none" = every lantern kind, evenly (the normal ride).
+    lanternColors: {
+      amber: ['basic', 'lit', 'starGold'],
+      teal: ['butterflyTeal', 'spirit', 'moonBlue'],
+      pink: ['starPink'],
+      violet: ['purpleCrystal', 'starPurple'],
+    },
+    chosenLanternShare: 0.7,
+
+    // Layout rebuild (plan part E). One camera and one scale sheet. Sizes are heights in LANE units at the cart
+    // (lane = 1.5 m), except cart (a width). Lane spacing comes from the screen height only, so a narrow screen
+    // shows less to the sides instead of a smaller world. Change any number to retune the look.
+    layout: {
+      enabled: true,        // false = the look before the rebuild (old camera, track picture and sizes)
+      laneOfHeight: 0.42,   // lane spacing at the cart = this x screen height
+      maxLaneOfWidth: 1 / 3.3, // ...but never wider than this x screen width, so all three lanes stay visible (portrait)
+      sizes: {
+        lampPost: 2.0, fence: 0.6, tree: 3.2, bush: 0.5, flowers: 0.5, rocks: 0.5, crystal: 0.8,
+        waterfall: 5.0, cliff: 4.5, station: 6.0,
+        lantern: 0.45, gem: 0.35, key: 0.4,
+        cart: 0.63,         // Dec 3 evening: was 0.9 (Cat Girl showed only her ears); 70% to start, Director tunes
+      },
+      // World units from one tie to the next (track-3lane-tile.jpg has 16 ties per repeat). 0.7 gives ties about
+      // 40 px apart at the cart on a 1080 px screen, so the track looks foreshortened instead of stretched.
+      tieZ: 0.7,
+      // Gentle bends: each slice of track (and everything on it) shifts sideways by bend x z^2 lanes.
+      // The bend drifts slowly between left and right. 0 = straight.
+      bend: 0.00035,
+      bendPeriod: 900,      // world units for one full left-right-left swing
+    },
 
     seed: 1,                // same seed = same tunnel lanes and scenery
   };
@@ -97,6 +129,9 @@
   cfg.rhythm = Object.assign({}, DEFAULTS.rhythm, user.rhythm || {});
   cfg.unlock = Object.assign({}, DEFAULTS.unlock, user.unlock || {});
   cfg.firstRun = Object.assign({}, DEFAULTS.firstRun, user.firstRun || {});
+  const ul = user.layout || {};
+  cfg.layout = Object.assign({}, DEFAULTS.layout, ul);
+  cfg.layout.sizes = Object.assign({}, DEFAULTS.layout.sizes, ul.sizes || {});
 
   // Pickups: merge, make the weights add up to 1, and keep pickups in one lane far enough apart
   // that two can never be in reach at once.

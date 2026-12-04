@@ -37,6 +37,12 @@
 
   // Extra scenery falls back to a core sprite until it loads (or if its file is missing).
   const SCENERY_FALLBACK = { treeWisp: 'tree', treeDroop: 'tree', rocksFlowers: 'rocks', rocksMossyFlowers: 'rocks', crystal: 'rocks' };
+  // Plan part E2: which line of the scale sheet (config.js layout.sizes) each scenery picture uses.
+  const SIZE_GROUP = {
+    lamp: 'lampPost', fence: 'fence', tree: 'tree', treeWisp: 'tree', treeDroop: 'tree', treeMoon: 'tree',
+    bush: 'bush', flowers: 'flowers', rocks: 'rocks', rocksFlowers: 'rocks', rocksMossyFlowers: 'rocks', crystal: 'crystal',
+    waterfall: 'waterfall', cliffWide: 'cliff', cliffTall: 'cliff',
+  };
 
   // How each pickup looks. `sprite` is the asset key; `h` is height in units of r (r = 20 px at the cart).
   const PICKUP_LOOK = {
@@ -106,6 +112,11 @@
       this.artMode = !!opts.artMode && !!this.assets;
       this.reducedMotion = !!opts.reducedMotion;
       this.scenery = opts.scenery || null;
+      // Plan part E: one camera and one scale sheet (config.js layout).
+      this.layout = (ST.CONFIG && ST.CONFIG.layout) || { laneOfHeight: 0.42, sizes: {}, tieZ: 0.7, bend: 0, bendPeriod: 900 };
+      this.laneOfH = this.layout.laneOfHeight || 0.42;
+      this.useLayout = this.artMode && this.layout.enabled !== false; // config.js layout.enabled switches part E off
+      this.bendK = 0;
       this.resize();
       window.addEventListener('resize', () => this.resize());
     }
@@ -123,11 +134,19 @@
 
     // Perspective: z = 0 is the cart (scale 1); larger z shrinks toward the horizon.
     // minZ limits how close to the camera a point may come (Build 01 used -0.9).
+    // Layout rebuild (plan part E1): lane spacing comes from the screen HEIGHT only, so a narrow screen shows
+    // less to the sides instead of a smaller world. bendK bends the track: each distance shifts sideways by
+    // bendK x z^2 lanes (0 at the cart), and everything drawn through proj() follows the same bend.
     proj(lane, z, minZ = -0.9) {
-      const scale = 1 / (1 + Math.max(z, minZ) * 0.16);
-      const spacing = Math.min(this.w * 0.2, this.h * 0.42);
+      const zz = Math.max(z, minZ);
+      const scale = 1 / (1 + zz * 0.16);
+      // Placeholder mode, and layout.enabled = false, keep the look from before the rebuild.
+      // The width limit keeps all three lanes on screen on a phone held upright.
+      const spacing = this.useLayout ? Math.min(this.h * this.laneOfH, this.w * (this.layout.maxLaneOfWidth || 1 / 3.3))
+        : Math.min(this.w * 0.2, this.h * 0.42);
+      const bend = this.bendK && zz > 0 ? this.bendK * zz * zz : 0;
       return {
-        x: this.w / 2 + (lane - 1) * spacing * scale,
+        x: this.w / 2 + (lane - 1 + bend) * spacing * scale,
         y: this.horizon + (this.cartY - this.horizon) * scale,
         scale,
         spacing,
@@ -140,6 +159,9 @@
       this.grabHint = opts.grabHint !== false;
       this.horizon = this.h * 0.36;
       this.cartY = this.h * 0.74;
+      // The bend drifts slowly left and right with distance (none in placeholder mode or review screenshots).
+      const L = this.layout;
+      this.bendK = this.useLayout && !ride.reviewFrozen && L.bend ? L.bend * Math.sin((2 * Math.PI * ride.distance) / (L.bendPeriod || 900)) : 0;
       if (!this.artMode) {
         // Build 01 drawing, plus a simple placeholder tunnel.
         this._sky();
@@ -158,8 +180,12 @@
       this._artTrack(ride);
       this._scenery(ride);
       this._archPass(ride);  // behind pickups and the cart, so nothing grabbable is hidden
-      this._pickupsAndArch(ride, t, () => this._arch(ride));
+      // Plan part C5/E: the cart and Cat Girl must never hide a gem or lantern, so pickups just ahead in the
+      // cart's lane are drawn after (in front of) the cart.
+      const overCart = (it) => it.z < 8 && Math.abs(it.lane - ride.laneVis) < 0.7;
+      this._pickupsAndArch(ride, t, () => this._arch(ride), overCart);
       this._cartSlot(ride);
+      ride.pickups.filter(overCart).sort((a, b) => b.z - a.z).forEach((it) => this._pickup(ride, it, t));
       this._caveForeground(ride);
       this._effects(ride);
     }
@@ -239,8 +265,9 @@
     }
 
     // Pickups and the tunnel arch, drawn far to near so nearer things cover farther ones.
-    _pickupsAndArch(ride, t, drawArch) {
-      const items = ride.pickups.slice().sort((a, b) => b.z - a.z);
+    // `skip` (optional): pickups to leave out here (drawn later, in front of the cart).
+    _pickupsAndArch(ride, t, drawArch, skip) {
+      const items = ride.pickups.filter((it) => !skip || !skip(it)).sort((a, b) => b.z - a.z);
       const archZ = ride.arch ? ride.arch.z : -Infinity;
       let archDrawn = false;
       for (const it of items) {
@@ -256,10 +283,15 @@
       if (it.z > FAR_Z) return;
       const ctx = this.ctx;
       const p = this.proj(it.lane, it.z);
-      const r = 20 * p.scale;
-      const y = p.y - 50 * p.scale + Math.sin(t * 4 + it.lane) * 4 * p.scale;
-      const ready = ride.inWindow(it);
       const look = PICKUP_LOOK[it.type === 'gem' ? it.color : it.type] || PICKUP_LOOK.lantern;
+      // Plan part E2: in art mode the picture's height comes from the scale sheet (lantern 0.45, gem 0.35,
+      // key 0.4 lanes at the cart); r is set so the same height results. Placeholder mode keeps Build 01 sizes.
+      const sheet = this.useLayout ? (this.layout.sizes || {}) : {};
+      const lanes = sheet[it.type];
+      const r = lanes ? (lanes * p.spacing * p.scale) / look.h : 20 * p.scale;
+      const lift = lanes ? r * look.h * 0.5 + 0.06 * p.spacing * p.scale : 50 * p.scale; // float just above the track
+      const y = p.y - lift + Math.sin(t * 4 + it.lane) * 4 * p.scale;
+      const ready = ride.inWindow(it);
       const isLantern = it.type === 'lantern';
       const baseGlow = isLantern ? (LANTERN_GLOW[it.kind] || look.glow) : look.glow;
       glow(ctx, p.x, y, r * (ready ? 4.2 : 3), ready ? look.readyGlow : baseGlow);
@@ -288,8 +320,19 @@
       }
       ctx.globalAlpha = 1;
       if (this.grabHint && ready && it.lane === ride.lane) { // R13: hint can be turned off
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 18px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('GRAB!', p.x, top - 10);
+        if (this.artMode) {
+          // Dec 3 evening: the "GRAB!" text sat on Cat Girl's head. In art mode the hint is a soft pulsing gold
+          // ring around the pickup itself instead, so it always marks the right item and covers nothing.
+          const rr = Math.max(r * look.h * 0.62, 10) * (1 + 0.08 * Math.sin(t * 8));
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,226,140,0.9)'; ctx.lineWidth = Math.max(2, r * 0.18);
+          ctx.shadowColor = 'rgba(255,216,121,0.9)'; ctx.shadowBlur = 10;
+          ctx.beginPath(); ctx.arc(p.x, y, rr, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 18px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('GRAB!', p.x, top - 10);
+        }
       }
     }
 
@@ -379,9 +422,12 @@
     _band(key, artBottom) {
       const { img, a } = this._bg(key);
       if (!img || a <= 0) return;
-      const s = this.w / img.naturalWidth;
+      // Plan part E1: keep the picture's shape. It is sized as if the screen were 16:9 at its height, or to the
+      // full width on wider screens, and centred, so a narrow screen crops the sides instead of squashing it.
+      const s = (this.useLayout ? Math.max(this.w, this.h * 16 / 9) : this.w) / img.naturalWidth;
+      const dw = img.naturalWidth * s;
       this.ctx.globalAlpha = a;
-      this.ctx.drawImage(img, 0, 0, img.naturalWidth, artBottom, 0, this.horizon + 2 - artBottom * s, this.w, artBottom * s);
+      this.ctx.drawImage(img, 0, 0, img.naturalWidth, artBottom, (this.w - dw) / 2, this.horizon + 2 - artBottom * s, dw, artBottom * s);
       this.ctx.globalAlpha = 1;
     }
 
@@ -488,6 +534,9 @@
       };
       // Dec 2 (Director: "fix the tracks to match the art work"): with the track picture loaded, each lane is
       // drawn from the art itself and the drawn ties and rails below are skipped.
+      // Plan part E3: the flat three-lane tile, once loaded; until then the older single-lane picture.
+      const tile = this.useLayout ? this.img('trackTile') : null;
+      if (tile) { this._trackFromTile(ride, tile, zb); return; }
       const trackArt = this.img('trackArt');
       if (trackArt) { this._trackFromArt(ride, trackArt, zb); this._laneLabels(); return; }
       // Bed under each lane. Once the meadow picture is in, the bed turns mostly see-through so its
@@ -531,6 +580,70 @@
 
     // Plan part C1 (Dec 3): the LEFT / MIDDLE / RIGHT lane labels are removed everywhere.
     _laneLabels() { /* intentionally empty */ }
+
+    // Plan part E3: all three lanes from assets/track/track-3lane-tile.jpg (2048 x 2048, flat, seamless top to
+    // bottom). In the tile the lanes sit at 16%, 50% and 84% of its width (one lane = 34.2% of the width) and
+    // one repeat holds 16 ties. Every two screen rows take the matching one-pixel row of the tile, centred on the
+    // middle lane at that distance (so it follows the bend) and as wide as the lanes are there. Near the cart
+    // that is about one tile pixel per screen pixel across, so it no longer looks stretched. Far away, where the
+    // ties would shimmer, it fades into the plain bed colour.
+    _trackFromTile(ride, img, zb) {
+      const { ctx, horizon, cartY, h } = this;
+      const IW = img.naturalWidth, IH = img.naturalHeight;
+      const TILE_LANES = 1 / 0.342;                       // tile width in lane spacings (about 2.92)
+      const TILE_Z = 16 * (this.layout.tieZ || 0.7);      // world units per repeat of the tile
+      const STEP = 2;
+      const span = cartY - horizon;
+      const J = this._junction(ride, TILE_Z / IH);       // the junction tile just before a tunnel, if any
+      for (let y = h; y > horizon + 1; y -= STEP) {
+        const s = (y - horizon) / span;
+        const z = (1 / s - 1) / 0.16;
+        if (z > FAR_Z) break;
+        const p = this.proj(1, z, zb);
+        const ww = TILE_LANES * p.spacing * p.scale;
+        const far = clamp01((z - 10) / 15);              // 0 near, 1 from about z = 25
+        if (far < 1) {
+          ctx.globalAlpha = 1 - far;
+          if (J && z >= J.z0 && z < J.z1) {
+            // Junction rows: the top of the picture is the far end, where the lane branches off.
+            const jr = Math.min(J.img.naturalHeight - 1, Math.floor((1 - (z - J.z0) / (J.z1 - J.z0)) * J.img.naturalHeight));
+            ctx.drawImage(J.img, 0, jr, J.img.naturalWidth, 1, p.x - ww / 2, y - STEP, ww, STEP + 1);
+          } else {
+            const v = ((((z + ride.distance) / TILE_Z) % 1) + 1) % 1;
+            const row = Math.min(IH - 1, Math.floor(v * IH));
+            ctx.drawImage(img, 0, row, IW, 1, p.x - ww / 2, y - STEP, ww, STEP + 1);
+          }
+        }
+        if (far > 0) { ctx.globalAlpha = far; ctx.fillStyle = '#3e3270'; ctx.fillRect(p.x - ww / 2, y - STEP, ww, STEP + 1); }
+      }
+      ctx.globalAlpha = 1;
+      // Gold highlight under the current lane, so the player can see where they are (follows the bend).
+      const zs = [];
+      for (let i = 0; i <= 16; i++) zs.push(zb + (FAR_Z - zb) * (i / 16) * (i / 16));
+      ctx.fillStyle = 'rgba(255,216,121,0.10)';
+      ctx.beginPath();
+      zs.forEach((z, i) => { const q = this.proj(ride.laneVis - 0.5, z, zb); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
+      for (let i = zs.length - 1; i >= 0; i--) { const q = this.proj(ride.laneVis + 0.5, zs[i], zb); ctx.lineTo(q.x, q.y); }
+      ctx.fill();
+    }
+
+    // Director, Dec 3: where a tunnel arch stands in the left or right lane, the junction tile (that lane
+    // branching off toward the arch) ends right at the arch, so the tunnel lane visibly splits off. It keeps
+    // sliding past the cart after the arch has gone. Middle-lane arches have no junction picture, so none.
+    // zPerPx: world units per tile pixel, so the junction has the same scale as the track tile.
+    // Returns { img, z0, z1 } or null.
+    _junction(ride, zPerPx) {
+      const a = ride.arch;
+      if (a) this._lastArch = { lane: a.lane, z: a.z, d: ride.distance };
+      const last = this._lastArch;
+      if (!last) return null;
+      const z1 = a ? a.z : last.z - (ride.distance - last.d);
+      const img = last.lane === 2 ? this.img('junctionRight') : last.lane === 0 ? this.img('junctionLeft') : null;
+      if (!img) return null;
+      const len = img.naturalHeight * zPerPx;
+      if (z1 < -len - 5) { this._lastArch = null; return null; } // well past the cart
+      return { img, z0: z1 - len, z1 };
+    }
 
     // The three lanes drawn from the track picture (track-straight-large.png).
     // Rows 180-230 of that picture are exactly one tie and its stones, nearly the same width top to bottom.
@@ -592,7 +705,10 @@
         const fade = alpha * clamp01((FAR_Z - z) / 12);
         const im = this.img(it.key) || this.img(SCENERY_FALLBACK[it.key]);
         if (!im) { if (it.key === 'lamp') this._placeholderPost(p, fade); continue; }
-        const hh = it.h * p.spacing * p.scale, ww = hh * im.naturalWidth / im.naturalHeight;
+        // Plan part E2: height from the scale sheet (config.js layout.sizes); items not on it keep their own.
+        const sheet = this.useLayout ? (this.layout.sizes || {}) : {};
+        const lanes = sheet[SIZE_GROUP[it.key]] != null ? sheet[SIZE_GROUP[it.key]] : it.h;
+        const hh = lanes * p.spacing * p.scale, ww = hh * im.naturalWidth / im.naturalHeight;
         ctx.globalAlpha = fade;
         // `lane` is the inner edge: left items end there, right items start there.
         drawImg(ctx, im, it.flip ? p.x : p.x - ww, p.y + 2 * p.scale, ww, hh, it.flip);
@@ -666,6 +782,9 @@
       const bg = ctx.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#241552'); bg.addColorStop(0.5, '#1f1448'); bg.addColorStop(1, '#1a1040');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      // Director, Dec 3 evening: no flat navy between the rock pillars. A dimmed back wall of the same rock
+      // (the mid cave-wall picture, repeated) fills the view behind them. No new art needed.
+      this._caveBackWall(cb);
       // Way-out glow that grows toward the end of the cave.
       const r = w * (0.06 + 0.5 * prog * prog);
       const eg = ctx.createRadialGradient(w / 2, horizon, 1, w / 2, horizon, r);
@@ -692,6 +811,29 @@
       ctx.globalAlpha = 1;
     }
 
+    // The cave's back wall: the mid wall picture repeated over the whole view, darkened, behind the pillars.
+    // Drawn with alpha cb (the cave fade). Missing picture: the plain gradient stays.
+    _caveBackWall(cb) {
+      const im = this.img('wallLMid');
+      if (!im || !this.ctx.createPattern) return;
+      const { ctx, w, h } = this;
+      if (!this._rock || this._rock.img !== im || this._rock.h !== h) {
+        const pat = ctx.createPattern(im, 'repeat');
+        const s = (h * 0.55) / im.naturalHeight; // one repeat about half the screen tall
+        if (pat && pat.setTransform && window.DOMMatrix) pat.setTransform(new DOMMatrix().scale(s, s));
+        this._rock = { img: im, h, pat };
+      }
+      if (!this._rock.pat) return;
+      ctx.save();
+      ctx.globalAlpha = cb * 0.85;
+      ctx.fillStyle = this._rock.pat;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = cb * 0.45;               // darken it, so the pillars in front still read as nearer
+      ctx.fillStyle = '#1a1040';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
     // Wall segments every SEG units, far to near. Far/mid/near sprites overlap and cross-fade by depth (R5.6).
     _caveSegments(ride, cb) {
       const { ctx } = this;
@@ -704,13 +846,27 @@
       const arch = this.img('arch'), gl = this.img('groundL'), gr = this.img('groundR');
       const crystal = this.img('crystal'), bracket = this.img('bracket');
       const P = (lane, z) => this.proj(lane, z, CAVE_MIN_Z);
-      for (let z = FAR_Z - off; z > CAVE_MIN_Z; z -= SEG) {
+      // Dec 3 evening: near the cart the segments spread far apart on screen, so an extra pair of near walls
+      // stands halfway between each pair there (half steps), closing the gaps between the pillars.
+      for (let z = FAR_Z - off, n = 0; z > CAVE_MIN_Z; z -= SEG / 2, n++) {
+        const halfStep = n % 2 === 1;
+        if (halfStep && z > 22) continue;
         const idx = Math.round((ride.distance + z) / SEG); // stable per segment, for alternating details
         const pl = P(-0.6, z), pr = P(2.6, z);
         const sp = pl.spacing * pl.scale;
         const wallH = 2.7 * sp, base = pl.y + 3 * pl.scale;
         // Far segments fade in at the horizon; segments passing the cart fade out as they slide off-screen.
         const fz = clamp01((FAR_Z - z) / 10) * clamp01((z - CAVE_MIN_Z) / 2.5);
+        if (halfStep) {
+          const L = this.img('wallLNear'), R = this.img('wallRNear');
+          if (L && R) {
+            ctx.globalAlpha = cb * fz;
+            const lw = wallH * L.naturalWidth / L.naturalHeight, rw = wallH * R.naturalWidth / R.naturalHeight;
+            ctx.drawImage(L, pl.x - lw, base - wallH, lw, wallH);
+            ctx.drawImage(R, pr.x, base - wallH, rw, wallH);
+          }
+          continue;
+        }
 
         // Ground edges at the wall base.
         if (gl && gr) {
@@ -775,7 +931,8 @@
       if (!body) { this._cart(ride); return; }
       const { ctx } = this;
       const p = this.proj(ride.laneVis, 0);
-      const cw = 1.1 * p.spacing, ch = cw * body.naturalHeight / body.naturalWidth;
+      const cw = (this.useLayout ? ((this.layout.sizes && this.layout.sizes.cart) || 0.9) : 1.1) * p.spacing; // plan part E2
+      const ch = cw * body.naturalHeight / body.naturalWidth;
       const bottom = this.cartY + this._wobble(ride) + ch * 0.08;
       const offs = (ST.MANIFEST && ST.MANIFEST.cart.passengerOffsets) || [];
       // Passengers first, so the cart's high back covers their lower bodies.

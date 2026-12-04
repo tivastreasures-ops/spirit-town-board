@@ -32,9 +32,12 @@
   <!-- HUD during the ride -->
   <div id="hud" class="hidden">
     <button id="btn-menu" class="chip" type="button">&#9664; Menu</button>
-    <div class="chip count" title="Lanterns this ride"><img src="assets/props/ui/icon-lanterns.png" alt="" onerror="this.remove()"><span>Lanterns</span> <b id="hud-lanterns">0</b></div>
-    <div class="chip count" title="Keys this ride"><i class="key-icon" aria-hidden="true"></i><span>Keys</span> <b id="hud-keys">0</b></div>
-    <div class="chip count" title="Gems this ride"><img src="assets/props/ui/icon-gems.png" alt="" onerror="this.remove()"><span>Gems</span> <b id="hud-gems">0</b></div>
+    <!-- Dec 3 evening: this ride's counts on one plaque, the same style as the menu's saved-items plaque -->
+    <div class="plaque" aria-label="Collected this ride">
+      <span class="pq" title="Lanterns this ride"><img src="assets/props/ui/icon-lanterns.png" alt="Lanterns" onerror="this.remove()"><b id="hud-lanterns">0</b></span>
+      <span class="pq" title="Gems this ride"><img src="assets/props/ui/icon-gems.png" alt="Gems" onerror="this.remove()"><b id="hud-gems">0</b></span>
+      <span class="pq" title="Keys this ride"><i class="key-icon" aria-label="Keys"></i><b id="hud-keys">0</b></span>
+    </div>
     <div class="chip" id="hud-hint"></div>
     <div class="chip tunnel hidden" id="hud-tunnel"></div>
     <button class="chip hidden" id="btn-hud-recentre" type="button" title="Re-centre the Balance Board (C)">Re-centre</button>
@@ -60,15 +63,14 @@
     </div>
   </section>
 
-  <!-- Storybook opening (Dec 3 plan, part B): 3 pages, fade-and-slide, captions drawn by the game (src/ui/storybook.js).
-       First launch: before the tutorial. Later: "Story" in the menu. -->
+  <!-- Story chapters (Director, Dec 3 evening; src/ui/story.js): a clip with its own narration, or the still page
+       plus its narration mp3 as the fallback. Captions on the gold story plate. "Skip ›" appears after 1 s. -->
   <section id="screen-story" class="screen story hidden" aria-label="Story">
-    <div class="sb-page" id="sb-page">
-      <img id="sb-img" alt="" src="assets/storybook/page-1.jpg">
-      <p class="sb-caption" id="sb-caption"></p>
-    </div>
-    <p class="sb-hint" id="sb-hint">Tap, click or press Space for the next page</p>
-    <button id="btn-story-skip" class="chip skip" type="button">Skip &#9654;&#9654;</button>
+    <video id="story-video" playsinline preload="auto"></video>
+    <img id="story-img" class="hidden" alt="">
+    <button id="story-tap" class="story-tap hidden" type="button"><span>Tap to begin</span></button>
+    <p class="story-caption" id="story-caption"></p>
+    <button id="btn-story-skip" class="chip story-skip" type="button">Skip &#8250;</button>
   </section>
 
   <!-- First launch only: the 20 s tutorial, then a fade into the menu. Later it lives under How to Play. -->
@@ -79,6 +81,13 @@
 
   <!-- Menu (Director, Dec 2): art buttons over the lit station -->
   <section id="screen-menu" class="screen menu hidden">
+    <!-- Dec 3 evening: everything saved, on one icon plaque in the top-right corner (filled by main.js) -->
+    <div class="plaque menu-plaque" id="saved-plaque" aria-label="Saved collection">
+      <span class="pq" title="Lanterns saved"><img src="assets/props/ui/icon-lanterns.png" alt="Lanterns" onerror="this.remove()"><b id="pq-lantern">0</b></span>
+      <span class="pq" title="Gems saved"><img src="assets/props/ui/icon-gems.png" alt="Gems" onerror="this.remove()"><b id="pq-gem">0</b></span>
+      <span class="pq" title="Keys saved"><i class="key-icon" aria-label="Keys"></i><b id="pq-key">0</b></span>
+      <span class="pq" title="Rare stars saved"><img src="assets/gems/gem-pink-heart.png" alt="Stars" onerror="this.remove()"><b id="pq-star">0</b></span>
+    </div>
     <div class="menu-stack">
       <img class="menu-logo" id="menu-logo" src="assets/ui/spirit-town-logo.png" alt="Spirit Town">
       <!-- The two rides, large. Before the unlock the next one to play glows (Director's plan, Dec 3). -->
@@ -91,10 +100,10 @@
         <button id="btn-howto" class="plate small" type="button"><span>How to Play</span></button>
         <button id="btn-board-help" class="plate small" type="button"><span>Balance Board</span></button>
         <button id="btn-settings" class="plate small" type="button"><span>Settings</span></button>
-        <button id="btn-station" class="plate small" type="button"><span>Station</span></button>
+        <!-- Before the unlock the plate shows the progress (main.js fills .st-progress) -->
+        <button id="btn-station" class="plate small" type="button"><span><em>Station</em><small class="st-progress" id="st-progress"></small></span></button>
       </div>
       <p class="menu-hint chip" id="menu-hint"></p>
-      <p class="saved chip" id="saved-totals"></p>
     </div>
   </section>
 
@@ -104,13 +113,34 @@
     <img class="st-pic st-pic-building" alt="" src="assets/station/station-building-lit.png">
     <img class="st-pic st-pic-all" alt="The station, all lit up" src="assets/station/station-all-lit.png">
     <img class="st-visitor" alt="The First Visitor" src="assets/characters/first-visitor/first-visitor.png">
+    <!-- Dec 3 evening: the card is the gold story plate along the bottom, so the lit station and visitor stay in view -->
     <div class="st-card">
       <h2>The station is lit!</h2>
       <p>A first visitor has arrived in Spirit Town. Every ride, route and song is open now.</p>
       <p class="st-more">Spirit Town is still being built. More is coming soon.</p>
-      <p class="note">Tap or press any key to go on.</p>
+      <p class="st-go">Tap or press any key to go on</p>
     </div>
     <p class="st-skip">Tap or press any key to skip</p>
+    <!-- After the unlock, the Station button opens this picker over the lit station (Director, Dec 3 evening) -->
+    <div class="st-picker" id="st-picker">
+      <h3>Which way tonight?</h3>
+      <div class="pick-row" id="pick-route">
+        <button class="plate small" type="button" data-route="cave"><span>Crystal Cave</span></button>
+        <button class="plate small" type="button" data-route="alt"><span>Waterfall</span></button>
+      </div>
+      <h3>Which lanterns?</h3>
+      <div class="pick-row" id="pick-lantern">
+        <button class="plate small" type="button" data-lantern="amber"><span>Amber</span></button>
+        <button class="plate small" type="button" data-lantern="teal"><span>Teal</span></button>
+        <button class="plate small" type="button" data-lantern="pink"><span>Pink</span></button>
+        <button class="plate small" type="button" data-lantern="violet"><span>Violet</span></button>
+        <button class="plate small" type="button" data-lantern="none"><span>All colours</span></button>
+      </div>
+      <div class="pick-row">
+        <button class="plate" type="button" id="btn-pick-go"><span>Ride!</span></button>
+        <button class="plate small" type="button" id="btn-pick-back"><span>&#9664; Menu</span></button>
+      </div>
+    </div>
   </section>
 
   <!-- Settings (Director, Dec 1): music, collection sounds, and re-centring the Balance Board.
@@ -293,7 +323,7 @@
   <script src="src/ui/cheer.js"></script>
   <script src="src/game/unlock.js"></script>
   <script src="src/ui/station.js"></script>
-  <script src="src/ui/storybook.js"></script>
+  <script src="src/ui/story.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>

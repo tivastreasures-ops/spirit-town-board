@@ -1,0 +1,13 @@
+﻿Layout screenshots (2026-12-03 18:59)
+--- open 1920x1080: exit 0, screenshot True
+--- pickups 1920x1080: exit 0, screenshot True
+--- cave 1920x1080: exit 0, screenshot True
+--- menu 1920x1080: exit 0, screenshot True
+[15332:224:1203/190754.494:INFO:CONSOLE:76] "[Spirit Town] music waiting for a click or key press (browser rule)", source: file:///C:/Users/swing/Documents/Codex/2026-11-26/new-chat-2/work/spirit-town/src/game/audio.js (76)
+--- station-pick 1920x1080: exit 0, screenshot True
+--- open 2340x1080: exit 0, screenshot True
+--- pickups 2340x1080: exit 0, screenshot True
+--- cave 2340x1080: exit 0, screenshot True
+--- menu 2340x1080: exit 0, screenshot True
+[24228:14932:1203/191715.545:INFO:CONSOLE:76] "[Spirit Town] music waiting for a click or key press (browser rule)", source: file:///C:/Users/swing/Documents/Codex/2026-11-26/new-chat-2/work/spirit-town/src/game/audio.js (76)
+--- station-pick 2340x1080: exit 0, screenshot True

@@ -70,6 +70,14 @@
       horizonNear: 'assets/backgrounds/horizon-near.png',
       ground: 'assets/backgrounds/ground-meadow.png',
     },
+    // Layout rebuild (plan part E): flat top-down three-lane track, seamless top to bottom (about 0.9 MB).
+    // Loaded in the background after Start; until it arrives, the lanes are drawn from trackArt (core) as before.
+    track: {
+      trackTile: 'assets/track/track-3lane-tile.jpg',
+      // Director, Dec 3: drawn just before a tunnel arch, so the tunnel lane visibly branches off.
+      junctionRight: 'assets/track/track-3lane-junction-right.jpg',
+      junctionLeft: 'assets/track/track-3lane-junction-left.jpg',
+    },
     // Rhythm Ride (Build 04, Director decided Dec 2): the haunted hallway and the four floorboard tiles.
     // About 8 MB, so loaded only when the Rhythm Ride menu is first opened.
     rhythm: {
@@ -134,7 +142,9 @@
     cart: {
       body: 'assets/approved-2026-11-29/cart/cart-rear-empty.png',
       passengers: ['assets/track-world/librarian-v2/cat-rear-sit.png'],
-      passengerOffsets: [{ x: 0, y: 0.55, w: 0.5 }],
+      // Dec 3 evening: y was 0.55 (only her ears showed above the seat-back); raised so she shows from the
+      // shoulders up. Tune y if the screenshot shows too much or too little of her.
+      passengerOffsets: [{ x: 0, y: 0.8, w: 0.5 }],
     },
   };
 

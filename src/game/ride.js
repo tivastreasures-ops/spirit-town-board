@@ -77,6 +77,30 @@
       this.reviewFrozen = false;
       this.time = 0;           // seconds of riding (active only)
       this.boost = null;       // first-ride extras, see setBoost()
+      this.choice = { route: null, lantern: null }; // station picker, see setChoice()
+    }
+
+    // Station picker (Director, Dec 3 evening). Call after reset(); reset() clears it.
+    // route: 'cave' | 'alt' | null. With a route chosen, every arch appears in the cart's lane (cave) or another
+    // lane (waterfall), and the cart takes that route whichever lane it is in when the arch arrives.
+    // lantern: 'amber' | 'teal' | 'pink' | 'violet' | null. A colour makes its lantern pictures the common ones
+    // (CONFIG.lanternColors, CONFIG.chosenLanternShare); null keeps every kind evenly.
+    setChoice(choice) {
+      const c = choice || {};
+      this.choice = { route: c.route === 'cave' || c.route === 'alt' ? c.route : null, lantern: c.lantern || null };
+    }
+
+    // Which lantern picture a new lantern uses.
+    _pickLanternKind() {
+      const kinds = this.pcfg.lanternKinds || ['lit'];
+      const own = this.choice.lantern && this.cfg.lanternColors && this.cfg.lanternColors[this.choice.lantern];
+      if (own && own.length) {
+        const share = this.cfg.chosenLanternShare != null ? this.cfg.chosenLanternShare : 0.7;
+        const others = kinds.filter((k) => own.indexOf(k) < 0);
+        const list = !others.length || this.pickRng() < share ? own : others;
+        return list[Math.floor(this.pickRng() * list.length)];
+      }
+      return kinds[Math.floor(this.pickRng() * kinds.length)];
     }
 
     // First cart ride only (Director, Dec 3): extra keys at set times and a different spawn mix.
@@ -150,6 +174,8 @@
     }
 
     _pickArchLane() {
+      if (this.choice.route === 'cave') return this.lane;                                  // straight ahead
+      if (this.choice.route === 'alt') return (this.lane + 1 + Math.floor(this.rng() * 2)) % ST.LANE_COUNT; // beside
       const fixed = this.cfg.tunnelLane;
       return (fixed === 0 || fixed === 1 || fixed === 2) ? fixed : Math.floor(this.rng() * ST.LANE_COUNT);
     }
@@ -160,7 +186,7 @@
       if (this.arch) {
         this.arch.z -= step;
         if (this.arch.z <= 0) {
-          this.route = this.arch.lane === this.lane ? 'cave' : 'alt';
+          this.route = this.choice.route || (this.arch.lane === this.lane ? 'cave' : 'alt');
           this.routeLen = this.cfg.routeSec * BASE_SPEED;
           this.routeLeft = this.routeLen;
           this.routeKeyPending = !!this.pcfg.routeKey;
@@ -252,8 +278,7 @@
       const colors = this.pcfg.gemColors;
       const color = type === 'gem' ? colors[Math.floor(this.pickRng() * colors.length)] : null;
       // Lanterns get a kind (which picture to draw). Every kind counts as one lantern.
-      const kinds = this.pcfg.lanternKinds || ['lit'];
-      const kind = type === 'lantern' ? kinds[Math.floor(this.pickRng() * kinds.length)] : null;
+      const kind = type === 'lantern' ? this._pickLanternKind() : null;
       this.lastSpawnLane = lane;
       this.pickups.push({ type, color, kind, lane, z: SPAWN_Z, routeKey: !!routeKey });
       return true;
