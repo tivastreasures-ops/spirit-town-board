@@ -6,3 +6,4 @@ From "Cat Girl and the Missing Lamp Lights — A Spirit Town Story" (the Directo
 Added Dec 3 (evening): `page-4-hallway.jpg` (both girls step into the old house's haunted hallway; Honey Bunny glows at the far end; shown before the Rhythm Ride) and `page-5-home.jpg` (Cat Girl asleep hugging Honey Bunny, the town lit outside; shown after the First Visitor). Narration in the Princess voice is coming; the script awaits the Director's approval.
 
 Video clips (Director's YouCut page turns, Dec 3): `story-1-2.mp4` (pages 1 and 2 with a page-curl turn at 20.5–21.3 s, 38.3 s, 1920x1080, Princess narration mixed in at 1.5 s and 21.8 s, no music, no text). Play the clip when it exists; otherwise fall back to the still pages + narration mp3s. More clips (`story-3.mp4`, `story-4.mp4`, `story-5.mp4`) may follow.
+`story-3.mp4`: cart ride (fades in from black) turning into page 3, 14.6 s, Princess narration at 2.1 s. Plays after the first cart ride.
