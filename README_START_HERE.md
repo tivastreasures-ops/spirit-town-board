@@ -1,5 +1,7 @@
 # Spirit Town — Build 02 (track world, optional tunnel, lanterns, keys and gems)
 
+> **Historical build notes from Nov 30, 2026.** For the current game, status and setup, read `README.md`.
+
 **Status:** Build 01 was playtested by the Director on Nov 27, 2026. Build 02 parts 1 and 2 are implemented and were playtested on Nov 30. No art is marked complete until the Director signs off. No Balance Board integration exists. The public repo exists but is empty: Kiro made a local commit only and has pushed nothing (see `docs/PUBLISH_CHECKLIST.md`). The judge-facing overview is `README.md`.
 
 ## What Build 02, part 2 adds

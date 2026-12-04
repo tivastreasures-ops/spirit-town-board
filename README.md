@@ -29,6 +29,16 @@ Spirit Town is still being built. More is coming.
 
 The Balance Board help screen in the menu explains pairing (Windows Bluetooth, the red SYNC button) and connecting. Settings has music, sound effects, touch controls, re-centring the board, and a live input readout (also F3).
 
+### Connect a Balance Board (Windows, desktop Chrome or Edge)
+
+1. If the board is already listed in Windows Settings → Bluetooth & devices, remove it first.
+2. Press **Win + R**, type `devicepairingwizard`, and press Enter. (This older pairing wizard works when the normal Bluetooth screen asks for a PIN.)
+3. Open the battery cover on the board and press the small red **SYNC** button; the light blinks.
+4. Pick **Nintendo RVL-WBC-01** in the wizard. If it asks for a PIN, leave it blank and click Next. Wait for Windows to finish installing it.
+5. Close any other app that uses the board (for example jfedor2's HID transmitter), because it can hold the connection.
+6. Open the game from the live link (not from a file on disk, since WebHID needs a secure page), choose **Balance Board** in the menu and connect.
+7. Sit comfortably with your feet on the board for 3 seconds while it learns your resting position, then lean to steer.
+
 ## Run it yourself
 
 No install. Download the repo and double-click `index.html` (Chrome or Edge).
