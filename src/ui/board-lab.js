@@ -34,7 +34,40 @@
     $('extra').textContent = r.button ? 'Front button: pressed' : '';
   }
 
+  // ---- Dec 4: Rhythm Ride corner meter, with the game's own centring (board.js) and press rule (rhythm-pads.js).
+  // Each bar is that corner's gain over its resting weight, as a share of the resting weight; the gold line is the
+  // press threshold. A bar turns gold when the game would count a press on that floorboard.
+  const R = (ST.CONFIG && ST.CONFIG.rhythm) || {};
+  const mapper = ST.makeBoardMapper ? ST.makeBoardMapper(ST.CONFIG && ST.CONFIG.board) : null;
+  const detector = ST.makeCornerDetector ? ST.makeCornerDetector({ pressOn: R.cornerPressOn, pressOff: R.cornerPressOff }) : null;
+  const LANE_NAMES = ['left toes', 'left heel', 'right heel', 'right toes'];
+  const SCALE = 0.4; // a full bar = 40% of the resting weight
+  const pressLog = [];
+  if (detector) document.querySelectorAll('.meter em').forEach((em) => { em.style.bottom = (100 * detector.settings.pressOn / SCALE) + '%'; });
+  function meter(r) {
+    if (!mapper || !detector) return;
+    const out = mapper.feed({ x: r.balance.x, y: r.balance.y, total: r.balance.total, kg: r.kg }, performance.now() / 1000);
+    const note = $('meter-note');
+    if (out.centred) note.textContent = `Centred \u2713 Resting weight ${mapper.centre.kg.toFixed(1)} kg; a press needs about +${(detector.settings.pressOn * mapper.centre.kg).toFixed(1)} kg on one corner.`;
+    if (!out.gain) return;
+    const res = detector.feed(out.gain);
+    document.querySelectorAll('.meter').forEach((m) => {
+      const g = out.gain[Number(m.dataset.g)];
+      m.querySelector('b').style.height = (100 * Math.max(0, Math.min(1, g / SCALE))) + '%';
+      m.querySelector('small').textContent = (g >= 0 ? '+' : '') + Math.round(g * 100) + '%';
+      m.classList.toggle('on', ST.CORNER_GAIN_LANE[Number(m.dataset.g)] === res.held);
+    });
+    if (res.press >= 0) {
+      pressLog.push(LANE_NAMES[res.press]);
+      if (pressLog.length > 8) pressLog.shift();
+      $('presses').textContent = 'Presses: ' + pressLog.join(', ');
+    }
+  }
+  function recentre() { if (mapper) { mapper.beginCentring(); $('meter-note').textContent = 'Sit back, hands off: centring (3 s)...'; } }
+  $('recentre').addEventListener('click', recentre);
+
   function onReading(r) {
+    meter(r);
     count++;
     const now = performance.now();
     if (now - rateAt >= 1000) { $('rate').textContent = Math.round(count * 1000 / (now - rateAt)); count = 0; rateAt = now; }
@@ -71,6 +104,8 @@
       info.device = { productName: device.productName, vendorId: device.vendorId, productId: device.productId };
       statusEl.textContent = 'Connected. Lean and watch the numbers.';
       recordBtn.disabled = false;
+      $('recentre').disabled = false;
+      recentre(); // the corner meter starts with a 3 s centring step
     } catch (e) {
       log('FAILED: ' + e.message);
       statusEl.textContent = 'Connection failed. See "What happened" below.';

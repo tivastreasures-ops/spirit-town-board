@@ -732,9 +732,17 @@
       // jumps to a huge close-up (frame 02, "not correct"). So its size follows the approach evenly instead:
       // about a tenth of the screen wide when it appears, growing by the same proportion every second,
       // to 1.3 lanes wide at the cart (spec D2).
-      const k = clamp01(1 - a.z / 70);
-      const startW = 0.1 * this.w, endW = 1.3 * p.spacing;
-      const ww = startW * Math.pow(endW / startW, k), hh = ww * im.naturalHeight / im.naturalWidth;
+      // Dec 4 (Director: "scale each layer by its depth like the track ties"): with the layout rebuild on, the arch
+      // is 1.3 lanes wide in the world and drawn through the same perspective as the ties (layout.archDepthScale).
+      const L = this.layout;
+      let ww;
+      if (this.useLayout && L.archDepthScale !== false) ww = (L.archLanes || 1.3) * p.spacing * p.scale;
+      else {
+        const k = clamp01(1 - a.z / 70);
+        const startW = 0.1 * this.w, endW = 1.3 * p.spacing;
+        ww = startW * Math.pow(endW / startW, k);
+      }
+      const hh = ww * im.naturalHeight / im.naturalWidth;
       ctx.globalAlpha = clamp01((70 - a.z) / 5);
       ctx.drawImage(im, p.x - ww / 2, p.y + 4 * p.scale - hh, ww, hh);
       ctx.globalAlpha = 1;
@@ -750,6 +758,17 @@
       if (!im) return;
       const { ctx, w } = this;
       const k = clamp01(ap.age / ((ST.RIDE_TUNING && ST.RIDE_TUNING.ARCH_PASS_SEC) || 0.6));
+      if (this.useLayout && this.layout.archDepthScale !== false) {
+        // Dec 4: the arch keeps coming toward the camera at the cart's speed, in the same perspective, so it grows
+        // past the screen edges (cave: you ride through it) or slides off to its side (waterfall route).
+        const z = -ap.age * ride.currentSpeed;
+        const q = this.proj(ap.lane, z, -5.2);
+        const aw = (this.layout.archLanes || 1.3) * q.spacing * q.scale, ah = aw * im.naturalHeight / im.naturalWidth;
+        ctx.globalAlpha = 1 - smooth(k, 0.55, 1);
+        ctx.drawImage(im, q.x - aw / 2, q.y + 4 * q.scale - ah, aw, ah);
+        ctx.globalAlpha = 1;
+        return;
+      }
       const ease = k * k;
       const base = this.proj(ap.lane, 0);
       const startW = 1.3 * base.spacing;
@@ -837,6 +856,34 @@
       ctx.restore();
     }
 
+    // Dec 4: solid rock from each screen edge in to the track's outer edge, from the far end down to the bottom of
+    // the screen, under the wall pictures, so the walls always meet the track (no purple strip at the bottom
+    // corners). Same rock pattern as the back wall, a little lighter so it reads as the near floor of the wall.
+    _caveSkirt(cb, edgeL, edgeR) {
+      const { ctx, w, h } = this;
+      const zb = this._zBottom();
+      const zs = [];
+      for (let i = 0; i <= 20; i++) zs.push(zb + (FAR_Z - zb) * (i / 20) * (i / 20));
+      const side = (lane, x0) => {
+        ctx.beginPath();
+        ctx.moveTo(x0, h);
+        zs.forEach((z) => { const q = this.proj(lane, z, zb); ctx.lineTo(q.x, Math.min(h, q.y)); });
+        ctx.lineTo(x0, this.horizon);
+        ctx.closePath();
+      };
+      ctx.save();
+      for (const [lane, x0] of [[edgeL, 0], [edgeR, w]]) {
+        side(lane, x0);
+        ctx.globalAlpha = cb;
+        ctx.fillStyle = (this._rock && this._rock.pat) || '#2a1858';
+        ctx.fill();
+        ctx.globalAlpha = cb * 0.3;
+        ctx.fillStyle = '#1a1040';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // Wall segments every SEG units, far to near. Far/mid/near sprites overlap and cross-fade by depth (R5.6).
     _caveSegments(ride, cb) {
       const { ctx } = this;
@@ -848,18 +895,28 @@
       ];
       const arch = this.img('arch'), gl = this.img('groundL'), gr = this.img('groundR');
       const crystal = this.img('crystal'), bracket = this.img('bracket');
-      const P = (lane, z) => this.proj(lane, z, CAVE_MIN_Z);
+      // Dec 4 (Director: the walls did not meet the track, and the nearest rocks were cut off): with the layout
+      // rebuild on, the walls keep full strength all the way to the bottom of the screen and keep growing with
+      // depth, like the track ties, so the nearest pillars pass off the screen edges instead of fading out. The
+      // inner edge of the walls sits on the track's outer edge (the tile is 2.92 lanes wide).
+      const near = this.useLayout;
+      // (perspective breaks down at z = -6.25, so the nearest wall stops at -5, where it is 5x its size at the cart)
+      const minZ = near ? Math.max(-5, Math.min(CAVE_MIN_Z, this._zBottom() - SEG)) : CAVE_MIN_Z;
+      const edgeL = near ? -0.48 : -0.6, edgeR = near ? 2.48 : 2.6;
+      const P = (lane, z) => this.proj(lane, z, minZ);
+      if (near) this._caveSkirt(cb, edgeL, edgeR);
       // Dec 3 evening: near the cart the segments spread far apart on screen, so an extra pair of near walls
       // stands halfway between each pair there (half steps), closing the gaps between the pillars.
-      for (let z = FAR_Z - off, n = 0; z > CAVE_MIN_Z; z -= SEG / 2, n++) {
+      for (let z = FAR_Z - off, n = 0; z > minZ; z -= SEG / 2, n++) {
         const halfStep = n % 2 === 1;
         if (halfStep && z > 22) continue;
         const idx = Math.round((ride.distance + z) / SEG); // stable per segment, for alternating details
-        const pl = P(-0.6, z), pr = P(2.6, z);
+        const pl = P(edgeL, z), pr = P(edgeR, z);
         const sp = pl.spacing * pl.scale;
         const wallH = 2.7 * sp, base = pl.y + 3 * pl.scale;
-        // Far segments fade in at the horizon; segments passing the cart fade out as they slide off-screen.
-        const fz = clamp01((FAR_Z - z) / 10) * clamp01((z - CAVE_MIN_Z) / 2.5);
+        if (near && base - wallH > this.h) continue; // wholly below the screen: already passed
+        // Far segments fade in at the horizon. Before the rebuild, segments passing the cart faded out.
+        const fz = clamp01((FAR_Z - z) / 10) * (near ? 1 : clamp01((z - CAVE_MIN_Z) / 2.5));
         if (halfStep) {
           const L = this.img('wallLNear'), R = this.img('wallRNear');
           if (L && R) {
@@ -875,8 +932,8 @@
         if (gl && gr) {
           const gw = 1.6 * sp, gh = gw * gl.naturalHeight / gl.naturalWidth;
           ctx.globalAlpha = cb * fz;
-          ctx.drawImage(gl, P(-0.5, z).x - gw, base - gh, gw, gh);
-          ctx.drawImage(gr, P(2.5, z).x, base - gh, gw, gh);
+          ctx.drawImage(gl, P(edgeL + 0.1, z).x - gw, base - gh, gw, gh);
+          ctx.drawImage(gr, P(edgeR - 0.1, z).x, base - gh, gw, gh);
         }
         // Wall pairs, cross-faded.
         for (const [name, weight] of sets) {
@@ -902,7 +959,7 @@
         }
         // Overhead arch spanning all three lanes, above wall height.
         if (arch) {
-          const x0 = P(-0.8, z).x, x1 = P(2.8, z).x;
+          const x0 = P(edgeL - 0.2, z).x, x1 = P(edgeR + 0.2, z).x;
           const aw = x1 - x0, ah = aw * arch.naturalHeight / arch.naturalWidth;
           ctx.globalAlpha = cb * fz * 0.95;
           ctx.drawImage(arch, x0, base - wallH - ah * 0.45, aw, ah);
@@ -915,6 +972,9 @@
     _caveForeground(ride) {
       const cb = ride.caveBlend;
       if (cb <= 0.01) return;
+      // Dec 4: with the layout rebuild the nearest walls themselves pass off the screen edges, so the fixed corner
+      // rocks (which were squeezed and cut off by the edge) are no longer drawn.
+      if (this.useLayout) return;
       const L = this.img('fgLeft'), R = this.img('fgRight');
       if (!L || !R) return;
       const { ctx, w, h } = this;

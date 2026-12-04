@@ -66,6 +66,11 @@
       offsetSec: 0,       // shift every note later (+) or earlier (-) if presses feel early or late on a device
       cornerOn: 0.25,     // board: lean this far from rest toward a corner to press that floorboard
       cornerOff: 0.12,    // board: come back inside this before the next corner press
+      // Dec 4 (seated foot presses did not register): once the board has been centred, a corner press is that
+      // corner gaining this share of the player's RESTING weight (0.12 of 8.5 kg seated feet = about 1 kg),
+      // and it re-arms below cornerPressOff. cornerOn / cornerOff above are only used with an older saved centre.
+      cornerPressOn: 0.12,
+      cornerPressOff: 0.06,
       // Music update, Dec 2: if a song's Easy notes are on average farther apart than this (seconds), Easy uses
       // the song's downbeats instead. Catches the_entertainer rock (4.9 s), frog_legs_rag country (4.5 s) and
       // maple_leaf_rag pop (2.5 s); every other song keeps its own Easy notes.
@@ -122,6 +127,10 @@
       // The bend drifts slowly between left and right. 0 = straight.
       bend: 0.00035,
       bendPeriod: 900,      // world units for one full left-right-left swing
+      // Dec 4: the tunnel arch grows with depth like the ties and passes off the screen as the cart goes through.
+      // false = the earlier steady growth (Dec 2). archLanes = its width in lanes at the cart.
+      archDepthScale: true,
+      archLanes: 1.3,
     },
 
     seed: 1,                // same seed = same tunnel lanes and scenery

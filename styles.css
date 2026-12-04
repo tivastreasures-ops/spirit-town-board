@@ -7,7 +7,9 @@ canvas#game { position:fixed; inset:0; width:100%; height:100%; display:block; t
 
 button { font:inherit; color:var(--ink); background:#2a3270; border:2px solid var(--edge); border-radius:14px;
   padding:.7em 1.1em; cursor:pointer; touch-action:manipulation; min-height:48px; }
-button:hover { background:#38429a; }
+/* Dec 4: plain buttons only. This shorthand used to reach the art plates too: it is more specific than .plate,
+   so on hover it reset their background size, position and repeat (half a plate, a gold swirl, or none). */
+button:not(.plate):not(.story-tap):hover { background:#38429a; }
 button:focus-visible { outline:3px solid var(--glow); outline-offset:2px; }
 button small { opacity:.75; font-size:.7em; }
 
@@ -129,14 +131,17 @@ button:disabled { opacity:.55; cursor:wait; }
    is fitted whole inside the button (contain) instead of being squeezed to one shape. The button has the normal
    plate's shape (1546 x 480). All three are fetched when the page opens (main.js), so hovering never shows a
    half-loaded plate. */
+/* Dec 4 (third attempt): all three plate pictures are stacked in the button at once (pressed, hover, normal), with
+   the same size and position rules. A state only moves the unused layers out of view; the picture never changes,
+   so nothing loads or redraws on hover or click. */
 .plate { position:relative; display:block; width:min(300px,62vw,38vh * 3); aspect-ratio:1546 / 480; min-height:0; padding:0;
   border:none; border-radius:0; box-shadow:none; outline-offset:4px;
-  background-color:transparent; background-image:var(--plate); background-position:center; background-size:contain; background-repeat:no-repeat;
+  background-color:transparent; background-image:var(--plate-down), var(--plate-hover), var(--plate);
+  background-position:-9999px -9999px, -9999px -9999px, center; background-size:contain; background-repeat:no-repeat;
   }
-/* Dec 3: hover and press only swap the picture. The earlier glow filter + zoom made Chrome redraw the plate in
-   pieces mid-animation (the Director saw a half-drawn plate and a "grid" on click), so both are gone. */
-.plate:hover { background-color:transparent; background-image:var(--plate-hover); }
-.plate:active { background-color:transparent; background-image:var(--plate-down); }
+/* .force-hover / .force-press: review screenshots only (?hover=<id>&press=<id>), since a headless browser cannot hover. */
+.plate:hover, .plate:focus-visible, .plate.force-hover { background-color:transparent; background-position:-9999px -9999px, center, -9999px -9999px; }
+.plate:active, .plate.force-press { background-color:transparent; background-position:center, -9999px -9999px, -9999px -9999px; }
 .plate:disabled { filter:grayscale(.6) brightness(.8); }
 .start-plate { width:min(320px,48vw); }
 .plate span { position:absolute; inset:17% 7%; display:flex; align-items:center; justify-content:center; border-radius:6px;
@@ -177,7 +182,7 @@ body.touch-on #cheer .bubble { max-width:min(200px,28vw); }
 .story-tap { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(460px,80vw); aspect-ratio:3 / 1;
   border:none; border-radius:0; background:url("assets/ui/story-plate.png") center / 100% 100% no-repeat; color:#fff1c9;
   font-size:clamp(1.2rem,3.6vh,1.9rem); font-weight:700; text-shadow:0 1px 3px rgba(0,0,0,.7); z-index:2; }
-.story-tap:hover { background-color:transparent; }
+.story-tap:hover { background:url("assets/ui/story-plate.png") center / 100% 100% no-repeat; }
 @media (prefers-reduced-motion: reduce) { .story-caption, .story-skip { transition:none; } }
 .menu-stack { display:flex; flex-direction:column; align-items:center; gap:clamp(4px,1.4vh,12px);
   padding:clamp(10px,2vh,20px) clamp(16px,3vw,28px); } /* Dec 3: no dark panel behind the plates */
@@ -235,7 +240,7 @@ body:not(.locked) .rr-locked { display:none; }
 .pick-row .plate.small { width:min(170px,18vw,9vh * 3); }
 .pick-row #btn-pick-go { width:min(240px,30vw,12vh * 3); }
 /* The chosen option shows the pressed plate and a tick (no filters on plates, plan part B). */
-.plate.picked, .plate.picked:hover { background-image:var(--plate-down); }
+.plate.picked, .plate.picked:hover { background-position:center, -9999px -9999px, -9999px -9999px; }
 .plate.picked span::before { content:"\2713\00a0"; color:var(--glow); }
 .station.s-card .st-card { opacity:1; pointer-events:auto; }
 .st-skip { position:absolute; right:16px; bottom:12px; margin:0; font-size:.85rem; opacity:.75; }
@@ -255,6 +260,7 @@ body:not(.locked) .rr-locked { display:none; }
 .bh-top { display:flex; gap:14px; align-items:center; }
 .bh-cat { width:clamp(90px,18vw,150px); height:auto; flex:none; }
 .board-help .back { display:block; margin:14px auto 0; }
+.bh-setup { margin:.2em 0 .4em; font-size:.95rem; line-height:1.45; }
 
 /* Short landscape phones */
 @media (max-height:420px) { .panel { padding:10px 16px; } .sub { margin-bottom:.4em; } .keys, .note { display:none; } }

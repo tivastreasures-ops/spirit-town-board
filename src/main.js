@@ -272,9 +272,9 @@
       el.textContent = board.message;
       el.classList.toggle('hidden', !board.message);
     });
-    if (board.status === 'centring' && mode === 'ride') { hudBoard.textContent = 'Sit comfortably: re-centring...'; hudBoardUntil = performance.now() + 3500; }
+    if (board.status === 'centring' && mode === 'ride') { hudBoard.textContent = 'Sit back, hands off: re-centring...'; hudBoardUntil = performance.now() + 3500; }
     if (board.status === 'disconnected') { hudBoard.textContent = board.message; hudBoardUntil = performance.now() + 5000; }
-    if (board.status === 'ready' && mode === 'ride') { hudBoard.textContent = 'Board ready'; hudBoardUntil = performance.now() + 2000; }
+    if (board.status === 'ready' && mode === 'ride') { hudBoard.textContent = 'Centred \u2713 Board ready'; hudBoardUntil = performance.now() + 2500; }
   }
   $('btn-board').addEventListener('click', () => board.connect(true));
   $('btn-recentre').addEventListener('click', () => board.recentre());
@@ -718,6 +718,9 @@
   if (storyShot && ST.Story.CHAPTERS[storyShot]) { show('story'); story.review(storyShot, params.get('still') === '1'); }
   else if (firstScreen === 'station-pick') openPicker();
   else show(firstScreen && screens[firstScreen] ? firstScreen : 'title');
+  // Review screenshots: ?hover=<id,id> and ?press=<id> show plate buttons mid-hover and pressed.
+  (params.get('hover') || '').split(',').forEach((id) => { const el = id && document.getElementById(id); if (el) el.classList.add('force-hover'); });
+  (params.get('press') || '').split(',').forEach((id) => { const el = id && document.getElementById(id); if (el) el.classList.add('force-press'); });
   requestAnimationFrame(frame);
 
   ST.debugApi = { input, ride, renderer }; // for manual checks in the browser console

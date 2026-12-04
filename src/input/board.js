@@ -15,14 +15,14 @@
 
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const DEFAULTS = { onKg: 3, laneOn: 0.22, laneOff: 0.10, speedDead: 0.10, speedFull: 0.45,
-                     smoothSec: 0.1, flipX: false, centreSec: 3, stallSec: 0.5 };
+                     smoothSec: 0.1, flipX: false, centreSec: 3, stallSec: 0.5, settleShare: 0.4 };
 
   // ---------- Pure mapper: one balance reading at a time -> what the player is asking for ----------
   // feed({ x, y, total }, tSeconds) -> { onBoard, centring, speed, step (-1 / 0 / +1), rx, ry }
   function makeBoardMapper(settings) {
     const s = Object.assign({}, DEFAULTS, settings || {});
-    let centre = null;            // { x, y } resting position
-    let centring = null;          // { sx, sy, n, startT } while the sit-comfortably step runs
+    let centre = null;            // { x, y, kg?, corners? } resting position (kg = resting weight, corners = kg per corner)
+    let centring = null;          // { sx, sy, n, startT, sk, sc } while the sit-comfortably step runs
     let sx = 0, sy = 0, lastT = null, armed = true;
 
     function neutral(extra) { return Object.assign({ onBoard: false, centring: !!centring, speed: 0, step: 0, rx: 0, ry: 0 }, extra); }
@@ -31,25 +31,44 @@
       settings: s,
       get centre() { return centre; },
       get isCentring() { return !!centring; },
-      setCentre(c) { centre = c && isFinite(c.x) && isFinite(c.y) ? { x: c.x, y: c.y } : null; },
-      beginCentring() { centring = { sx: 0, sy: 0, n: 0, startT: null }; },
+      setCentre(c) {
+        if (!c || !isFinite(c.x) || !isFinite(c.y)) { centre = null; return; }
+        centre = { x: c.x, y: c.y };
+        if (isFinite(c.kg) && c.kg > 0) centre.kg = c.kg;
+        if (Array.isArray(c.corners) && c.corners.length === 4 && c.corners.every(isFinite)) centre.corners = c.corners.slice();
+      },
+      beginCentring() { centring = { sx: 0, sy: 0, n: 0, startT: null, sk: 0, sc: [0, 0, 0, 0], nc: 0 }; },
 
       feed(r, t) {
         const onBoard = r.total >= s.onKg;
         if (!onBoard) { lastT = null; armed = true; return neutral(); }
 
-        // Sit-comfortably step: average while on the board, for centreSec of board time.
+        // Sit-comfortably step, centreSec of board time. Dec 4 (Director: "Re-centre doesn't seem to take"):
+        // the first settleShare of it is ignored, because pressing C or the Re-centre button means leaning
+        // toward the computer; only the readings after the player has sat back count. The resting weight and
+        // each corner's resting weight are kept too (the Rhythm Ride measures foot presses against them).
         if (centring) {
           if (centring.startT === null) centring.startT = t;
-          centring.sx += r.x; centring.sy += r.y; centring.n++;
-          if (t - centring.startT >= s.centreSec) {
-            centre = { x: centring.sx / centring.n, y: centring.sy / centring.n };
+          if (t - centring.startT >= s.centreSec * s.settleShare) {
+            centring.sx += r.x; centring.sy += r.y; centring.sk += r.total; centring.n++;
+            if (Array.isArray(r.kg) && r.kg.length === 4) { r.kg.forEach((k, i) => { centring.sc[i] += k; }); centring.nc++; }
+          }
+          if (t - centring.startT >= s.centreSec && centring.n > 0) {
+            const c = centring;
+            centre = { x: c.sx / c.n, y: c.sy / c.n, kg: c.sk / c.n };
+            if (c.nc) centre.corners = c.sc.map((v) => v / c.nc);
             centring = null; lastT = null; armed = true;
             return neutral({ onBoard: true, centred: true });
           }
           return neutral({ onBoard: true });
         }
         if (!centre) return neutral({ onBoard: true });
+
+        // Each corner's change from rest as a share of the resting weight (Rhythm Ride corner presses).
+        // Light seated feet (about 8-9 kg) and heavier players then need the same effort.
+        const gain = centre.corners && centre.kg && Array.isArray(r.kg) && r.kg.length === 4
+          ? r.kg.map((k, i) => (k - centre.corners[i]) / centre.kg) : null;
+        if (gain && s.flipX) gain.splice(0, 4, gain[2], gain[3], gain[0], gain[1]); // swap left and right corners
 
         // Distance from rest, smoothed over about smoothSec.
         const rx0 = (r.x - centre.x) * (s.flipX ? -1 : 1), ry0 = r.y - centre.y;
@@ -70,7 +89,7 @@
         else if (armed && sx <= -s.laneOn) { step = -1; armed = false; }
         else if (Math.abs(sx) <= s.laneOff) armed = true;
 
-        return { onBoard: true, centring: false, speed, step, rx: sx, ry: sy };
+        return { onBoard: true, centring: false, speed, step, rx: sx, ry: sy, gain };
       },
     };
   }
@@ -167,7 +186,7 @@
     recentre() {
       if (!this.conn || this.status === 'disconnected' || this.status === 'failed') return;
       this.mapper.beginCentring();
-      this._set('centring', 'Sit comfortably with your feet on the board...');
+      this._set('centring', 'Sit back, hands off the keys, feet resting on the board...');
     }
 
     // ----- Readings -----
@@ -176,12 +195,17 @@
       this.lastAt = t;
       this._n++;
       if (t - this._rateAt >= 1000) { this.rate = Math.round(this._n * 1000 / (t - this._rateAt)); this._n = 0; this._rateAt = t; }
-      const out = this.mapper.feed(r.balance, t / 1000);
+      const out = this.mapper.feed(Object.assign({ kg: r.kg }, r.balance), t / 1000);
       this.last = { raw: r.balance, out };
       this.onBoard = out.onBoard;
       this.button = !!r.button;
       if (this.status === 'centring') {
-        if (out.centred) { this._saveCentre(this.mapper.centre); this._set('ready', 'Board ready: lean to change lanes, toes and heels for speed.'); }
+        if (out.centred) {
+          // The new resting position replaces the old one, in memory and in storage, straight away.
+          this._saveCentre(this.mapper.centre);
+          this.centredAt = t;
+          this._set('ready', 'Centred \u2713 Board ready: lean to change lanes, toes and heels for speed.');
+        }
         return;
       }
       if (this.status !== 'ready') return;
@@ -202,7 +226,11 @@
       try { const v = this.storage && this.storage.getItem(CENTRE_KEY); return v ? JSON.parse(v) : null; } catch (_) { return null; }
     }
     _saveCentre(c) {
-      try { if (this.storage && c) this.storage.setItem(CENTRE_KEY, JSON.stringify({ x: +c.x.toFixed(4), y: +c.y.toFixed(4) })); } catch (_) { /* storage blocked */ }
+      if (!c) return;
+      const v = { x: +c.x.toFixed(4), y: +c.y.toFixed(4) };
+      if (c.kg) v.kg = +c.kg.toFixed(2);
+      if (c.corners) v.corners = c.corners.map((k) => +k.toFixed(3));
+      try { if (this.storage) this.storage.setItem(CENTRE_KEY, JSON.stringify(v)); } catch (_) { /* storage blocked */ }
     }
   }
 

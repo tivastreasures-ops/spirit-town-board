@@ -579,6 +579,50 @@ for (const name of ['2026-12-01-board-test-3.json', '2026-12-01-board-test-4.jso
   console.log('    lane changes: ' + lanes.join(', '));
 }
 
+console.log('--- Dec 4: board calibration (settle, resting weight, corner presses from the recordings) ---');
+{
+  const S = sandbox(['src/input/input-interface.js', 'src/game/config.js', 'src/input/board.js', 'src/input/rhythm-pads.js']).ST;
+  // Re-centring while still leaning toward the keyboard: the first part of the step is ignored.
+  const m = S.makeBoardMapper(Object.assign({}, S.CONFIG.board, { smoothSec: 0 }));
+  m.beginCentring();
+  for (let t = 0; t < 3.05; t += 0.01) m.feed({ x: t < 1 ? 0.5 : 0.1, y: t < 1 ? 0.4 : -0.3, total: 9 }, t);
+  ok(!m.isCentring && Math.abs(m.centre.x - 0.1) < 0.02 && Math.abs(m.centre.y + 0.3) < 0.02,
+     `re-centre ignores the first second (reaching for C or the button): rest ${m.centre.x.toFixed(2)}, ${m.centre.y.toFixed(2)}`);
+  ok(Math.abs(m.centre.kg - 9) < 1e-6, 'the resting weight is kept from the centring step');
+  const d = S.makeCornerDetector({ pressOn: 0.12, pressOff: 0.06 });
+  const seq = [[0, 0, 0, 0], [0.2, 0, 0, 0], [0.25, 0, 0, 0], [0.03, 0, 0, 0], [0.2, 0, 0, 0], [0.2, 0, 0.3, 0]].map((g) => d.feed(g).press);
+  ok(seq.join() === '-1,3,-1,-1,3,0', 'corner rule: one press per push, re-armed after letting go; a stronger corner presses straight away (' + seq.join() + ')');
+
+  // The Director's seated recordings (rows have per-corner kg). 0-3 s centring, 3-6 left, 6-9 right, 9-12 toes, 12-15 heels.
+  const PH = (t) => (t < 3 ? 'still' : t < 6 ? 'left' : t < 9 ? 'right' : t < 12 ? 'toes' : 'heels');
+  function replay(rows, kgScale) {
+    const mm = S.makeBoardMapper(S.CONFIG.board), dd = S.makeCornerDetector({ pressOn: S.CONFIG.rhythm.cornerPressOn, pressOff: S.CONFIG.rhythm.cornerPressOff });
+    mm.beginCentring();
+    const presses = [];
+    for (const r of rows) {
+      if (!r.kg) continue;
+      const kg = r.kg.map((k) => k * kgScale);
+      const o = mm.feed({ x: r.x, y: r.y, total: r.total * kgScale, kg }, r.t);
+      const p = dd.feed(o.gain).press;
+      if (p >= 0) presses.push(PH(r.t) + ':' + p);
+    }
+    return { presses, kg: mm.centre && mm.centre.kg };
+  }
+  for (const name of ['2026-12-01-board-test-3.json', '2026-12-01-board-test-4.json']) {
+    const file = path.join(ROOT, 'docs', 'board-tests', name);
+    if (!fs.existsSync(file)) { ok(false, name + ' exists'); continue; }
+    const rows = JSON.parse(fs.readFileSync(file, 'utf8')).rows;
+    if (!rows.some((r) => r.kg)) { console.log('    ' + name + ': no per-corner kg in this file, skipped'); continue; }
+    const a = replay(rows, 1), light = replay(rows, 0.75);
+    const has = (ph, lanes) => a.presses.some((s) => s.startsWith(ph + ':') && lanes.includes(Number(s.split(':')[1])));
+    console.log(`    ${name}: resting ${a.kg && a.kg.toFixed(1)} kg, presses ${a.presses.join(' ')}`);
+    ok(!a.presses.some((s) => s.startsWith('still:')), `${name}: sitting still presses nothing`);
+    ok(has('toes', [0, 3]), `${name}: pushing with the toes presses a toes floorboard`);
+    ok(has('heels', [1, 2]), `${name}: pushing with the heels presses a heel floorboard`);
+    ok(light.presses.join() === a.presses.join(), `${name}: the same presses with 25% lighter feet (threshold follows the resting weight)`);
+  }
+}
+
 console.log('--- Dec 1: still scenery and the approved cart ---');
 {
   const src = fs.readFileSync(path.join(ROOT, 'src/game/render.js'), 'utf8');
@@ -783,6 +827,14 @@ async function boardAdapterTests() {
   const st2 = b2.poll();
   ok(before === 'ready' && during === 'centring' && livePoll.speed === 0 && b2.status === 'ready' && st2.lane === b2.lane && b2.lane === 1,
      're-centre mid-ride: board pauses for 3 s, then the new resting position counts as the middle (no lane change)');
+  // Dec 4 (Director: "Re-centre doesn't seem to take"): the new centre replaces the old one in storage, a reload
+  // loads the NEW one, and the player sees "Centred ✓".
+  const saved = JSON.parse(storage.getItem(S.BOARD_CENTRE_KEY));
+  const reloaded = new S.BoardAdapter({ hid, storage, now: () => clock });
+  ok(b2.mapper.centre.x > 0.2 && Math.abs(saved.x - b2.mapper.centre.x) < 1e-3 && Math.abs(reloaded.mapper.centre.x - b2.mapper.centre.x) < 1e-3,
+     `re-centre replaces the saved centre, and a reload uses the new one (x ${saved.x})`);
+  ok(/Centred \u2713/.test(b2.message) && saved.kg > 0 && Array.isArray(saved.corners) && saved.corners.length === 4,
+     're-centre shows "Centred ✓" and keeps the resting weight and corner weights');
 
   const none = new S.BoardAdapter({ hid: null, now: () => clock });
   const p = none.poll();
@@ -1031,6 +1083,28 @@ console.log('--- Dec 3 plan, part A: station unlock ---');
     const rs = fs.readFileSync(path.join(ROOT, 'src/game/render.js'), 'utf8');
     ok(/_passengerOnTop\(\)/.test(rs) && rs.indexOf('this._passengerOnTop();') > rs.indexOf('ride.pickups.filter(overCart)'),
        'Cat Girl: her head and shoulders are drawn over the pickup arriving in her lane');
+  }
+
+  // Dec 4 overnight list: plate hover (third attempt), cave walls and tunnel scale.
+  {
+    const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+    const rule = (sel) => { const m = css.match(new RegExp(sel + '[^{]*\\{([^}]*)\\}')); return m ? m[1] : ''; };
+    ok(!/(^|\n)button:hover \{/.test(css) && /button:not\(\.plate\):not\(\.story-tap\):hover \{/.test(css),
+       'plates: the plain-button hover shorthand no longer reaches the art plates (it reset their size and position)');
+    const base = rule('\\.plate \\{'), hover = rule('\\.plate:hover'), press = rule('\\.plate:active');
+    ok(/background-image:var\(--plate-down\), var\(--plate-hover\), var\(--plate\)/.test(base) && /background-size:contain/.test(base),
+       'plates: all three pictures are stacked in every button, with one size rule');
+    ok(!/background-image|filter|transform|background-size/.test(hover) && !/background-image|filter|transform|background-size/.test(press) &&
+       /background-position/.test(hover) && /background-position/.test(press),
+       'plates: hover and press only move layers (no picture swap, no filter, zoom or size change)');
+    const rs = fs.readFileSync(path.join(ROOT, 'src/game/render.js'), 'utf8');
+    ok(/_caveSkirt\(cb, edgeL, edgeR\)/.test(rs) && /near \? 1 : clamp01/.test(rs) && /if \(this\.useLayout\) return;/.test(rs),
+       'cave: solid rock meets the track edge to the bottom of the screen; near walls no longer fade out; cut-off corner rocks gone');
+    const E4 = sandbox(['src/game/config.js']).ST.CONFIG.layout;
+    ok(E4.archDepthScale === true && E4.archLanes === 1.3 && /\(L\.archLanes \|\| 1\.3\) \* p\.spacing \* p\.scale/.test(rs),
+       'tunnel: the arch is sized by depth like the ties (switchable in config.js)');
+    ok(/id="pick-pink"/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) && /force-hover/.test(fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8')),
+       'review: plates can be shown mid-hover and pressed for screenshots');
   }
 
   const { ST: S2 } = sandbox(['src/ui/station.js']);
